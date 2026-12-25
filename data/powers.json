@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "block": {
+    "name": "Block",
+    "how": [
+      "{Click} the ground near you to raise a half step of {material}.",
+      "Walk up it to reach a ledge you couldn't climb.",
+      "Raise one in front of a charging enemy, or right under it."
+    ],
+    "fails": {
+      "water": "There's no ground there to raise a block from.",
+      "wall": "There's no room for a block there.",
+      "gate": "A block won't move the gate.",
+      "other": "You can't raise a block there."
+    }
+  },
+  "shape": {
+    "name": "Shape",
+    "how": [
+      "{Click} across a canal to bridge it with {material}.",
+      "{Click} anywhere else to swing a blade of {material}."
+    ],
+    "fails": {
+      "gate": "The bars ring. A blade won't cut them."
+    }
+  },
+  "break": {
+    "name": "Break",
+    "how": [
+      "{Click} {material} to make it fail.",
+      "It works on a rusted gate, and on an enemy's armour.",
+      "Try it on what you just studied."
+    ],
+    "fails": {
+      "object": "Break needs worked {material}, like a gate or armour.",
+      "bare": "Its armour is already gone. Use a blade or a block.",
+      "other": "There's no {material} there to break."
+    }
+  }
+}

@@ -1,0 +1,209 @@
+# Spec: the iron level
+
+Draft for your approval, 25 December 2026. A first playable exists: one iron level in a browser, on desktop and phone, waiting for your playtest. It covers three study objects with quizzes, three powers, one enemy and saving.
+
+A fresh AI thread needs only this file, `TOOLS.md` and the repo.
+
+## What we're building
+
+One small level that proves one idea: understanding a material is what gives you power over it.
+
+**Out for now:** open world, other materials, story, crafting, multiplayer, image generators.
+
+## Decisions
+
+| Decision | Status |
+|---|---|
+| Runs in the browser, mainly on desktop computers | Agreed 25 December 2026 |
+| Phones too: lighter combat, everything else the same | Agreed 25 December 2026 |
+| Godot as the engine | Reopened. Agreed before the browser target. The first playable is web code because Godot couldn't be run where it was built |
+| Iron first, with layers that every material reuses | Agreed |
+| Quiz on materials and how they're made, written with AI | Agreed |
+| Pixel sprites in a real 3D world | Agreed |
+| Built mostly by Claude Code, and every process can be handed to a fresh AI thread | Agreed |
+| Use subagents where possible, one task per thread, and the thread says when it's past its best | Agreed |
+| You playtest and sign off | Agreed |
+| One tilted camera that never rotates, and the three layers and powers below | Proposed. Playable, waiting for your playtest |
+| Questions written before release, with no live AI yet | Proposed |
+| An original world, with no names or characters from Fullmetal Alchemist | Proposed |
+
+## The loop
+
+1. **Study** an object: strike it, heat it, look closely. Each test reveals one fact.
+2. **Prove** it: one question per fact, notes closed. A wrong answer is explained, then you get a different question.
+3. **Use** it: passing a layer unlocks its power.
+
+| Layer | Study | Power | In a fight | Exploring |
+|---|---|---|---|---|
+| What is it? | Ore | Block | Spike under the enemy, or shield that its charge smashes | Step up a ledge |
+| How is it made? | Forge | Shape | Blade (the wall was dropped) | Bridge a gap |
+| How does it fail? | Rusted beam | Break | Strips armour | Crumble a gate |
+
+## World and look
+
+- A real 3D scene, drawn with three.js. Blocks, iron shapes, textures and sounds are made in code, with no 3D models.
+- Characters are flat pixel cards, drawn by Claude. They cast shadows but don't take light.
+- Later art needs a style guide first. Record each file's tool, prompt, date and licence.
+
+## Content is data
+
+```text
+index.html                 page and title screen
+package.json               npm start, npm test, npm run playthrough
+data/game.json             which level loads
+data/materials/iron.json   facts and questions
+data/levels/iron_01.json   the level
+data/powers.json           power names and instructions
+data/metrics.json          speeds, reaches, timings, and lighter enemy numbers for touch screens
+data/sprites.json          pixel art as rows of letters
+src/                       rules.js is the game without graphics, render.js draws it, touch.js is the thumb controls
+tests/                     checks, scripted player, local server
+tools/                     screenshots, blind playtests, sprite drawing
+CLAUDE.md                  commands, rules and traps for a new thread
+vendor/                    three.js and two fonts
+```
+
+- Game code never names a material. `tests/content.test.mjs` splits names in `src/` into words, so `iron_spike`, `IronGate` and `IRON_COST` fail but `Environment` passes.
+- Every data file and save has a `schema_version`. Saves from other versions are ignored.
+
+A material, cut to one fact and question:
+
+```json
+{
+  "schema_version": 1, "id": "iron", "name": "Iron",
+  "layers": [{
+    "id": "iron.1", "title": "What it is", "study_object": "ore", "model": "rock", "power": "block",
+    "facts": [{
+      "id": "iron.1.a", "test": "strike", "observe": "What you see", "text": "The fact",
+      "source": "https://example.com/", "source_name": "Example", "approved": false,
+      "questions": [{
+        "id": "iron.1.a.q1", "prompt": "The question",
+        "options": ["Right", "Wrong", "Worse", "Worst"], "answer": 0, "why": "The reason"
+      }]}]}]}
+```
+
+A real layer has three facts (`strike`, `heat`, `look`, in order) with two questions each. The game shuffles the options. `model` picks how the study object looks: `rock`, `hearth` or `girder`.
+
+## Quiz and AI
+
+1. Claude drafts a fact sheet. Every fact has a source.
+2. You approve the facts.
+3. Claude writes questions from approved facts only.
+4. A session that didn't write them checks each question against its fact.
+5. The tests reject a question without a sourced fact or exactly one right answer. Unapproved facts only show as a to-do.
+
+Iron's questions were drafted before step 2.
+
+Verify at release: Steam asks developers to disclose AI-made content created before release (questions, art), not just live AI.
+
+## Levels
+
+Each level gets a chart row (material, layer, enemy, one new idea), a one-page brief, a layout file, a check, then your playtest before more art. The chart and briefs aren't started. This tiny layout passes the check:
+
+```json
+{
+  "schema_version": 1, "id": "tiny_01", "title": "A tiny level",
+  "material": "iron", "enemy_wakes_on": "break",
+  "legend": {
+    "#": "wall", ".": "floor", "~": "gap", "G": "gate", "X": "exit",
+    "P": "player", "E": "enemy", "O": "ore", "F": "forge", "R": "beam"
+  },
+  "ground": [
+    "##############",
+    "#PO.F~R....GX#",
+    "#....~....EG.#",
+    "##############"
+  ],
+  "height": [
+    "33333333333333",
+    "30011111111113",
+    "30011111111113",
+    "33333333333333"
+  ],
+  "goals": [{ "until": "power:block", "text": "Study the ore.", "mark": [2, 1] }],
+  "lines": { "wake": "The enemy is awake." }
+}
+```
+
+- `height` is in steps. One step needs a block, and two can't be climbed.
+- `enemy_wakes_on` is the power whose unlock wakes the enemy. Coming close does too.
+- `goals` are hints, in order. `until` takes `power:` or `height:` plus a value, `bridge`, `enemy`, `gate` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at.
+- `lines` are messages for events such as `wake`.
+
+A level passes if the exit can be reached and every power is needed.
+
+## Done when
+
+For tests to confirm:
+
+- [ ] Every question traces to an approved, sourced fact and has exactly one right answer. *Missing:* your approval. The 9 facts are sourced, and a second reader checked them.
+- [x] Passing a layer unlocks its power, failing doesn't, and progress survives a save and reload.
+- [x] The level check passes.
+- [x] A scripted player finishes the level, and the log has no errors.
+- [x] A made-up second material, added only as data, works with no code change, both in the rules and on screen.
+- [x] Every add-on is listed in `TOOLS.md`. (Extend the check to third-party actions once CI exists.)
+- [ ] Every merge produces a build you can play. *Missing:* the repo and CI.
+
+For you to confirm by playing, all waiting:
+
+- [ ] Iron won you a fight and got you past an obstacle.
+- [ ] Someone who hasn't heard the idea finished it without help.
+- [ ] You learned something about steel.
+- [ ] You want to study another material.
+
+If the last is a no, we fix the loop before adding content.
+
+## Handing off work
+
+Each process (new material, level, asset, bug fix, release) gets:
+
+1. A skill with the steps. None exists yet.
+2. An input file, such as a level brief.
+3. A script that passes or fails.
+4. A pull request with screenshots and test output.
+5. A stop rule: if something is missing, say exactly what and stop. Don't guess.
+
+Do each once together, then write the skill. It's handed off when a fresh thread finishes it from the repo alone and CI passes.
+
+You approve facts, art and tools, judge the fun, and merge.
+
+## Known traps
+
+- `index.html` doesn't work from disk. Run `npm start`.
+- With no graphics card, the game draws only a few frames a second. Tests step the clock with `game.advance()` and draw only the frames they need.
+- Browsers block sound until the first click or key press.
+- The claude.ai artifact frame blocks page focus before a click, pop-up dialogs, downloads and outside network calls.
+- The scripted player's choices must be steady, or it dithers forever.
+- [Cloud project threads](https://code.claude.com/docs/en/claude-projects) read `CLAUDE.md` and skills, but skip hooks and MCP settings. Unbreakable rules belong in CI.
+
+## If we move to Godot
+
+- GDScript on 4.7.2 is proposed for this case only. C# can't be exported to the web in Godot 4.
+- The level, material, metrics and power files carry over. So does the scripted player's logic. Edit the level file, never the built scene.
+- Web export uses WebGL 2.0 through the Compatibility renderer only, and is single-threaded by default.
+- `Sprite3D` needs `shaded` on to take light.
+- A fresh clone runs `godot --headless --path . --import` before any other check.
+- Godot can [exit with code 0](https://forum.godotengine.org/t/things-that-exit-0-in-godot-4-headless-even-though-they-failed-measured-reproducible/145990) after a script fails to load, so read the log.
+- In 4.7.2, [headless clicks don't press buttons](https://ziva.sh/blogs/godot-gut-gdunit4-simulate-input). Those tests need a virtual display.
+
+## Next tasks
+
+One thread each, in order.
+
+1. **Playtest and approvals.** Play it, paste the copied run summary, and approve or reject each of the 9 facts. *Done when* every fact has your answer.
+2. **Engine.** Web-native or Godot. *Done when* the decisions table has your answer.
+3. **Repo and CI.** GitHub runs `npm test` and the playthrough on every pull request, and `main` is protected. Protection is free on public repos. Private ones need a [paid plan](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches). *Done when* a broken test blocks a merge, and a good merge gives you a build.
+4. **Tools and skills.** Finish vetting the held tools and choose the skills set. *Done when* you've said yes or no to each.
+5. **Fight and pacing.** Tune `data/metrics.json` from your playtest, on desktop and on a phone. No real phone has run it yet, only a browser pretending to be one. *Done when* you say it feels right and the tests pass.
+6. **Second material.** Data only, plus models for its study objects in `src/render.js`. *Done when* you can play it to the end.
+
+Later: ten materials, plus combinations such as bronze.
+
+## Still open
+
+- **Engine:** any thread can run and test web-native, and it's already where players are. Godot brings an editor and easier desktop and console export, but every thread has to install it.
+- **Should powers use the facts?** A blind tester finished the level and liked the powers, but learned nothing from using them. For example, salt water could weaken the gate before Break works on it.
+- **Should a wrong answer cost something?** Today you can guess your way through.
+- **Facts:** all 9 wait for your approval.
+- **Name:** none yet. "The old ironworks" is only the level's title.
+- **Repo:** public or private?

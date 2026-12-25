@@ -1,0 +1,140 @@
+// Loads the data, runs the loop and passes messages between the rules, the view, the interface and the sound.
+import { createGame, checkMaterial, checkLevel, parseLevel, readSave } from "./rules.js";
+import { createView } from "./render.js";
+import { createUI, clock } from "./ui.js";
+import { createSound } from "./sound.js";
+import { createTouch } from "./touch.js";
+
+const stage = document.getElementById("stage"), title = document.getElementById("title"), playButton = document.getElementById("play");
+const load = async (name) => { const r = await fetch(new URL(`../data/${name}.json`, import.meta.url)); if (!r.ok) throw new Error(`data/${name}.json didn't load (${r.status})`); return r.json(); };
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private windows can refuse; the game still works */ } } };
+const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+const SAVES_ON = new Set(["test", "unlock", "block", "lowered", "bridge", "strip", "gate", "crumble", "enemy_down", "respawn"]);
+const QUALITY = [[0.75, 512], [1, 1024], [1.5, 1024], [2, 1024], [2, 2048]]; // how sharp, and how fine the shadows are: steps down by itself on a slow device
+let touching = matchMedia("(hover: none) and (pointer: coarse)").matches;
+const FREEZE = { clang: 0.04, hit: 0.07, strip: 0.09, crash: 0.09, hurt: 0.08, crumble: 0.06, enemy_down: 0.12 };
+const sound = createSound(store.get("sound") !== "off");
+
+function run(content, save, open) {
+  const { level: levelData, material, metrics, powers, sprites } = content, saveKey = `save/${levelData.id}`;
+  const stop = new AbortController(), listen = (on, type, fn) => on.addEventListener(type, fn, { signal: stop.signal });
+  const canvas = document.createElement("canvas"); canvas.id = "view"; canvas.setAttribute("aria-label", "The game"); stage.prepend(canvas);
+  const game = createGame({ levelData, material, metrics, save }), { state } = game, view = createView(canvas, game, sprites);
+  const keys = new Set(), pointer = { x: 0, y: 0, used: false };
+  let paused = !open, helping = false, wanted = 0, aimWith = "pointer", freeze = 0, now = 0, last = 0, frame = 0, saveIn = 3, aim = null;
+
+  const keep = () => { if (state.mode !== "won") store.set(saveKey, JSON.stringify(game.toSave())); };
+  let quality = touching ? 3 : 4; view.setQuality(...QUALITY[quality]);
+  const act = {
+    touch: () => touching,
+    paused: () => paused,
+    auto: () => { if (paused || state.mode !== "play") return; sound.wake(); const pick = touching && game.fightWith(); if (pick) game.select(pick); use("closest"); }, // on a touch screen, one button is enough for a fight
+    select: (p) => { if (game.select(p)) sound.wake(); },
+    openStudy: () => { if (game.openStudy()) ui.drawStudy(); },
+    runTest: (t) => { game.runTest(t); ui.drawStudy(); },
+    startQuiz: () => { if (game.startQuiz()) ui.drawStudy(); },
+    answer: (i) => { if (game.answer(i) !== null) ui.drawStudy(); },
+    next: () => { game.next(); ui.drawStudy(); },
+    closeStudy: () => { game.closeStudy(); ui.drawStudy(); canvas.focus(); keep(); },
+    help: (show) => { if (state.mode === "study" || state.mode === "won") return; helping = paused = show; ui.drawHelp(show); if (!show) canvas.focus(); },
+    sound: () => { sound.wake(); const on = sound.toggle(); store.set("sound", on ? "on" : "off"); ui.setSound(on); },
+    restart: () => { store.set(saveKey, null); end(); current = run(content, null, true); },
+    summary: () => {
+      const s = state.stats, marks = Object.entries(s.marks).map(([k, t]) => `  ${clock(t)} ${k.replace(":", " ")}`);
+      return [`${levelData.title}: ${state.mode === "won" ? `finished in ${clock(s.time)}` : `not finished yet, ${clock(s.time)} so far`}`, `Right first try: ${s.firstTry} of ${material.layers.flatMap((l) => l.facts).length}`, `Missed: ${s.missed.join(", ") || "none"}`, `Falls: ${s.falls}`, "Reached:", ...marks].join("\n");
+    },
+  };
+  const ui = createUI({ stage, game, view, powers, act });
+  ui.setSound(sound.on);
+  const begin = () => { sound.wake(); title.hidden = true; ui.showHud(true); paused = false; canvas.focus(); };
+  canvas.tabIndex = -1;
+
+  // ----- keyboard and mouse -----
+  const use = (how) => { wanted = state.selected === "block" ? 0.2 : 0.6; aimWith = how; }; // a click during the pause between uses waits its turn, except that a double click shouldn't raise a block and lower it again
+  const aimPoint = () => { const p = state.player, at = pointer.used && view.groundAt(pointer.x, pointer.y); return at || { x: p.x + p.look.x * 1.5, z: p.z + p.look.z * 1.5 }; };
+  listen(window, "keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (KEYS[e.code]) keys.add(e.code); // always track what's held, so walking carries on after a panel closes
+    const digit = /^(Digit|Numpad)([1-4])$/.exec(e.code)?.[2] - 1;
+    if (!title.hidden) return;
+    if (state.mode === "study") {
+      if (e.repeat) { if (e.code === "Enter" || e.code === "Space") e.preventDefault(); return; }
+      if (e.code === "Escape") { e.preventDefault(); return act.closeStudy(); }
+      if (digit >= 0) return state.study.phase === "quiz" ? ui.press(digit) : ui.pressTest(digit);
+      return;
+    }
+    if (state.mode === "won") return;
+    if (e.code === "Escape" || e.code === "KeyH") { if (!e.repeat) act.help(!helping); return; }
+    if (paused) return;
+    if (KEYS[e.code]) e.preventDefault();
+    else if (e.repeat) return;
+    else if (e.code === "KeyE") act.openStudy();
+    else if (e.code === "KeyM") act.sound();
+    else if (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) { act.auto(); e.preventDefault(); }
+    else if (digit >= 0 && digit < 3) act.select(["block", "shape", "break"][digit]);
+  });
+  listen(window, "keyup", (e) => keys.delete(e.code));
+  listen(window, "blur", () => keys.clear());
+  const track = (e) => { const r = canvas.getBoundingClientRect(); Object.assign(pointer, { x: e.clientX - r.left, y: e.clientY - r.top, used: true }); };
+  const setTouch = (on) => { if (touching === on && document.body.classList.contains("touch") === on) return; touching = on; document.body.classList.toggle("touch", on); game.lighten(on); if (!on) thumb.rest(); };
+  const thumb = createTouch({ stage, canvas, listen, tap: (at) => { if (paused || state.mode !== "play" || !state.selected) return; const spot = view.groundAt(at.x, at.y), e = spot && state.enemies.filter((o) => o.alive).find((o) => Math.hypot(o.x - spot.x, o.z - spot.z) < 1.1); Object.assign(pointer, e ? view.screenAt(e.x, e.z) : at, { used: true }); sound.wake(); use("pointer"); } });
+  listen(window, "pointerdown", (e) => { if (e.pointerType !== "mouse") setTouch(true); });
+  listen(window, "pointermove", (e) => { if (e.pointerType === "mouse") { if (e.movementX || e.movementY) setTouch(false); track(e); } });
+  setTouch(touching);
+  listen(canvas, "pointerdown", (e) => { if (e.pointerType !== "mouse") return; track(e); if (e.button === 0 && !paused && state.mode === "play") { sound.wake(); use("pointer"); canvas.focus(); } });
+  listen(canvas, "contextmenu", (e) => e.preventDefault());
+  listen(document, "visibilitychange", () => { if (document.hidden) { keys.clear(); keep(); } });
+  listen(canvas, "webglcontextlost", (e) => { e.preventDefault(); keep(); fault("The graphics stopped. Reload the page to carry on from your last save."); });
+
+  // ----- the loop -----
+  function advance(dt, show = true) {
+    now += dt;
+    if (!paused) {
+      const move = { x: 0, z: 0 }; for (const k of keys) { move.x += KEYS[k][0]; move.z += KEYS[k][1]; }
+      move.x = Math.sign(move.x) || thumb.move.x; move.z = Math.sign(move.z) || thumb.move.z;
+      if (freeze > 0) freeze -= dt; // a blow that lands stops the world for a blink, which is what makes it feel heavy
+      else for (let left = dt; left > 1e-6; left -= 1 / 60) game.step(Math.min(left, 1 / 60), move);
+    }
+    const playing = !paused && state.mode === "play" && state.selected;
+    if (wanted > 0) { if (playing && state.cool <= 0) { game.usePower(state.selected, aimWith === "closest" ? game.autoAim(state.selected) : aimPoint()); wanted = 0; } else wanted -= dt; }
+    aim = playing ? game.target(state.selected, touching ? game.autoAim(state.selected) : aimPoint()) : null;
+    let save = false;
+    for (const e of game.takeEvents()) {
+      view.handle(e); sound.handle(e); ui.handle(e, now); save ||= SAVES_ON.has(e.type); freeze = Math.max(freeze, FREEZE[e.type] ?? 0);
+      if (e.type === "won") { store.set(saveKey, null); ui.drawEnd(); }
+    }
+    if (save || (saveIn -= dt) <= 0) { saveIn = 3; if (!paused) keep(); }
+    view.draw(dt, now, aim, !title.hidden, show); ui.update(now);
+  }
+  let slow = 0, counted = 0;
+  const tick = (t) => { frame = requestAnimationFrame(tick); const gap = t - (last || t); if (gap < 400) { slow += gap; if (++counted === 50) { if (slow / counted > 27 && quality > 0) view.setQuality(...QUALITY[--quality]); slow = counted = 0; } } const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t; advance(dt); };
+  const calm = matchMedia("(prefers-reduced-motion: reduce)"); view.setCalm(calm.matches); listen(calm, "change", () => view.setCalm(calm.matches));
+  frame = requestAnimationFrame(tick);
+
+  function end() { cancelAnimationFrame(frame); stop.abort(); thumb.remove(); ui.remove(); view.dispose(); canvas.remove(); }
+  if (open) begin();
+  // For tests: read the state, find things on screen, and step the clock by hand.
+  window.game = { ...game, view, act, begin, advance, pause: () => cancelAnimationFrame(frame), get aim() { return aim; }, get paused() { return paused; } };
+  return { begin, snapshot: () => ({ save: state.mode === "won" ? null : game.toSave(), open: title.hidden }), fresh: () => act.restart() };
+}
+
+function fault(text) { const p = document.createElement("p"); p.className = "panel fault"; p.setAttribute("role", "alert"); p.textContent = text; stage.append(p); playButton.textContent = "Can't start"; }
+
+let current = null;
+async function boot(carried = {}) {
+  try {
+    const [setup, metrics, powers, sprites] = await Promise.all(["game", "metrics", "powers", "sprites"].map(load));
+    const level = await load(`levels/${setup.first_level}`), material = await load(`materials/${level.material}`);
+    const problems = checkMaterial(material); if (problems.length) throw new Error(problems[0]);
+    const check = checkLevel(parseLevel(level, material), metrics); if (!check.ok) throw new Error(`the level "${level.id}" can't be finished`);
+    const save = readSave(JSON.stringify(carried?.save ?? null), level.id) ?? readSave(store.get(`save/${level.id}`), level.id);
+    const content = { level, material, metrics, powers, sprites };
+    document.title = document.getElementById("game-name").textContent = level.title; document.getElementById("intro").textContent = level.intro ?? "";
+    current = run(content, save, !!carried?.open && !!save);
+    playButton.disabled = false; playButton.textContent = save ? "Continue" : "Play"; playButton.onclick = () => current.begin();
+    if (save) { const again = document.createElement("button"); again.textContent = "Start over"; again.onclick = () => current.fresh(); playButton.after(again); }
+    if (!title.hidden && !touching && document.hasFocus()) playButton.focus(); // inside another page, focus has to wait for a click
+    window.claude?.hot?.snapshot?.(() => current.snapshot());
+  } catch (e) { console.error(e); fault(`The game couldn't start: ${e.message}. It needs a desktop browser with WebGL 2 turned on.`); }
+}
+if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {});

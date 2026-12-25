@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "id": "iron_01",
+  "title": "The old ironworks",
+  "intro": "Study iron until you can prove you understand it. Then you can raise it, shape it and break it.",
+  "material": "iron",
+  "enemy_wakes_on": "break",
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    ",": "moss",
+    "~": "gap",
+    "G": "gate",
+    "O": "ore",
+    "F": "forge",
+    "R": "beam",
+    "P": "player",
+    "E": "enemy",
+    "X": "exit"
+  },
+  "ground": [
+    "#########################",
+    "######################XX#",
+    "###.O.####F.#~~##.R.##GG#",
+    "#,......#....~~..,......#",
+    "#.......#....~~.........#",
+    "#.P.........,~~.......E.#",
+    "#..,.........~~...,.....#",
+    "#.......#..,.~~.........#",
+    "#......,#....~~,......,.#",
+    "#########################"
+  ],
+  "height": [
+    "3333333333333333333333333",
+    "3333333333333333333333113",
+    "3330003333113113311133113",
+    "2000000021111111111111112",
+    "2000000021111111111111112",
+    "2000000011111111111111112",
+    "2000000001111111111111112",
+    "2000000021111111111111112",
+    "2000000021111111111111112",
+    "2222222222222222222222222"
+  ],
+  "goals": [
+    {
+      "until": "power:block",
+      "text": "Walk up to the lump of ore and study it.",
+      "mark": [
+        4,
+        2
+      ]
+    },
+    {
+      "until": "height:1",
+      "text": "That ledge is too high to climb. Raise a block at its foot, then walk up.",
+      "mark": [
+        7,
+        5
+      ]
+    },
+    {
+      "until": "power:shape",
+      "text": "Study the forge.",
+      "mark": [
+        10,
+        2
+      ]
+    },
+    {
+      "until": "bridge",
+      "text": "The canal is too wide to jump. Shape a bridge.",
+      "mark": [
+        13,
+        5
+      ]
+    },
+    {
+      "until": "power:break",
+      "text": "Study the rusted beam. The Clinker is asleep, so keep your distance.",
+      "mark": [
+        18,
+        2
+      ]
+    },
+    {
+      "until": "enemy",
+      "text": "Break the Clinker's armour, then hit it with a blade or a block."
+    },
+    {
+      "until": "gate",
+      "text": "Break the iron gate.",
+      "mark": [
+        22,
+        2
+      ]
+    },
+    {
+      "until": "exit",
+      "text": "The way out is open.",
+      "mark": [
+        22,
+        1
+      ]
+    }
+  ],
+  "lines": {
+    "wake": "The Clinker is awake. Step aside when it rears back to charge.",
+    "clang": "Its iron armour shrugs that off.",
+    "clang_break": "Its iron armour shrugs that off. Use Break on it first.",
+    "strip": "The armour is gone. Now hit it with a blade.",
+    "fell": "You wake up where you last proved something.",
+    "enemy_down": "The Clinker falls apart."
+  }
+}

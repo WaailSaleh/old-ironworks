@@ -1,0 +1,73 @@
+# Working on this game
+
+A small browser game: study a material, prove you understand it, then use it to fight and explore. Read `SPEC.md` for what we're building and what's still undecided, and `TOOLS.md` for what we're allowed to use.
+
+## Commands
+
+```bash
+npm start                 # play at http://127.0.0.1:8080/ (Node 22 or newer, nothing to install)
+npm test                  # rules and content, about a second
+npm run playthrough       # plays the whole game in a real browser four times: desktop, phone upright, phone sideways, and with a made-up second material
+node tools/look.mjs out.png --at 20,5 --give block,shape,break   # a picture of any spot
+node tools/playtest.mjs shots/                                   # lets a fresh thread play blind
+python3 tools/sprites/build.py sheet.png                         # redraws every sprite
+```
+
+`playthrough`, `look` and `playtest` need Playwright and a browser: run `npm install`, then `npx playwright install chromium`. To use copies you already have, set `PLAYWRIGHT_FROM` to a folder whose `node_modules` has Playwright, and `CHROME` to a browser. The contact sheet needs Pillow.
+
+## Where things are
+
+| Path | What it holds |
+| --- | --- |
+| `data/materials/` | Facts, questions and which power each layer gives |
+| `data/levels/` | Ground, heights, goals and spoken lines for each level |
+| `data/metrics.json` | Every speed, reach, timing and health number. `enemy_light` is the gentler enemy for touch screens |
+| `data/powers.json` | Names and instructions for the powers |
+| `data/sprites.json` | Pixel art as text. Generated: edit `tools/sprites/`, never this file |
+| `src/rules.js` | The whole game with no graphics. Runs in Node |
+| `src/render.js` | Draws the game state in 3D. Never changes it |
+| `src/ui.js`, `src/sound.js` | Panels and buttons; sounds made in code |
+| `src/touch.js` | The thumb stick and taps |
+| `src/main.js` | Loads the data, runs the loop, handles input and saving |
+| `tests/player.mjs` | A scripted player, used by both kinds of test |
+| `vendor/` | Third-party files, copied in with their licences. Don't edit |
+
+## Rules
+
+- Game code never names a material. Put it in `data/`. A test enforces this.
+- Every fact needs a source link and two questions. Only the owner sets `approved` to `true`.
+- After writing facts, have a thread that didn't write them check each one against its source.
+- Tune numbers in `data/metrics.json`, not in code.
+- A new tool, library or action needs a row in `TOOLS.md` and the owner's yes first.
+- Text in `data/` can use `{material}` and `{Click}`, which becomes "Tap" on touch screens. Never write "a {material}".
+- Words on screen: plain, short, Canadian spelling, no long dashes, no exclamation marks. Length limits are in `tests/content.test.mjs`.
+- Nothing from Fullmetal Alchemist: no names, characters, symbols or lines.
+- Done means `npm test` and `npm run playthrough` pass, and you've looked at a picture of what changed.
+
+## How we work
+
+- The owner defines scope and acceptance, approves facts, tools and art, and playtests. Ask him early when something is unclear.
+- One task per thread. Use subagents where possible, above all for checks: whoever made a thing doesn't approve it.
+- Say so when a thread is past its best, then hand over with an updated `SPEC.md`.
+- If something is missing, say exactly what and stop. Don't invent a stand-in.
+
+## Common jobs
+
+**A new material.** Copy `data/materials/iron.json`, change the ids, facts and questions, and name three study objects. Add a level that uses them. `model` picks how each one looks; a new look is a new function in `shapes` in `src/render.js`. Nothing else in the code should change. If it has to, fix the system first. `node tests/playthrough.mjs --second-material` shows how little it takes.
+
+**A new level.** Write the ground and height grids. `npm test` proves it can be finished and that no power can be skipped. Height 0 to 1 is a ledge that needs Block. A bridge covers up to three canal cells in a straight line. A gate needs Break.
+
+**A new sprite.** Add its frames in `tools/sprites/`, run the build, and look at the contact sheet.
+
+## Publishing
+
+The game is a claude.ai artifact. Publish `index.html`, `src/`, `data/` and `vendor/`, and leave out `tests/` and `tools/`. Nothing may load from another site.
+
+## Traps
+
+- After changing movement or powers, run `SEEDS=5000 npm test`. It mashes buttons at random and then checks the level can still be finished. It has already found three ways to get stuck.
+- With no graphics card the browser draws a few frames a second. Tests stop the loop and step time with `game.advance(1 / 60, draw)`, drawing only the frames they need.
+- Browsers block sound until the first click or key press.
+- Inside claude.ai the page can't take focus before a click, open pop-ups, start downloads or call other sites.
+- Sprites are upright cards. `render.js` stretches them for the tilted camera and cancels the lean that perspective adds.
+- Save files carry `schema_version`. If you change what's saved, raise it and convert or drop old saves.

@@ -1,0 +1,48 @@
+// Every sound is made in code from tones and noise, so there are no audio files to license.
+// A bar of metal rings at these multiples of its lowest note, which is why the pings sound like metal.
+const BAR = [1, 2.76, 5.4, 8.93], LOUD = 1.5;
+
+export function createSound(on = true) {
+  let ctx = null, out = null, hiss = null;
+  function wake() { // browsers only allow sound after a click or a key press
+    if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
+    const Audio = window.AudioContext ?? window.webkitAudioContext; if (!Audio) return;
+    ctx = new Audio(); out = ctx.createGain(); out.gain.value = on ? LOUD : 0;
+    const limit = ctx.createDynamicsCompressor(); out.connect(limit).connect(ctx.destination);
+    hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const shape = (vol, at, len, attack = 0.004) => { const g = ctx.createGain(), t = ctx.currentTime + at; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + len); g.connect(out); return [g, t]; };
+  const tone = (f, to, len, vol, at = 0, type = "sine", attack) => { const [g, t] = shape(vol, at, len, attack), o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (to !== f) o.frequency.exponentialRampToValueAtTime(to, t + len); o.connect(g); o.start(t); o.stop(t + len + 0.02); };
+  const noise = (f, to, len, vol, at = 0, q = 0.8, type = "bandpass", attack) => { const [g, t] = shape(vol, at, len, attack), n = ctx.createBufferSource(), b = ctx.createBiquadFilter(); n.buffer = hiss; n.loop = true; b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(to, t + len); n.connect(b).connect(g); n.start(t, Math.random()); n.stop(t + len + 0.02); };
+  const ring = (f, len, vol, at = 0) => BAR.forEach((m, i) => f * m < 12000 && tone(f * m, f * m, len / (1 + i * 0.7), vol / (1 + i * 1.3), at));
+
+  const play = {
+    test: (e) => { if (e.test === "strike") { noise(1800, 500, 0.08, 0.5, 0.15); ring(420, 0.7, 0.24, 0.16); } if (e.test === "heat") { noise(300, 1400, 1.3, 0.28, 0, 0.6, "bandpass", 0.35); for (let i = 0; i < 7; i++) noise(2600, 1500, 0.03, 0.3, 0.2 + Math.random() * 1.1, 3); } if (e.test === "look") [880, 1174, 1568].forEach((f, i) => tone(f, f, 0.45, 0.09, i * 0.09, "triangle")); },
+    right: () => [659, 988].forEach((f, i) => tone(f, f, 0.32, 0.16, i * 0.1, "triangle")),
+    wrong: () => { tone(196, 147, 0.34, 0.5, 0, "triangle"); noise(300, 160, 0.2, 0.3); },
+    unlock: () => { [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.6, 0.14, i * 0.09, "triangle")); ring(523, 1.6, 0.16, 0.46); },
+    study: () => { noise(2200, 3400, 0.12, 0.35); tone(523, 523, 0.2, 0.18, 0.04, "triangle"); },
+    block: () => { tone(120, 52, 0.28, 0.6); noise(500, 120, 0.22, 0.4); ring(310, 0.6, 0.14, 0.06); },
+    lowered: () => { tone(80, 46, 0.2, 0.7); noise(400, 140, 0.2, 0.45); },
+    bridge: () => [0, 0.14, 0.28].forEach((t, i) => { ring(330 * (1 + i * 0.19), 0.8, 0.16, t); noise(1500, 500, 0.1, 0.2, t); }),
+    blade: () => { noise(900, 4200, 0.18, 1.1, 0, 1.2, "bandpass", 0.03); ring(1250, 0.4, 0.13, 0.03); },
+    spike: () => { noise(700, 2600, 0.12, 0.8); ring(520, 0.4, 0.24, 0.03); },
+    clang: () => { ring(690, 0.9, 0.34); noise(3200, 1800, 0.06, 0.8); },
+    hit: () => { noise(900, 260, 0.16, 1.2); tone(170, 70, 0.22, 0.8); },
+    strip: () => { for (let i = 0; i < 9; i++) noise(1400 - i * 90, 400, 0.12, 0.36, i * 0.045, 1.2); ring(230, 1, 0.22, 0.05); },
+    crumble: () => { for (let i = 0; i < 12; i++) noise(1300 - i * 60, 300, 0.14, 0.34, i * 0.045, 1); tone(100, 42, 0.6, 0.45); ring(280, 0.9, 0.13, 0.1); },
+    gate: () => { for (let i = 0; i < 20; i++) noise(1200 - i * 40, 260, 0.16, 0.34, i * 0.05, 1); tone(90, 38, 0.9, 0.5); [260, 340, 210].forEach((f, i) => ring(f, 1.1, 0.13, 0.12 + i * 0.17)); },
+    wake: () => { tone(70, 130, 0.6, 0.45, 0, "sawtooth", 0.12); noise(240, 700, 0.6, 0.3, 0, 1.4, "bandpass", 0.12); },
+    windup: () => { tone(110, 300, 0.55, 0.16, 0, "sawtooth", 0.2); noise(600, 2400, 0.55, 0.12, 0, 2, "bandpass", 0.3); },
+    charge: () => { noise(320, 1200, 0.4, 1.5, 0, 0.8, "bandpass", 0.05); tone(70, 110, 0.36, 0.35, 0, "sawtooth", 0.05); },
+    thud: () => { tone(95, 40, 0.3, 0.7); noise(260, 90, 0.2, 0.5); },
+    crash: () => { tone(95, 40, 0.3, 0.7); ring(240, 0.9, 0.24); for (let i = 0; i < 5; i++) noise(1500 - i * 160, 400, 0.12, 0.34, i * 0.04, 1.2); },
+    hurt: () => { tone(330, 120, 0.26, 0.45, 0, "square"); noise(800, 200, 0.16, 0.9); },
+    fell: () => [330, 262, 196, 131].forEach((f, i) => tone(f, f * 0.97, 0.4, 0.2, i * 0.15, "triangle")),
+    respawn: () => { tone(262, 523, 0.45, 0.4, 0, "triangle"); tone(392, 784, 0.45, 0.2, 0.08, "triangle"); },
+    enemy_down: () => { for (let i = 0; i < 12; i++) noise(900 - i * 50, 160, 0.16, 0.4, i * 0.06, 1); tone(140, 32, 0.9, 0.6); [523, 659, 784].forEach((f, i) => tone(f, f, 0.5, 0.12, 0.55 + i * 0.1, "triangle")); },
+    fizzle: () => noise(500, 200, 0.12, 0.8),
+    won: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 1.1, 0.14, i * 0.13, "triangle")); ring(392, 2.4, 0.18, 0.6); },
+  };
+  return { wake, handle: (e) => { if (ctx && on) play[e.type]?.(e); }, toggle: () => { on = !on; if (out) out.gain.value = on ? LOUD : 0; return on; }, get on() { return on; } };
+}

@@ -1,0 +1,17 @@
+{
+  "name": "material-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tests/serve.mjs 8080",
+    "test": "node --test tests/rules.test.mjs tests/content.test.mjs",
+    "playthrough": "node tests/playthrough.mjs && node tests/playthrough.mjs --phone upright && node tests/playthrough.mjs --phone sideways && node tests/playthrough.mjs --second-material",
+    "check": "npm test && npm run playthrough"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

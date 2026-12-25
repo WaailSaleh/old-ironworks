@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<title>The old ironworks</title>
+<meta name="claude:search" content="A short browser game for desktop and phone, with pixel sprites in a small 3D ironworks. You study iron by striking it, heating it and looking closely, then answer quiz questions to prove you understand it. Each proof unlocks a power: raise blocks, shape bridges and blades, or break rusted gates and armour. An educational action puzzle game about how iron is made and how it fails.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<main id="stage">
+  <section id="title" class="panel title" aria-labelledby="game-name">
+    <h1 id="game-name">The old ironworks</h1>
+    <p id="intro">Study iron until you can prove you understand it. Then you can raise it, shape it and break it.</p>
+    <div class="row"><button id="play" class="main" disabled>Loading</button></div>
+    <dl class="keys for-keys">
+      <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>Move</dd></div>
+      <div><dt><kbd>E</kbd></dt><dd>Study what's in front of you</dd></div>
+      <div><dt><kbd>Click</kbd></dt><dd>Use a power where you point</dd></div>
+      <div><dt><kbd>Space</kbd></dt><dd>Use it on whatever is closest</dd></div>
+      <div><dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></dt><dd>Switch power</dd></div>
+    </dl>
+    <dl class="keys for-touch">
+      <div><dt><kbd>Left side</kbd></dt><dd>Drag to walk</dd></div>
+      <div><dt><kbd>Study</kbd></dt><dd>Appears when you're close to something</dd></div>
+      <div><dt><kbd>Big button</kbd></dt><dd>Use your power on whatever is closest</dd></div>
+      <div><dt><kbd>Tap</kbd></dt><dd>Use it exactly there</dd></div>
+    </dl>
+  </section>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

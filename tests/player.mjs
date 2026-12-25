@@ -1,0 +1,97 @@
+// A scripted player. It only looks at the game state and says what it wants to do next,
+// so the same player can drive the rules directly (fast) or a real keyboard and mouse (true to life).
+
+const STUDY_AT = 1.02;
+const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+function walkTo(game, to, close = 0.12) {
+  const p = game.state.player;
+  if (near(p, to) < close) return null;
+  const goal = game.cellAt(to.x, to.z), from = game.cellAt(p.x, p.z);
+  if (goal === from) return { x: to.x - p.x, z: to.z - p.z };
+  const came = new Map([[goal.i, null]]), todo = [goal];
+  for (const cell of todo) {
+    if (cell === from) break;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = game.cellAt(cell.x + dx, cell.z + dz); if (n && !came.has(n.i) && !game.solid(n) && game.top(cell) - game.top(n) <= game.metrics.world.climb + 1e-6) { came.set(n.i, cell); todo.push(n); } }
+  }
+  const next = came.get(from.i);
+  if (!next) return undefined; // no way there
+  // Line up with the next cell before crossing into it, so corners don't catch.
+  const dx = next.x - p.x, dz = next.z - p.z, across = Math.abs(next.x - from.x) > 0.5 ? "z" : "x";
+  if (across === "z" && Math.abs(dz) > 0.16) return { x: 0, z: dz };
+  if (across === "x" && Math.abs(dx) > 0.16) return { x: dx, z: 0 };
+  return { x: Math.abs(dx) > 0.05 ? dx : 0, z: Math.abs(dz) > 0.05 ? dz : 0 };
+}
+
+// Get up a one-step ledge: raise a block at its foot, then walk up.
+function climb(game, height) {
+  const { level, state } = game, around = (c) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => game.cellAt(c.x + x, c.z + z)), low = (n) => n?.kind === "floor" && n.height === height - 1;
+  const ledge = level.cells.find((c) => c.kind === "floor" && c.height === height && around(c).some(low)), foot = around(ledge).find(low);
+  if (ledge.block) { const move = walkTo(game, { x: foot.x - (ledge.x - foot.x), z: foot.z - (ledge.z - foot.z) }, 0.3); return move ? { move } : { use: "block", at: ledge }; } // someone raised the ledge itself: undo that
+  if (foot.block) return { move: walkTo(game, ledge) ?? { x: ledge.x - foot.x, z: ledge.z - foot.z } };
+  const move = walkTo(game, { x: foot.x - (ledge.x - foot.x), z: foot.z - (ledge.z - foot.z) }); return move ? { move } : { use: "block", at: ledge };
+}
+
+// Returns one of: { move }, { use: power, at }, { press: key }, { wait: true }, { stuck: why }
+export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = {} } = {}) {
+  const { state, level } = game, p = state.player;
+  if (state.mode === "study") {
+    const s = state.study;
+    if (s.phase === "tests") { const left = game.testsLeft()[0]; return left ? { test: s.layer.facts.indexOf(left) } : { next: true }; }
+    if (s.phase === "quiz") { if (s.question.picked !== null) return { next: true }; const wrong = state.stats.wrong < missFirst; return { answer: wrong ? (s.question.right + 1) % 4 : s.question.right }; }
+    return { next: true };
+  }
+  if (state.mode !== "play") return { wait: true };
+  const go = (to, then, close) => { const move = walkTo(game, to, close); return move === undefined ? (p.ground < 1 && state.unlocked.includes("block") ? climb(game, 1) : { stuck: `can't get to ${to.x}, ${to.z}` }) : move ? { move } : then; };
+  const goal = level.goals.find((g) => g.text === game.goal())?.until ?? "exit", [kind, value] = goal.split(":");
+  const foe = state.enemies.find((e) => e.alive), awake = foe && foe.phase !== "sleep" && foe.phase !== "return";
+
+  const phase = seen ?? foe?.phase; // what the player has had time to notice
+  if (awake && dodge && (phase === "windup" || phase === "charge")) { // step sideways out of its line, towards open ground, and don't change your mind
+    memo.side ??= [{ x: -foe.dir.z, z: foe.dir.x }, { x: foe.dir.z, z: -foe.dir.x }].map((v) => ({ v, room: roomFor(game, v) })).sort((a, b) => b.room - a.room)[0].v;
+    return { move: memo.side };
+  }
+  memo.side = null;
+  if (foe && state.unlocked.includes("break") && (awake || kind === "enemy")) { // fight
+    const d = near(p, foe);
+    if (foe.armoured) return d < 4 ? (state.cool <= 0 ? { use: "break", at: foe } : { wait: true }) : go(foe, { wait: true }, 3.5);
+    if (d < 1.7) return state.cool <= 0 ? { use: "shape", at: foe } : { wait: true };
+    return go(foe, { move: { x: foe.x - p.x, z: foe.z - p.z } }, 1.4);
+  }
+  if (kind === "power") {
+    const s = level.studies.find((o) => o.layer.power === value), stand = { x: s.x, z: s.z + STUDY_AT };
+    if (state.near === s) return { study: true };
+    return go(stand, { study: true });
+  }
+  if (kind === "height") return climb(game, Number(value));
+  if (kind === "bridge") {
+    const gap = level.cells.filter((c) => c.kind === "gap" && game.cellAt(c.x - 1, c.z).kind === "floor").sort((a, b) => near(a, p) - near(b, p))[0], bank = { x: gap.x - 1, z: gap.z };
+    return go(bank, { use: "shape", at: gap });
+  }
+  if (kind === "gate") {
+    const gate = level.cells.find((c) => c.kind === "gate" && !c.broken), stand = { x: gate.x, z: gate.z + 2 };
+    return go(stand, { use: "break", at: gate });
+  }
+  if (kind === "exit") return go(level.exit, { move: { x: 0, z: -1 } });
+  return { wait: true };
+}
+function roomFor(game, v) { const p = game.state.player; let r = 0; for (let s = 0.4; s <= 1.6; s += 0.4) { const c = game.cellAt(p.x + v.x * s, p.z + v.z * s); if (!c || game.solid(c) || Math.abs(game.top(c) - p.ground) > 0.5) break; r++; } return r; }
+
+// Plays the rules directly, with no screen. Returns how it went.
+export function playThrough(game, { seconds = 400, dt = 1 / 60, react = 0, ...how } = {}) {
+  const log = [], past = [], memo = {};
+  for (let t = 0; t < seconds; t += dt) {
+    past.push(game.state.enemies.find((e) => e.alive)?.phase); if (past.length > react / dt + 1) past.shift();
+    const want = decide(game, { ...how, memo, seen: past[0] });
+    if (want.stuck) return { won: false, why: want.stuck, t, log };
+    if (want.study) game.openStudy();
+    else if (want.test !== undefined) game.runTest(game.state.study.layer.facts[want.test].test);
+    else if (want.answer !== undefined) game.answer(want.answer);
+    else if (want.next) { const s = game.state.study; if (s.phase === "tests") game.startQuiz(); else if (s.phase === "quiz") game.next(); else game.closeStudy(); }
+    else if (want.use) game.usePower(want.use, want.at);
+    game.step(dt, want.move ?? { x: 0, z: 0 });
+    for (const e of game.takeEvents()) log.push({ t: +t.toFixed(2), ...e });
+    if (game.state.mode === "won") return { won: true, t, log };
+  }
+  return { won: false, why: `ran out of time at "${game.goal()}"`, t: seconds, log };
+}

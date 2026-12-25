@@ -1,0 +1,458 @@
+// Draws the game state in 3D. Reads the state, never changes it.
+import * as THREE from "../vendor/three/three.min.js";
+
+const TILT = (45 * Math.PI) / 180, FOV = 28;
+const PX = 1 / 19; // one sprite pixel in world units
+const TALL = 1 / Math.cos(TILT); // sprites stand upright, so stretch them to look square from the tilted camera
+const HOT = new THREE.Color("#ff7a1c"), SCORCH = new THREE.Color("#4a1606"), METAL = "#8b99a8", METAL_DARK = "#5a6775", RUST = "#b0532a";
+
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const pick = (list) => list[Math.floor(rnd() * list.length)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function texture(w, h, draw, repeat = true) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+const speckle = (g, w, h, colours, n) => { for (let i = 0; i < n; i++) { g.fillStyle = pick(colours); g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 1 + Math.floor(rnd() * 2), 1); } };
+
+const paving = () => texture(64, 64, (g, w, h) => {
+  g.fillStyle = "#a78e69"; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < 64; y += 16) for (let x = (y / 16) % 2 ? -8 : 0; x < 64; x += 16) {
+    g.fillStyle = pick(["#d2bc93", "#cbb48a", "#d8c49d", "#c6ae85"]);
+    for (const ox of [0, 64]) { g.fillRect(x + ox, y, 15, 15); }
+    g.save(); g.fillStyle = "#e2d0ab"; for (const ox of [0, 64]) { g.fillRect(x + ox, y, 15, 1); g.fillRect(x + ox, y, 1, 14); } g.restore();
+  }
+  speckle(g, w, h, ["#bda57d", "#dfcca6", "#b89f78"], 130);
+});
+const bricks = (tones, mortar) => () => texture(64, 64, (g, w, h) => {
+  g.fillStyle = mortar; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < 64; y += 8) for (let x = (y / 8) % 2 ? -8 : 0; x < 64; x += 16) {
+    g.fillStyle = pick(tones);
+    for (const ox of [0, 64]) g.fillRect(x + ox, y, 15, 7);
+    g.fillStyle = "rgba(255,230,200,.16)"; for (const ox of [0, 64]) g.fillRect(x + ox, y, 15, 1);
+  }
+});
+const water = () => texture(64, 64, (g, w, h) => {
+  g.fillStyle = "#2b8791"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 46; i++) { g.fillStyle = pick(["#3fa3a8", "#257a86", "#58b8b6", "#2f909a"]); g.fillRect(Math.floor(rnd() * 64), Math.floor(rnd() * 32) * 2, 3 + Math.floor(rnd() * 9), 1); }
+});
+const rusty = () => texture(32, 32, (g, w, h) => { g.fillStyle = "#a34e28"; g.fillRect(0, 0, w, h); speckle(g, w, h, ["#8a3d22", "#c26a34", "#6f3524", "#d88746", "#7c6a62"], 260); });
+const tuft = () => texture(12, 10, (g) => {
+  for (const [x, y, c] of [[1, 4, "#6f9440"], [3, 1, "#8fb155"], [5, 3, "#5f8338"], [6, 0, "#9fc063"], [8, 3, "#7ca048"], [10, 5, "#6f9440"]]) { g.fillStyle = c; g.fillRect(x, y, 1, 10 - y); g.fillRect(x + (x < 6 ? -1 : 1), y, 1, 1); }
+}, false);
+const corners = () => texture(32, 32, (g) => { g.strokeStyle = "#fff"; g.lineWidth = 3; for (const [x, y, a, b] of [[2, 2, 9, 9], [30, 2, -9, 9], [2, 30, 9, -9], [30, 30, -9, -9]]) { g.beginPath(); g.moveTo(x + a, y); g.lineTo(x, y); g.lineTo(x, y + b); g.stroke(); } g.fillStyle = "rgba(255,255,255,.22)"; g.fillRect(3, 3, 26, 26); }, false);
+const glow = () => { const t = texture(4, 64, (g) => { const f = g.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, "rgba(255,226,150,0)"); f.addColorStop(1, "rgba(255,226,150,.85)"); g.fillStyle = f; g.fillRect(0, 0, 4, 64); }, false); t.minFilter = t.magFilter = THREE.LinearFilter; return t; };
+
+// Lay a texture over boxes of any size by world position, so bricks never stretch.
+function worldMapped(options) {
+  const m = new THREE.MeshLambertMaterial(options);
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace("#include <uv_vertex>", `#include <uv_vertex>
+      vec4 wp = vec4(position, 1.0);
+      #ifdef USE_INSTANCING
+        wp = instanceMatrix * wp;
+      #endif
+      wp = modelMatrix * wp;
+      vMapUv = (abs(normal.y) > 0.5 ? wp.xz : (abs(normal.x) > 0.5 ? wp.zy : wp.xy)) * 0.25;`);
+  };
+  return m;
+}
+
+export function createView(canvas, game, art) {
+  const { level, state } = game, STEP = game.metrics.world.step_height;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const scene = new THREE.Scene(), haze = new THREE.Color("#b9d8cd");
+  scene.background = haze; scene.fog = new THREE.Fog(haze, 24, 62);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 120);
+
+  const sun = new THREE.DirectionalLight("#ffe0ae", 3.1);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+  Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 1, far: 50 });
+  scene.add(sun, sun.target, new THREE.HemisphereLight("#cfeaf0", "#b58a5c", 1.55));
+
+  const box = new THREE.BoxGeometry(1, 1, 1), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const yOf = (steps) => steps * STEP;
+  const lambert = (color, more = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
+
+  function boxes(list, material, { cast = true } = {}) {
+    if (!list.length) return null;
+    const mesh = new THREE.InstancedMesh(box, material, list.length);
+    list.forEach((b, i) => { mesh.setMatrixAt(i, M4.compose(V(b.x, b.y, b.z), Q.identity(), V(b.w, b.h, b.d))); mesh.setColorAt(i, new THREE.Color(b.tint ?? "#ffffff")); });
+    mesh.castShadow = cast; mesh.receiveShadow = true; mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  }
+  const column = (cell, from, to, more = {}) => ({ x: cell.x, z: cell.z, y: (from + to) / 2, h: to - from, w: 1, d: 1, ...more });
+
+  // ----- the ground, walls and water -----
+  const BASE = -1.7, canalY = {}, floors = [], bodies = [], walls = [], caps = [], tufts = [], bits = [];
+  const north = (c) => level.cells[c.i - level.cols];
+  for (const cell of level.cells) {
+    const surface = yOf(cell.height);
+    if (cell.kind === "wall") {
+      const n = north(cell), open = n && n.kind !== "wall" && n.kind !== "study";
+      if (open && n.kind === "gap") { walls.push(column(cell, BASE, yOf(n.height) - 0.62)); continue; }
+      const topY = open ? yOf(n.height) + 0.2 : surface; // walls in front of you are cut low, so they never hide you
+      walls.push(column(cell, BASE, topY, { tint: pick(["#ffffff", "#f3e6dc", "#fff4ea"]) }));
+      caps.push({ x: cell.x, z: cell.z, y: topY + 0.06, w: 1.07, h: 0.13, d: 1.07, tint: pick(["#dcc59b", "#d3ba8e", "#e3cfa9"]) });
+    } else if (cell.kind === "gap") {
+      canalY[cell.i] = surface - 0.5;
+      bodies.push(column(cell, BASE, surface - 1.1, { tint: "#8b7a6a" }));
+    } else {
+      bodies.push(column(cell, BASE, surface - 0.16));
+      floors.push(column(cell, surface - 0.16, surface, { tint: cell.moss ? "#c5d39a" : pick(["#ffffff", "#fbf3e6", "#fffaf0", "#f4ead8"]) }));
+      if (cell.moss) for (let i = 0; i < 4; i++) tufts.push([cell.x + (i % 2 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, surface, cell.z + (i > 1 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, 0.8 + rnd() * 0.45]);
+      else if (rnd() < 0.16) bits.push({ x: cell.x + (rnd() - 0.5) * 0.7, z: cell.z + (rnd() - 0.5) * 0.7, y: surface + 0.04, w: 0.1 + rnd() * 0.12, h: 0.09, d: 0.1 + rnd() * 0.08, tint: pick(["#a65a44", "#b9a27c", "#8f7b5e"]) });
+    }
+  }
+  // A pale kerb along every ledge and shade along the foot of every rise, so heights read at a glance.
+  const kerbs = [], shade = [];
+  for (const cell of level.cells) if (cell.kind !== "wall" && cell.kind !== "gap") for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const n = level.cells[(cell.r + dr) * level.cols + cell.c + dc]; if (!n || n.c !== cell.c + dc) continue;
+    const y = yOf(cell.height), drop = n.kind !== "wall" && n.kind !== "gap" ? cell.height - n.height : 0;
+    if (drop >= 1) kerbs.push({ x: cell.x + dc * 0.44, z: cell.z + dr * 0.44, y: y + 0.03, w: dc ? 0.13 : 1, h: 0.1, d: dr ? 0.13 : 1, tint: "#f0dfb8" });
+    if (n.kind === "wall" ? dr < 1 || n.height > cell.height : drop <= -1) shade.push([cell.x + dc * 0.5, y + 0.012, cell.z + dr * 0.5, Math.atan2(-dc, -dr)]);
+  }
+  boxes(kerbs, lambert("#ffffff"));
+  if (shade.length) {
+    const g = new THREE.PlaneGeometry(1, 0.42); g.translate(0, -0.21, 0); g.rotateX(-Math.PI / 2);
+    const map = texture(4, 32, (c) => { const f = c.createLinearGradient(0, 0, 0, 32); f.addColorStop(0, "rgba(58,28,34,.6)"); f.addColorStop(1, "rgba(58,28,34,0)"); c.fillStyle = f; c.fillRect(0, 0, 4, 32); }, false);
+    const mesh = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }), shade.length), up = V(0, 1, 0);
+    shade.forEach(([x, y, z, a], i) => mesh.setMatrixAt(i, M4.compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, a), V(1, 1, 1)))); mesh.frustumCulled = false; mesh.renderOrder = 1; scene.add(mesh);
+  }
+  const brick = bricks(["#a9584a", "#9b4c40", "#b56553", "#8f473d", "#a25245"], "#7a5146")();
+  const earth = bricks(["#a3886a", "#96795c", "#ae9476"], "#7d6550")();
+  boxes(floors, worldMapped({ map: paving() })); boxes(bodies, worldMapped({ map: earth })); boxes(walls, worldMapped({ map: brick })); boxes(caps, lambert("#ffffff")); boxes(bits, lambert("#ffffff"));
+
+  const waves = [];
+  const flow = (w, d, x, y, z, speed, tint) => {
+    const map = water(); map.repeat.set(w / 4, d / 4);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshLambertMaterial({ map, color: tint, emissive: "#0d4a50", emissiveIntensity: 0.35 }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); waves.push({ map, ...speed });
+    return m;
+  };
+  flow(140, 90, level.cols / 2, BASE + 0.35, level.rows / 2 - 8, { x: 0.02, y: 0.012 }, "#ffffff");
+  const gaps = level.cells.filter((c) => c.kind === "gap");
+  if (gaps.length) {
+    const x0 = Math.min(...gaps.map((g) => g.c)), x1 = Math.max(...gaps.map((g) => g.c)) + 1, z0 = Math.min(...gaps.map((g) => g.r)), z1 = Math.max(...gaps.map((g) => g.r)) + 1, y = canalY[gaps[0].i];
+    flow(x1 - x0, z1 - z0 + 1.02, (x0 + x1) / 2, y, (z0 + z1 + 1.02) / 2, { x: 0, y: 0.22 }, "#e6fbf6");
+    const map = water(); map.repeat.set((x1 - x0) / 4, 0.55);
+    const fall = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y - BASE), new THREE.MeshLambertMaterial({ map, color: "#ffffff", emissive: "#5fb7b5", emissiveIntensity: 0.35 }));
+    fall.position.set((x0 + x1) / 2, (y + BASE) / 2 + 0.02, z1 + 1.03); scene.add(fall); waves.push({ map, x: 0, y: 0.9 });
+  }
+  if (tufts.length) {
+    const g = new THREE.PlaneGeometry(0.46, 0.38); g.translate(0, 0.19, 0);
+    const mesh = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ map: tuft(), alphaTest: 0.5, side: THREE.DoubleSide }), tufts.length * 2), up = V(0, 1, 0);
+    tufts.forEach(([x, y, z, s], i) => [0, 1].forEach((k) => mesh.setMatrixAt(i * 2 + k, M4.compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, k ? 0.9 : -0.5), V(s, s * TALL * 0.8, s)))));
+    mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+  }
+
+  // ----- chimneys behind the north wall, for a skyline -----
+  const chimneys = [[level.cols * 0.29, 5.3], [level.cols * 0.61, 6.4]].map(([x, top]) => {
+    boxes([{ x, z: 0.1, y: (BASE + top) / 2, w: 1.25, h: top - BASE, d: 1.25 }], worldMapped({ map: brick }));
+    boxes([{ x, z: 0.1, y: top + 0.1, w: 1.5, h: 0.26, d: 1.5, tint: "#d8c096" }, { x, z: 0.1, y: top - 0.55, w: 1.36, h: 0.16, d: 1.36, tint: "#d8c096" }], lambert("#ffffff"));
+    return { x, y: top + 0.3, z: 0.1 };
+  });
+
+  // ----- things to study -----
+  const part = (group, w, h, d, x, y, z, material) => { const m = new THREE.Mesh(box, material); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; group.add(m); return m; };
+  const rust = rusty(), fires = [];
+  const shapes = {
+    rock: (g) => { // a lump of raw rock with metal in it
+      const rock = lambert("#7a4a40"), dark = lambert("#5d3833"), fleck = lambert("#2b2832", { emissive: "#0c0a12" }), glint = lambert("#dfe8ee", { emissive: "#59636c" });
+      for (const [r, x, y, z, m] of [[0.46, -0.05, 0.36, 0, rock], [0.3, 0.34, 0.24, 0.16, dark], [0.25, -0.36, 0.2, 0.22, dark], [0.22, 0.08, 0.74, -0.06, rock]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); o.position.set(x, y, z); o.rotation.set(r * 9, r * 5, r * 7); o.castShadow = o.receiveShadow = true; g.add(o); }
+      for (const [x, y, z] of [[0.05, 0.5, 0.36], [-0.2, 0.3, 0.4], [0.36, 0.34, 0.38], [0.14, 0.82, 0.13], [-0.36, 0.3, 0.42]]) { part(g, 0.14, 0.11, 0.07, x, y, z, fleck).rotation.z = x * 3; part(g, 0.04, 0.03, 0.03, x - 0.03, y + 0.03, z + 0.035, glint); }
+    },
+    hearth: (g) => { // a hearth with a bar of hot metal in it
+      const stone = worldMapped({ map: bricks(["#6b5a58", "#5d4d4c", "#776563"], "#453838")() }), fire = new THREE.MeshBasicMaterial({ color: "#ff9a3c" });
+      part(g, 1, 0.78, 0.86, 0, 0.39, -0.05, stone); part(g, 1.08, 0.12, 0.96, 0, 0.82, -0.05, lambert("#8a7672")); part(g, 0.5, 1.5, 0.42, -0.2, 1.5, -0.24, stone); part(g, 0.6, 0.12, 0.52, -0.2, 2.28, -0.24, lambert("#8a7672"));
+      part(g, 0.52, 0.4, 0.05, 0, 0.36, 0.385, fire); part(g, 0.6, 0.07, 0.12, 0, 0.6, 0.4, lambert("#4a3c3c"));
+      for (const [x, z] of [[0.24, 0.1], [0.36, -0.12], [0.16, -0.06], [0.38, 0.16]]) part(g, 0.13, 0.1, 0.13, x, 0.92, z, fire);
+      part(g, 0.09, 0.07, 0.62, 0.12, 0.34, 0.6, new THREE.MeshBasicMaterial({ color: "#ffd27a" }));
+      const light = new THREE.PointLight("#ff8a35", 6, 6.5, 1.6); light.position.set(0, 0.7, 0.9); g.add(light); fires.push({ light, fire, x: 0, z: 0, g });
+    },
+    girder: (g) => { // a snapped, rusted girder
+      const m = new THREE.MeshLambertMaterial({ map: rust }), girder = (len) => { const b = new THREE.Group(); part(b, 0.1, len, 0.34, 0, len / 2, 0, m); part(b, 0.42, len, 0.09, 0, len / 2, 0.17, m); part(b, 0.42, len, 0.09, 0, len / 2, -0.17, m); return b; };
+      const a = girder(1.65); a.rotation.z = -0.24; a.position.set(-0.24, -0.04, -0.08); const b = girder(0.95); b.rotation.set(0.1, 0.5, 1.45); b.position.set(0.46, 0.2, 0.26); g.add(a, b);
+      part(g, 0.7, 0.06, 0.5, 0.05, 0.03, 0.12, lambert("#8a4527"));
+    },
+  }, models = Object.keys(shapes);
+  const studies = level.studies.map((s, i) => {
+    const g = new THREE.Group(); (shapes[s.layer.model] ?? shapes[models[i % models.length]])(g); // a material can name a model, or take the next one
+    g.position.set(s.x, yOf(s.cell.height), s.z); scene.add(g);
+    const mats = new Set(); g.traverse((o) => o.material?.emissive && mats.add(o.material));
+    return { ...s, g, mats: [...mats].map((m) => ({ m, from: m.emissive.clone(), cold: m.color.clone() })), heat: 0, shake: 0 };
+  });
+
+  // ----- the gate and the way out -----
+  const gateCells = level.cells.filter((c) => c.kind === "gate"), bars = new THREE.Group(), barMat = new THREE.MeshLambertMaterial({ map: rust }), barLight = new THREE.MeshLambertMaterial({ map: rust, color: "#b9c6d2" });
+  for (const c of gateCells) {
+    const y = yOf(c.height);
+    for (let i = 0; i < 4; i++) { part(bars, 0.09, 1.75, 0.09, c.x - 0.375 + i * 0.25, y + 0.87, c.z + 0.2, i % 2 ? barMat : barLight); const tip = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.24, 4), barLight); tip.position.set(c.x - 0.375 + i * 0.25, y + 1.86, c.z + 0.2); tip.castShadow = true; bars.add(tip); }
+    for (const h of [0.35, 1.0, 1.55]) part(bars, 1, 0.13, 0.14, c.x, y + h, c.z + 0.2, barMat);
+  }
+  scene.add(bars);
+  const exits = level.cells.filter((c) => c.exit);
+  if (exits.length) {
+    const x = exits.reduce((a, c) => a + c.x, 0) / exits.length, e = exits[0], w = exits.length;
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.98, 2.9), new THREE.MeshBasicMaterial({ map: glow(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    beam.position.set(x, yOf(e.height) + 1.45, e.z + 0.1); scene.add(beam);
+    const l = new THREE.PointLight("#ffd98a", 7, 6, 1.5); l.position.set(x, yOf(e.height) + 1.2, e.z + 0.6); scene.add(l);
+  }
+
+  // ----- characters -----
+  const frames = {};
+  for (const [name, s] of Object.entries(art.sprites)) { frames[name] = { w: s.w, h: s.h, t: {} }; for (const [f, rows] of Object.entries(s.frames)) frames[name].t[f] = texture(s.w, s.h, (g) => rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== "." && art.palette[ch]) { g.fillStyle = art.palette[ch]; g.fillRect(x, y, 1, 1); } })), false); }
+  const blobTex = texture(32, 32, (g) => { const f = g.createRadialGradient(16, 16, 2, 16, 16, 15); f.addColorStop(0, "rgba(40,20,30,.5)"); f.addColorStop(1, "rgba(40,20,30,0)"); g.fillStyle = f; g.fillRect(0, 0, 32, 32); }, false);
+  function actor(sprite) {
+    const s = frames[sprite], geo = new THREE.PlaneGeometry(s.w * PX, s.h * PX * TALL); geo.translate(0, (s.h * PX * TALL) / 2, 0);
+    const mat = new THREE.MeshBasicMaterial({ map: Object.values(s.t)[0], alphaTest: 0.5, side: THREE.DoubleSide, toneMapped: false });
+    const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true;
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(s.w * PX * 0.95, 0.62), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })); blob.rotation.x = -Math.PI / 2;
+    scene.add(mesh, blob);
+    const tall = s.h * PX * TALL, corner = geo.attributes.position, half = (s.w * PX) / 2;
+    const upright = () => { const depth = (camera.position.y - mesh.position.y) * Math.sin(TILT) + (camera.position.z - mesh.position.z) * Math.cos(TILT), lean = ((camera.position.x - mesh.position.x) * tall * Math.sin(TILT)) / depth * mesh.scale.x; corner.setX(0, lean - half); corner.setX(1, lean + half); corner.needsUpdate = true; };
+    return { mesh, mat, blob, y: null, upright, show(name, frame, flip) { const t = frames[name]?.t; mat.map = t?.[frame] ?? Object.values(t)[0]; mesh.scale.x = flip ? -1 : 1; } };
+  }
+  const hero = actor("player"), foes = state.enemies.map(() => actor("enemy_armoured"));
+  const laneMap = texture(4, 64, (g) => { const f = g.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, "rgba(255,70,40,0)"); f.addColorStop(1, "rgba(255,70,40,.75)"); g.fillStyle = f; g.fillRect(0, 0, 4, 64); }, false), reach = game.metrics.enemy.charge_speed * game.metrics.enemy.charge_time;
+  for (const a of foes) {
+    a.pips = Array.from({ length: game.metrics.enemy.health }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.13 * TALL), new THREE.MeshBasicMaterial({ toneMapped: false })); scene.add(m); return m; });
+    const flat = new THREE.PlaneGeometry(0.8, reach); flat.translate(0, reach / 2, 0); flat.rotateX(-Math.PI / 2); a.lane = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ map: laneMap, transparent: true, depthWrite: false, toneMapped: false })); a.lane.renderOrder = 2; scene.add(a.lane);
+  }
+
+  // ----- conjured metal: glows hot when it appears, then cools -----
+  const made = new Map(), hotList = [];
+  const heat = (material, seconds) => hotList.push({ material, cold: material.color.clone(), t: seconds, all: seconds });
+  function makeBlock(cell, instant) {
+    const material = lambert(METAL), g = new THREE.CylinderGeometry(0.6, 0.665, STEP * 0.5, 4, 1); g.rotateY(Math.PI / 4);
+    const group = new THREE.Group(), m = new THREE.Mesh(g, material); m.position.y = STEP * 0.25; m.castShadow = m.receiveShadow = true; group.add(m);
+    for (const [x, z] of [[-0.3, 0.3], [0.3, 0.3], [-0.3, -0.3], [0.3, -0.3]]) part(group, 0.09, 0.05, 0.09, x, STEP * 0.5 + 0.02, z, lambert("#a9b6c3"));
+    group.position.set(cell.x, yOf(cell.height), cell.z); scene.add(group);
+    made.set("block" + cell.i, { group, material, rise: instant ? 1 : 0, kind: "block" });
+    if (!instant) heat(material, 1.5);
+  }
+  function makeBridge(cell, instant, delay = 0) {
+    const material = lambert(METAL), group = new THREE.Group();
+    part(group, 1.02, 0.13, 0.84, 0, -0.03, 0, material); for (const z of [-0.41, 0.41]) part(group, 1.02, 0.17, 0.08, 0, 0.05, z, lambert(METAL_DARK));
+    for (const x of [-0.38, 0.38]) for (const z of [-0.26, 0.26]) part(group, 0.08, 0.05, 0.08, x, 0.05, z, lambert("#b4c0cc"));
+    group.position.set(cell.x, yOf(cell.height), cell.z); scene.add(group);
+    made.set("bridge" + cell.i, { group, material, rise: instant ? 1 : -delay, kind: "bridge" });
+    if (!instant) heat(material, 1.9);
+  }
+
+  // ----- sparks, dust, smoke -----
+  const MAX = 420, specks = Array.from({ length: MAX }, () => ({ life: 0 })), speckMesh = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ toneMapped: false }), MAX);
+  speckMesh.frustumCulled = false; scene.add(speckMesh); let nextSpeck = 0;
+  for (let i = 0; i < MAX; i++) { speckMesh.setColorAt(i, new THREE.Color("#fff")); speckMesh.setMatrixAt(i, M4.makeScale(0, 0, 0)); }
+  function burst(x, y, z, { n = 12, colours = ["#ffd27a"], speed = 3, up = 3, size = 0.07, life = 0.6, gravity = 9, spread = 0.2 } = {}) {
+    for (let i = 0; i < n; i++) {
+      const p = specks[nextSpeck], a = Math.random() * 6.28, s = Math.random() * speed;
+      Object.assign(p, { x: x + (Math.random() - 0.5) * spread, y: y + Math.random() * spread, z: z + (Math.random() - 0.5) * spread, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: up * (0.4 + Math.random() * 0.8), size: size * (0.6 + Math.random() * 0.8), life: life * (0.6 + Math.random() * 0.6), all: life, gravity });
+      speckMesh.setColorAt(nextSpeck, new THREE.Color(colours[Math.floor(Math.random() * colours.length)])); nextSpeck = (nextSpeck + 1) % MAX;
+    }
+    speckMesh.instanceColor.needsUpdate = true;
+  }
+  const FX = {
+    spark: { colours: ["#fff1c4", "#ffc14d", "#ff8a2b"], speed: 4, up: 3.4, size: 0.06, life: 0.45, n: 16 },
+    dust: { colours: ["#e0cfae", "#cdb78f", "#b9a27c"], speed: 1.6, up: 1.4, size: 0.12, life: 0.55, gravity: 3, n: 12, spread: 0.8 },
+    rust: { colours: [RUST, "#8c4124", "#d07a3c", "#6d3322"], speed: 2.4, up: 3, size: 0.1, life: 0.9, n: 34, spread: 0.8 },
+    ember: { colours: ["#ff8a2b", "#ffd27a"], speed: 0.4, up: 1.6, size: 0.05, life: 1.1, gravity: -0.4, n: 1, spread: 0.35 },
+    smoke: { colours: ["#efe6da", "#ded3c6", "#cfc3b7"], speed: 0.35, up: 1.3, size: 0.34, life: 3.2, gravity: -0.15, n: 1, spread: 0.4 },
+  };
+
+  // ----- short-lived shapes: spikes and blade sweeps -----
+  const brief = [];
+  function spikes(x, y, z) {
+    const material = lambert(METAL), g = new THREE.Group(); heat(material, 0.6);
+    for (const [dx, dz, h] of [[0, 0, 1.25], [0.3, 0.16, 0.8], [-0.3, 0.12, 0.85], [0.05, -0.32, 0.7]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.17, h, 4), material); m.position.set(dx, h / 2, dz); m.castShadow = true; g.add(m); }
+    g.position.set(x, y, z); scene.add(g); brief.push({ o: g, t: 0, all: 0.55, at: (k) => { g.scale.y = Math.max(0.01, k < 0.2 ? k / 0.2 : 1 - Math.max(0, k - 0.55) / 0.45); } });
+  }
+  function sweep(x, y, z, dir) {
+    const r = game.metrics.powers.shape.blade_reach, a = Math.atan2(-dir.z, dir.x), geo = new THREE.RingGeometry(r * 0.42, r + 0.15, 28, 1, a - 1.05, 2.1); geo.rotateX(-Math.PI / 2);
+    const material = new THREE.MeshBasicMaterial({ color: "#fff0c9", transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), m = new THREE.Mesh(geo, material);
+    m.position.set(x, y + 0.55, z); scene.add(m); brief.push({ o: m, t: 0, all: 0.22, at: (k) => { material.opacity = 0.6 * (1 - k); m.scale.setScalar(0.82 + k * 0.22); m.rotation.y = 0.55 - k * 1.1; material.color.lerpColors(new THREE.Color("#fff0c9"), HOT, k); } });
+    const blade = new THREE.Group(), edge = lambert("#c9d4de"), grip = lambert("#8d5a20"); heat(edge, 0.45); // drawn out of the air, still hot
+    part(blade, r - 0.62, 0.08, 0.2, 0.62 + (r - 0.62) / 2, 0, 0, edge); part(blade, 0.15, 0.08, 0.15, r, 0, 0, edge).rotation.y = Math.PI / 4; part(blade, 0.09, 0.12, 0.5, 0.62, 0, 0, grip); part(blade, 0.24, 0.09, 0.11, 0.46, 0, 0, grip);
+    blade.position.set(x, y + 0.6, z); scene.add(blade); brief.push({ o: blade, t: 0, all: 0.27, at: (k) => { blade.rotation.y = a + 1.2 - 2.4 * Math.min(1, k * 1.3); blade.scale.setScalar(k > 0.8 ? Math.max(0.01, (1 - k) / 0.2) : 1); } });
+  }
+
+  // ----- where a power would land -----
+  const marks = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98), new THREE.MeshBasicMaterial({ map: marks0, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.visible = false; scene.add(m); return m; });
+
+  // ----- an arrow over whatever the current goal points at -----
+  const arrow = new THREE.Mesh(new THREE.PlaneGeometry(11 * PX * 1.15, 11 * PX * 1.15 * TALL), new THREE.MeshBasicMaterial({ map: pointer, alphaTest: 0.5, toneMapped: false, fog: false }));
+  arrow.visible = false; scene.add(arrow);
+  const spot = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98), new THREE.MeshBasicMaterial({ map: marks0, color: "#ffc247", transparent: true, depthWrite: false, toneMapped: false })); spot.rotation.x = -Math.PI / 2; spot.renderOrder = 3; spot.visible = false; scene.add(spot);
+
+  // ----- tools: each test shows what you're doing to the thing -----
+  const temper = texture(64, 8, (g) => { const f = g.createLinearGradient(0, 0, 64, 0); for (const [at, c] of [[0, "#9aa8b5"], [0.3, "#9aa8b5"], [0.42, "#e3c25c"], [0.52, "#a5562f"], [0.62, "#7b4596"], [0.74, "#3c66b8"], [0.88, "#9aa8b5"], [1, "#9aa8b5"]]) f.addColorStop(at, c); g.fillStyle = f; g.fillRect(0, 0, 64, 8); });
+  const later = (o, all, at) => { scene.add(o); brief.push({ o, t: 0, all, at }); };
+  const TOOLS = {
+    hammer(s) {
+      const g = new THREE.Group(), from = 1.15, to = -0.12; part(g, 0.95, 0.09, 0.09, 0.47, 0, 0, lambert("#8a5a2c")); part(g, 0.24, 0.46, 0.24, 0.98, 0, 0, lambert("#5f6d7b")); g.position.set(s.x - 0.92, s.g.position.y + 0.72, s.z + 0.5); let struck = false;
+      later(g, 0.62, (k) => { g.rotation.z = k < 0.25 ? from + (to - from) * (k / 0.25) ** 2 : to + 0.35 * Math.sin(Math.min(1, (k - 0.25) / 0.5) * Math.PI); g.visible = k < 0.95; if (k >= 0.25 && !struck) { struck = true; s.shake = 0.3; shake = 0.12; burst(s.x - 0.05, s.g.position.y + 0.7, s.z + 0.45, { ...FX.spark, n: 26 }); burst(s.x, s.g.position.y + 0.5, s.z + 0.4, { ...FX.dust, n: 8 }); } });
+    },
+    flame(s) { s.heat = 2.2; },
+    lens(s) {
+      const g = new THREE.Group(), brass = lambert("#dfa438"); g.add(new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.055, 6, 24), brass)); g.add(new THREE.Mesh(new THREE.CircleGeometry(0.38, 24), new THREE.MeshBasicMaterial({ color: "#d8fbf4", transparent: true, opacity: 0.28, depthWrite: false }))); part(g, 0.1, 0.5, 0.09, 0, -0.66, 0, lambert("#7f4729"));
+      g.rotation.set(-TILT, 0, 0.5); later(g, 1.7, (k) => { g.position.set(s.x + Math.cos(k * 7) * 0.2, s.g.position.y + 0.8 + Math.sin(k * 7) * 0.14, s.z + 0.75); g.scale.setScalar(Math.min(1, k * 8, (1 - k) * 8) || 0.01); });
+    },
+    magnet(s) {
+      const g = new THREE.Group(), red = lambert("#c43f3a"), tip = lambert("#dbe7ef"); const arch = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.085, 6, 14, Math.PI), red); g.add(arch); for (const x of [-0.24, 0.24]) { part(g, 0.16, 0.2, 0.16, x, -0.1, 0, red); part(g, 0.17, 0.12, 0.17, x, -0.25, 0, tip); }
+      g.rotation.x = -0.35; let caught = 0;
+      later(g, 1.9, (k) => { g.position.set(s.x + 0.08, s.g.position.y + 1.02 + 0.8 * (1 - Math.min(1, k * 4)) ** 2 + (k > 0.75 ? (k - 0.75) * 2.4 : 0), s.z + 0.42); g.scale.setScalar(Math.min(1, (1 - k) * 8) || 0.01); if (k > 0.24 && caught < 26) { caught++; burst(s.x + 0.08, s.g.position.y + 0.42, s.z + 0.46, { n: 1, colours: ["#2b2832", "#1b1822", "#59545f"], speed: 0.35, up: 1.5, size: 0.075, life: 0.5, gravity: 0.6, spread: 0.55 }); } });
+    },
+    blade(s) { // temper colours creep along the metal as it warms
+      const map = temper.clone(); map.wrapS = THREE.ClampToEdgeWrapping; map.repeat.x = 1; const g = new THREE.Group(), metal = new THREE.MeshLambertMaterial({ map, emissive: "#2a1c14" });
+      part(g, 1.15, 0.2, 0.06, 0.18, 0, 0, metal); const tip = part(g, 0.142, 0.142, 0.06, 0.755, 0, 0, lambert("#9aa8b5")); tip.rotation.z = Math.PI / 4; part(g, 0.1, 0.4, 0.12, -0.42, 0, 0, lambert("#dfa438")); part(g, 0.34, 0.12, 0.1, -0.62, 0, 0, lambert("#7f4729"));
+      g.rotation.set(-0.5, 0, 0.12); later(g, 3, (k) => { map.offset.x = 0.75 - k * 1.5; g.position.set(s.x + 0.12, s.g.position.y + 1.18, s.z + 0.75); g.scale.setScalar(Math.min(1, k * 9, (1 - k) * 9) || 0.01); });
+    },
+  };
+
+  // ----- camera -----
+  const eye = { x: 0, y: 0, z: 0, zoom: 1, side: 0, lift: 0, set: false }; let shake = 0, calm = false, width = 1, height = 1, sharpness = 2;
+  function resize() {
+    width = canvas.clientWidth || innerWidth; height = canvas.clientHeight || innerHeight;
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, sharpness)); renderer.setSize(width, height, false);
+    camera.aspect = width / height; camera.updateProjectionMatrix();
+  }
+  const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+  function groundAt(px, py) {
+    ray.setFromCamera({ x: (px / width) * 2 - 1, y: 1 - (py / height) * 2 }, camera); plane.constant = -yOf(state.player.ground);
+    return ray.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null;
+  }
+  function screenAt(x, z, y = yOf(state.player.ground)) { const v = new THREE.Vector3(x, y, z).project(camera); return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height }; }
+
+  // ----- react to what just happened -----
+  function handle(e) {
+    const y = (x, z) => yOf(game.top(game.cellAt(x, z) ?? level.cells[0])), cells = (e.cells ?? []).map((i) => level.cells[i]);
+    if (e.type === "block") { makeBlock(cells[0]); burst(e.x, y(e.x, e.z) - 0.3, e.z, FX.dust); shake = 0.12; }
+    if (e.type === "lowered") { const m = made.get("block" + cells[0].i); if (m) { m.gone = true; burst(e.x, yOf(cells[0].height), e.z, FX.dust); } }
+    if (e.type === "bridge") { const near = [...cells].sort((a, b) => Math.abs(a.x - state.player.x) + Math.abs(a.z - state.player.z) - Math.abs(b.x - state.player.x) - Math.abs(b.z - state.player.z)); near.forEach((c, i) => makeBridge(c, false, i * 0.9)); for (const c of cells) burst(c.x, yOf(c.height), c.z, { ...FX.spark, n: 10 }); shake = 0.1; }
+    if (e.type === "spike") spikes(e.x, y(e.x, e.z), e.z);
+    if (e.type === "blade") sweep(state.player.x, yOf(state.player.ground), state.player.z, e.dir);
+    if (e.type === "clang") { burst(e.x, y(e.x, e.z) + 0.9, e.z, FX.spark); shake = 0.08; }
+    if (e.type === "strip") { burst(e.x, y(e.x, e.z) + 0.8, e.z, FX.rust); shake = 0.18; }
+    if (e.type === "hit") { burst(e.x, y(e.x, e.z) + 0.7, e.z, { ...FX.spark, n: 22 }); shake = 0.14; }
+    if (e.type === "enemy_down") { burst(e.x, y(e.x, e.z) + 0.5, e.z, { ...FX.rust, n: 40, colours: ["#3a2f38", "#ff8a2b", "#574650", "#ffc14d"], up: 4 }); shake = 0.25; }
+    if (e.type === "gate") { bars.visible = false; for (const c of gateCells) burst(c.x, yOf(c.height) + 0.9, c.z + 0.2, { ...FX.rust, n: 60, spread: 1.4, life: 1.3 }); shake = 0.3; }
+    if (e.type === "hurt") shake = 0.25;
+    if (e.type === "unlock") { const s = state.study; for (const up of [2, 4]) burst(s.x, yOf(game.cellAt(s.x, s.z).height) + 0.8, s.z + 0.3, { ...FX.spark, n: 30, up, life: 0.9, colours: ["#fff1c4", "#ffc14d", "#ffe08a"] }); }
+    if (e.type === "crash") { burst(e.x, y(e.x, e.z) + 0.4, e.z, { ...FX.spark, n: 30, colours: ["#c3ced8", "#8b99a8", "#fff1c4"], size: 0.1 }); shake = 0.26; }
+    if (e.type === "thud") { burst(e.x, y(e.x, e.z) + 0.3, e.z, FX.dust); shake = 0.16; }
+    if (e.type === "fizzle") burst(e.x, yOf(state.player.ground) + 0.5, e.z, { ...FX.dust, n: 4 });
+    if (e.type === "test") { studyCast = 0.45; const s = studies.find((s) => s.name === e.name); TOOLS[e.tool](s); }
+    if (e.type === "crumble") { const s = studies.find((o) => o.cell === cells[0]); s.g.visible = false; for (const up of [2, 4]) burst(s.x, s.g.position.y + 0.8, s.z, { ...FX.rust, n: 44, up, life: 1.2 }); shake = 0.22; }
+  }
+
+  // ----- one frame -----
+  let walk = 0, studyCast = 0; const stand = { x: state.player.x, z: state.player.z, away: false };
+  function draw(dt, time, aim, title = false, show = true) {
+    const p = state.player, studying = state.mode === "study" ? state.study : null;
+    for (const w of waves) { w.map.offset.x -= w.x * dt; w.map.offset.y += w.y * dt; }
+    for (const f of fires) { f.light.intensity = 6 + Math.sin(time * 9) * 0.8 + Math.sin(time * 23) * 0.6; if (Math.random() < dt * 9) burst(f.g.position.x + 0.25, f.g.position.y + 1, f.g.position.z, FX.ember); }
+    for (const c of chimneys) if (Math.random() < dt * 2.6) burst(c.x, c.y, c.z, FX.smoke);
+
+    for (const s of studies) {
+      s.heat = Math.max(0, s.heat - dt); s.shake = Math.max(0, s.shake - dt);
+      const k = clamp(s.heat, 0, 1); for (const { m, from, cold } of s.mats) { m.emissive.lerpColors(from, HOT, k * 0.8); m.color.lerpColors(cold, SCORCH, k * 0.8); }
+      s.g.position.x = s.x + (s.shake ? Math.sin(time * 70) * 0.05 * s.shake * 3 : 0);
+      if (s.heat > 0.3 && Math.random() < dt * 24) burst(s.x, s.g.position.y + 0.6, s.z + 0.2, { ...FX.ember, spread: 0.8 });
+    }
+
+    // the player
+    const settle = (a, ground) => { const y = yOf(ground); a.y = a.y === null ? y : a.y + (y - a.y) * Math.min(1, dt * 14); return a.y; };
+    walk = p.moving && state.mode === "play" ? walk + dt * 8.5 : 0;
+    const beat = p.moving ? [1, 0, 2, 0][Math.floor(walk) % 4] : 0;
+    hero.show("player", p.cast ? `cast_${p.facing}` : `${p.facing}_${beat}`, p.flip && p.facing === "side");
+    const fallen = state.mode === "dead", beside = studying ? { x: studying.x - 1, z: studying.z + 0.72 } : p, ease = studying || stand.away ? Math.min(1, dt * 12) : 1;
+    stand.x += (beside.x - stand.x) * ease; stand.z += (beside.z - stand.z) * ease; stand.away = !!studying || Math.hypot(stand.x - p.x, stand.z - p.z) > 0.05;
+    if (studying) hero.show("player", p.cast || studyCast > 0 ? "cast_side" : "side_0", false); studyCast -= dt;
+    hero.mesh.position.set(stand.x, settle(hero, p.ground) + (fallen ? 0.12 : 0), stand.z); hero.mesh.rotation.z = fallen ? 1.35 : 0;
+    hero.mesh.visible = calm || !!studying || !(p.hurt > 0 && !fallen && Math.floor(time * 14) % 2 === 0);
+    hero.mat.color.set(fallen ? "#8f7f8a" : calm && p.hurt > 0 ? "#ff9f8f" : "#ffffff"); hero.blob.position.set(stand.x, hero.y + 0.02, stand.z + 0.03);
+
+    // enemies
+    state.enemies.forEach((e, i) => {
+      const a = foes[i], E = game.enemyStats; a.mesh.visible = a.blob.visible = e.alive;
+      a.lane.visible = e.alive && e.phase === "windup" && e.t < E.commit + 0.1;
+      a.pips.forEach((m, n) => { m.visible = e.alive && !e.armoured && n < E.health; m.material.color.set(n < e.hp ? "#ff8a2b" : "#4a2c33"); m.position.set(e.x + (n - (E.health - 1) / 2) * 0.21, yOf(e.ground) + 1.95, e.z + 0.02); });
+      if (!e.alive) return;
+      const name = e.armoured ? "enemy_armoured" : "enemy_bare", up = settle(a, e.ground), asleep = e.phase === "sleep";
+      a.show(name, e.flash > 0 || e.phase === "stagger" ? "hit" : e.phase === "windup" || e.phase === "wake" ? "windup" : asleep ? "sleep" : `walk_${Math.floor(time * (e.phase === "charge" ? 14 : 6)) % 2}`, e.flip);
+      const jig = e.phase === "windup" ? Math.sin(time * 60) * 0.03 : 0;
+      a.mesh.position.set(e.x + jig, up, e.z); a.mesh.scale.y = asleep ? 0.97 + Math.sin(time * 2) * 0.03 : e.phase === "charge" ? 0.92 : 1;
+      if (asleep && (a.snore = (a.snore ?? 0) - dt) <= 0) { a.snore = 1.1; const z = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34 * TALL), new THREE.MeshBasicMaterial({ map: snore, alphaTest: 0.5, toneMapped: false })), x = e.x + (e.flip ? -0.5 : 0.5); later(z, 2, (k) => { z.position.set(x + Math.sin(k * 5) * 0.1, up + 0.95 + k * 1.1, e.z + 0.05); z.scale.setScalar(k < 0.15 ? 0.6 : k > 0.85 ? 0.6 : 1); }); }
+      a.mat.color.set(asleep ? "#a89da6" : e.phase === "windup" && (calm || Math.floor(time * 16) % 2) ? "#ffb38a" : "#ffffff"); a.blob.position.set(e.x, up + 0.02, e.z + 0.03);
+      a.lane.position.set(e.x, up + 0.03, e.z); a.lane.rotation.y = Math.atan2(-e.dir.x, -e.dir.z);
+      if (!e.armoured && Math.random() < dt * 8) burst(e.x, up + 0.8, e.z, FX.ember);
+    });
+
+    // conjured metal
+    for (const [key, m] of made) {
+      if (m.gone) { m.rise -= dt * 5; if (m.rise <= 0) { scene.remove(m.group); made.delete(key); continue; } } else if (m.rise < 1) m.rise = Math.min(1, m.rise + dt * 4.2);
+      const k = clamp(m.rise, 0, 1), ease = 1 - (1 - k) ** 3;
+      m.group.visible = k > 0; if (m.kind === "block") m.group.scale.y = Math.max(0.01, ease); else m.group.scale.set(Math.max(0.01, ease), 1, 1);
+    }
+    for (let i = hotList.length - 1; i >= 0; i--) { const h = hotList[i]; h.t -= dt; const k = clamp(h.t / h.all, 0, 1); h.material.emissive.copy(HOT).multiplyScalar(k * k); h.material.color.lerpColors(h.cold, SCORCH, Math.min(1, k * 1.6)); if (h.t <= 0) hotList.splice(i, 1); }
+    for (let i = brief.length - 1; i >= 0; i--) { const b = brief[i]; b.t += dt; const k = b.t / b.all; if (k >= 1) { scene.remove(b.o); brief.splice(i, 1); } else b.at(k); }
+    for (let i = 0; i < MAX; i++) {
+      const s = specks[i]; if (s.life <= 0) continue;
+      s.life -= dt; s.vy -= s.gravity * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+      const k = s.life > 0 ? s.size * Math.min(1, (s.life / s.all) * 2) : 0; speckMesh.setMatrixAt(i, M4.compose(V(s.x, s.y, s.z), Q.identity(), V(k, k, k)));
+    }
+    speckMesh.instanceMatrix.needsUpdate = true;
+
+    // the aim marker
+    marks.forEach((m, i) => {
+      const cell = aim?.cells[i]; m.visible = !!cell; if (!cell) return;
+      m.position.set(cell.x, yOf(cell.kind === "gate" ? cell.height : game.top(cell)) + 0.035, cell.z);
+      m.material.color.set(aim.ok ? "#ffb02e" : "#a08f86"); m.material.opacity = aim.ok ? 0.8 + Math.sin(time * 6) * 0.15 : 0.45;
+    });
+
+    const goal = game.goalNow(), at = !studying && !title && state.mode === "play" && goal?.mark && level.cells[goal.mark[1] * level.cols + goal.mark[0]], far = at && Math.hypot(at.x - p.x, at.z - p.z);
+    const flat = at && (at.kind === "floor" || at.kind === "gap") && !at.exit; spot.visible = !!flat; arrow.visible = !!at && (flat || far > 1.6);
+    if (at) { const y = yOf(game.top(at)) + (flat ? 0.95 : 2.35); arrow.position.set(at.x, y + (calm ? 0 : Math.sin(time * 4) * 0.12), at.z + (flat ? 0 : 0.3)); spot.position.set(at.x, yOf(game.top(at)) + 0.04, at.z); spot.material.opacity = 0.75 + Math.sin(time * 4) * 0.2; }
+
+    // The camera follows and never turns. It leans in on whatever is being studied, and stands back behind the title.
+    const s = studying, ground = s ? yOf(game.cellAt(s.x, s.z).height) : yOf(p.ground), wide = width > 760 || width > height * 1.25;
+    const to = title ? { x: level.start.x + 3.4, y: 0.6, z: level.rows / 2 - 0.6, zoom: 1.22, side: wide ? -1 : 0, lift: wide ? 0 : 1 } : s ? { x: s.x, y: ground + 0.6, z: s.z + 0.2, zoom: 0.55, side: wide ? 1 : 0, lift: wide ? 0 : 1 } : { x: p.x, y: ground + 0.5, z: p.z - 0.4, zoom: 1, side: 0, lift: wide ? 0 : 0.2 };
+    const f = eye.set ? 1 - Math.exp(-dt * (s ? 5 : 6)) : 1; eye.set = true;
+    for (const k of Object.keys(to)) eye[k] += (to[k] - eye[k]) * f;
+    const dist = 20.5 * clamp(1.5 / camera.aspect, 1, 1.75) * eye.zoom; shake = Math.max(0, shake - dt * 0.9);
+    scene.fog.near = dist + 4; scene.fog.far = dist + 42; // the haze keeps its distance when a narrow screen pushes the camera back
+    const jolt = calm ? 0 : shake * shake * 1.6, jx = (Math.random() - 0.5) * jolt, jy = (Math.random() - 0.5) * jolt;
+    camera.setViewOffset(width, height, eye.side * (eye.side < 0 ? Math.min(300, width * 0.25) : Math.min(230, width * 0.17)), eye.lift * height * 0.3, width, height);
+    camera.position.set(eye.x + jx, eye.y + Math.sin(TILT) * dist + jy, eye.z + Math.cos(TILT) * dist); camera.lookAt(eye.x + jx, eye.y + jy, eye.z);
+    sun.target.position.set(eye.x, 0, eye.z - 1); sun.position.set(eye.x - 11, 15, eye.z + 9);
+    camera.updateMatrixWorld(); hero.upright(); for (const a of foes) a.upright();
+    if (show) renderer.render(scene, camera);
+  }
+
+  // put back anything a save already built
+  for (const c of level.cells) { if (c.block) makeBlock(c, true); if (c.bridge) makeBridge(c, true); }
+  if (gateCells.some((c) => c.broken)) bars.visible = false;
+  for (const s of studies) if (s.cell.broken) s.g.visible = false;
+  resize(); const watch = new ResizeObserver(resize); watch.observe(canvas);
+  const heights = new Map(studies.map((s) => [s.name, new THREE.Box3().setFromObject(s.g).max.y + 0.35]));
+
+  return {
+    draw, handle, groundAt, screenAt, renderer, scene, camera,
+    icon: (name, frame = "0") => frames[name].t[frame].image,
+    topOf: (s) => heights.get(s.name),
+    setCalm: (v) => { calm = v; },
+    setQuality(ratio, shadow) { sharpness = ratio; if (sun.shadow.mapSize.x !== shadow) { sun.shadow.mapSize.set(shadow, shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; } resize(); },
+    dispose() { watch.disconnect(); renderer.dispose(); renderer.forceContextLoss(); },
+  };
+}
+const marks0 = corners();
+const pointer = texture(11, 11, (g) => ["..kkkkkkk..", "..kyyyyyk..", "..kyYYYuk..", "..kyYYYuk..", "kkkyYYYukkk", "kyyyYYYuuuk", ".kyYYYYYuk.", "..kyYYYuk..", "...kyYuk...", "....kuk....", ".....k....."].forEach((row, y) => [...row].forEach((c, x) => { if (c !== ".") { g.fillStyle = { k: "#3a1f24", y: "#ffd98a", Y: "#ffc247", u: "#d08a1c" }[c]; g.fillRect(x, y, 1, 1); } })), false);
+const snore = texture(7, 7, (g) => { g.fillStyle = "#3a1f24"; g.fillRect(0, 0, 7, 7); g.fillStyle = "#fff4e2"; g.fillRect(1, 1, 5, 1); g.fillRect(4, 2, 1, 1); g.fillRect(3, 3, 1, 1); g.fillRect(2, 4, 1, 1); g.fillRect(1, 5, 5, 1); }, false);

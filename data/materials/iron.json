@@ -1,0 +1,351 @@
+{
+  "schema_version": 1,
+  "id": "iron",
+  "name": "Iron",
+  "layers": [
+    {
+      "id": "iron.1",
+      "title": "What it is",
+      "study_object": "ore",
+      "model": "rock",
+      "power": "block",
+      "facts": [
+        {
+          "id": "iron.1.a",
+          "test": "strike",
+          "observe": "A dull thud, not a ring. A corner breaks off and crumbles like stone.",
+          "text": "Ore is not metal yet. Oxygen has a grip on the iron inside it, and the pair make up minerals such as hematite.",
+          "source": "https://ga.gov.au/education/minerals-energy/australian-mineral-facts/iron",
+          "source_name": "Geoscience Australia",
+          "approved": false,
+          "questions": [
+            {
+              "id": "iron.1.a.q1",
+              "prompt": "You try to raise a block of pure iron out of raw ore. What do you have to strip away first?",
+              "options": [
+                "Oxygen",
+                "Nitrogen",
+                "Copper",
+                "Salt"
+              ],
+              "answer": 0,
+              "why": "The iron in ore is joined with oxygen. Split the two and you have metal."
+            },
+            {
+              "id": "iron.1.a.q2",
+              "prompt": "You hit the ore and it crumbles like stone. Why does it not dent like metal?",
+              "options": [
+                "Its iron is locked in a mineral",
+                "Its iron is still too cold to bend",
+                "Its iron leaked out long ago",
+                "It has no iron in it at all"
+              ],
+              "answer": 0,
+              "why": "The iron is there, but it is joined with oxygen in a mineral. It does not act like metal until the oxygen is gone."
+            }
+          ]
+        },
+        {
+          "id": "iron.1.b",
+          "test": "heat",
+          "observe": "The lump glows red, then orange, but it stays solid. Pure iron would do the same.",
+          "text": "You can shape pure iron without melting it. It only turns liquid at 1,538 °C, so below that heat it stays solid.",
+          "source": "https://ga.gov.au/education/minerals-energy/australian-mineral-facts/iron",
+          "source_name": "Geoscience Australia",
+          "approved": false,
+          "questions": [
+            {
+              "id": "iron.1.b.q1",
+              "prompt": "You hold a bar of pure iron in a 1,200 °C fire. What happens to the bar?",
+              "options": [
+                "It stays in one solid piece",
+                "It melts into a puddle",
+                "It drips away like candle wax",
+                "It boils off as a gas"
+              ],
+              "answer": 0,
+              "why": "Pure iron melts at 1,538 °C. This fire makes it glow, but it is not hot enough to turn it liquid."
+            },
+            {
+              "id": "iron.1.b.q2",
+              "prompt": "You want to pour pure liquid iron into a mould. Which is the coolest fire that will melt it?",
+              "options": [
+                "One that reaches 1,600 °C",
+                "One that reaches 1,400 °C",
+                "One that reaches 1,000 °C",
+                "One that reaches 2,200 °C"
+              ],
+              "answer": 0,
+              "why": "Pure iron turns liquid at 1,538 °C. The 1,600 °C fire is the coolest of the four that gets past that point."
+            }
+          ]
+        },
+        {
+          "id": "iron.1.c",
+          "test": "look",
+          "observe": "Black grains glint in the rock. Your magnet snaps onto them and holds.",
+          "text": "Magnets stick to some iron ore. The kind they grab is magnetite, a black mineral and a major source of iron.",
+          "source": "https://commonminerals.esci.umn.edu/minerals-h-s/magnetite",
+          "source_name": "University of Minnesota",
+          "approved": false,
+          "questions": [
+            {
+              "id": "iron.1.c.q1",
+              "prompt": "You drag a magnet through black sand and grains cling to it. What are they most likely to be?",
+              "options": [
+                "Grains of iron ore",
+                "Grains of coal",
+                "Grains of volcanic glass",
+                "Grains of charcoal"
+              ],
+              "answer": 0,
+              "why": "Magnetite, a black iron ore, sticks to a magnet. Coal, volcanic glass and charcoal are black too, but they do not."
+            },
+            {
+              "id": "iron.1.c.q2",
+              "prompt": "You need ore to raise iron from. One of these four black rocks is magnetite. How do you find it?",
+              "options": [
+                "Hold a magnet to each one",
+                "Splash water on each one",
+                "Pick the darkest of the four",
+                "Warm each one in your hands"
+              ],
+              "answer": 0,
+              "why": "Magnetite is magnetic, so the magnet sticks to it. Being black does not set it apart from the others."
+            }
+          ],
+          "tool": "magnet"
+        }
+      ]
+    },
+    {
+      "id": "iron.2",
+      "title": "How it's made",
+      "study_object": "forge",
+      "model": "hearth",
+      "power": "shape",
+      "facts": [
+        {
+          "id": "iron.2.a",
+          "test": "strike",
+          "observe": "The hammer lands on a bar of pig iron. It cracks clean through instead of bending.",
+          "text": "Metal fresh from a blast furnace is called pig iron, and it is brittle. Take out its extra carbon and you can hammer it into shape.",
+          "source": "https://www.nps.gov/articles/000/iron-making-refining-into-wrought-iron.htm",
+          "source_name": "U.S. National Park Service",
+          "approved": false,
+          "questions": [
+            {
+              "id": "iron.2.a.q1",
+              "prompt": "You want to hammer pig iron into a curved gate without cracking it. What has to change first?",
+              "options": [
+                "It must lose some carbon",
+                "It must gain more carbon",
+                "It must be left to rust",
+                "It must be chilled in water"
+              ],
+              "answer": 0,
+              "why": "Taking out the extra carbon turns brittle pig iron into metal that can take a hammer and change shape."
+            },
+            {
+              "id": "iron.2.a.q2",
+              "prompt": "A pig iron door blocks your way. You swing a heavy hammer at it. What does the door do?",
+              "options": [
+                "It cracks",
+                "It bends",
+                "It stretches",
+                "It softens"
+              ],
+              "answer": 0,
+              "why": "Pig iron is brittle. A hard blow breaks it instead of bending it."
+            }
+          ]
+        },
+        {
+          "id": "iron.2.b",
+          "test": "heat",
+          "observe": "You pump air into the charcoal. It roars, and bit by bit the ore turns to glowing metal.",
+          "text": "A gas does the work in a furnace. Burning charcoal makes carbon monoxide, which strips oxygen from the ore and leaves iron behind.",
+          "source": "https://www.nps.gov/articles/000/iron-making-smelting.htm",
+          "source_name": "U.S. National Park Service",
+          "approved": false,
+          "questions": [
+            {
+              "id": "iron.2.b.q1",
+              "prompt": "Ore is turning to metal in your furnace. What is the gas from the charcoal pulling out of the ore?",
+              "options": [
+                "Its oxygen",
+                "Its carbon",
+                "Its heat",
+                "Its iron"
+              ],
+              "answer": 0,
+              "why": "Carbon monoxide takes the oxygen and leaves the iron behind."
+            },
+            {
+              "id": "iron.2.b.q2",
+              "prompt": "You heat ore by itself, with no charcoal, and it never turns to metal. What is missing?",
+              "options": [
+                "A gas to pull out the oxygen",
+                "Water to cool it down quickly",
+                "Salt to make it react faster",
+                "A magnet to draw out the iron"
+              ],
+              "answer": 0,
+              "why": "Burning charcoal makes carbon monoxide, and that gas takes the oxygen away. Without it, the iron stays locked in the ore."
+            }
+          ]
+        },
+        {
+          "id": "iron.2.c",
+          "test": "look",
+          "observe": "You reheat the blade you just cooled in water. Bands of straw yellow, purple and blue creep along it.",
+          "text": "Steel is iron with a little carbon. A red-hot blade dropped in water comes out hard but easy to snap. Tempering fixes that: warm it again, less hot, and it toughens up.",
+          "source": "https://teaching15-16.eng.cam.ac.uk/download/file/635",
+          "source_name": "University of Cambridge Engineering",
+          "approved": false,
+          "questions": [
+            {
+              "id": "iron.2.c.q1",
+              "prompt": "You have just plunged your red-hot steel blade into water. What does it need before a fight?",
+              "options": [
+                "A second, gentler heating",
+                "A second plunge into water",
+                "A long rest in the cold",
+                "Nothing, it is ready now"
+              ],
+              "answer": 0,
+              "why": "Straight from the water, the blade is hard but snaps easily. Warming it again, less hot, makes it tougher."
+            },
+            {
+              "id": "iron.2.c.q2",
+              "prompt": "Two red-hot steel blades were plunged into water, but only one was tempered. Which do you trust to take a hard hit?",
+              "options": [
+                "The tempered one",
+                "The untempered one",
+                "Either, they are the same",
+                "Neither, both went soft"
+              ],
+              "answer": 0,
+              "why": "The untempered blade is still brittle, so a hard hit can snap it. Tempering made the other one tougher."
+            }
+          ],
+          "tool": "blade"
+        }
+      ]
+    },
+    {
+      "id": "iron.3",
+      "title": "How it fails",
+      "study_object": "beam",
+      "model": "girder",
+      "power": "break",
+      "facts": [
+        {
+          "id": "iron.3.a",
+          "test": "strike",
+          "observe": "Rust flakes rain down. Where they came off, you see bare grey steel.",
+          "text": "Iron swells as it turns to rust, and the rust breaks away in flakes. It does not seal the metal, so the iron underneath rusts next.",
+          "source": "https://www.earthdate.org/files/000/003/904/EarthDate_376_C.pdf",
+          "source_name": "EarthDate, University of Texas at Austin",
+          "approved": false,
+          "questions": [
+            {
+              "id": "iron.3.a.q1",
+              "prompt": "A rusty iron gate is left out in the rain for years. What will the rust do?",
+              "options": [
+                "Keep eating into the metal",
+                "Seal the metal and stop",
+                "Stain only the surface",
+                "Wash off and leave clean iron"
+              ],
+              "answer": 0,
+              "why": "Rust flakes away and bares fresh iron, which then rusts too. It does not seal the metal underneath."
+            },
+            {
+              "id": "iron.3.a.q2",
+              "prompt": "Rust builds up in the gap between two bolted iron plates. What does it do to them?",
+              "options": [
+                "It forces them apart",
+                "It draws them closer",
+                "It melts them together",
+                "It leaves them unchanged"
+              ],
+              "answer": 0,
+              "why": "Rust takes up more room than the iron it came from, so it pushes outward on both plates."
+            }
+          ]
+        },
+        {
+          "id": "iron.3.b",
+          "test": "heat",
+          "observe": "The beam glows dull red and sags under its load. Nothing has melted.",
+          "text": "Steel gets weaker while it is hot. A building fire is enough to make a beam bend more easily, and the hotter it gets, the weaker it is.",
+          "source": "https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=932140",
+          "source_name": "NIST",
+          "approved": false,
+          "questions": [
+            {
+              "id": "iron.3.b.q1",
+              "prompt": "A loaded steel beam has to sag within the hour. What do you do to it?",
+              "options": [
+                "Build a big fire under it",
+                "Cool it with ice water",
+                "Hold a strong magnet to it",
+                "Splash it with salt water"
+              ],
+              "answer": 0,
+              "why": "Heat makes steel weaker and easier to bend, so the load starts to pull it down."
+            },
+            {
+              "id": "iron.3.b.q2",
+              "prompt": "Fire rages under a steel bridge. The steel glows but has not melted. Can it still take a full load?",
+              "options": [
+                "No, the heat has weakened it",
+                "No, hot steel burns like wood",
+                "Yes, it is solid, so it is strong",
+                "Yes, glowing steel is stronger"
+              ],
+              "answer": 0,
+              "why": "Steel gets weaker as it heats up. It can be too weak for its load while it is still solid."
+            }
+          ]
+        },
+        {
+          "id": "iron.3.c",
+          "test": "look",
+          "observe": "The deepest rust sits in the low spots, where salty water has pooled.",
+          "text": "Water and oxygen must both reach iron before it rusts. Keep either one away and no rust forms. Add salt to the water and it goes faster.",
+          "source": "https://chem.libretexts.org/Bookshelves/General_Chemistry/ChemPRIME_(Moore_et_al.)/22%3A_Metals/22.07%3A_Corrosion",
+          "source_name": "Chemistry LibreTexts",
+          "approved": false,
+          "questions": [
+            {
+              "id": "iron.3.c.q1",
+              "prompt": "You want this iron gate to rust through as fast as possible. What do you splash on it?",
+              "options": [
+                "Salt water",
+                "Fresh water",
+                "Cooking oil",
+                "Melted wax"
+              ],
+              "answer": 0,
+              "why": "Fresh water lets iron rust too, but salt water speeds it up."
+            },
+            {
+              "id": "iron.3.c.q2",
+              "prompt": "You want to keep your iron tools free of rust for years. Where do you store them?",
+              "options": [
+                "In a box of dry air",
+                "In a damp stone cellar",
+                "In a barrel of seawater",
+                "In wet grass by a river"
+              ],
+              "answer": 0,
+              "why": "Rust needs water as well as oxygen. Dry air has the oxygen but not the water, so no rust forms."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

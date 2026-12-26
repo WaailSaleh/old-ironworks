@@ -1,6 +1,6 @@
 # Spec: the iron level
 
-Draft for your approval, 25 December 2026. A first playable exists: one iron level in a browser, on desktop and phone, waiting for your playtest. It covers three study objects with quizzes, three powers, one enemy and saving.
+Draft for your approval, 25 December 2026. A first playable exists: one iron level in a browser, on desktop and phone, waiting for your playtest. The repo is public, and a workflow tests every pull request. It covers three study objects with quizzes, three powers, one enemy and saving.
 
 A fresh AI thread needs only this file, `TOOLS.md` and the repo.
 
@@ -23,6 +23,9 @@ One small level that proves one idea: understanding a material is what gives you
 | Built mostly by Claude Code, and every process can be handed to a fresh AI thread | Agreed |
 | Use subagents where possible, one task per thread, and the thread says when it's past its best | Agreed |
 | You playtest and sign off | Agreed |
+| The repo is public, on GitHub | Agreed 26 December 2026 |
+| The licence is MITNC-1.0: MIT-style rights for everyone except Anthropic. Source-available, not open source | Agreed 26 December 2026 |
+| Hosted on Jidka, your own platform, at ironworks.jidka.org | Agreed 26 December 2026 |
 | One tilted camera that never rotates, and the three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
 | An original world, with no names or characters from Fullmetal Alchemist | Proposed |
@@ -49,7 +52,10 @@ One small level that proves one idea: understanding a material is what gives you
 
 ```text
 index.html                 page and title screen
-package.json               npm start, npm test, npm run playthrough
+404.html                   what a wrong address shows
+package.json               npm start, npm test, npm run playthrough, npm run build
+jidka.json                 what the host serves
+.github/workflows/         the checks, then the deploy
 data/game.json             which level loads
 data/materials/iron.json   facts and questions
 data/levels/iron_01.json   the level
@@ -58,7 +64,7 @@ data/metrics.json          speeds, reaches, timings, and lighter enemy numbers f
 data/sprites.json          pixel art as rows of letters
 src/                       rules.js is the game without graphics, render.js draws it, touch.js is the thumb controls
 tests/                     checks, scripted player, local server
-tools/                     screenshots, blind playtests, sprite drawing
+tools/                     the build, the live check, screenshots, blind playtests, sprite drawing
 CLAUDE.md                  commands, rules and traps for a new thread
 vendor/                    three.js and two fonts
 ```
@@ -92,7 +98,7 @@ A real layer has three facts (`strike`, `heat`, `look`, in order) with two quest
 4. A session that didn't write them checks each question against its fact.
 5. The tests reject a question without a sourced fact or exactly one right answer. Unapproved facts only show as a to-do.
 
-Iron's questions were drafted before step 2.
+Iron's questions were drafted before step 2. You approved its 9 facts on 26 December 2026.
 
 Verify at release: Steam asks developers to disclose AI-made content created before release (questions, art), not just live AI.
 
@@ -136,13 +142,13 @@ A level passes if the exit can be reached and every power is needed.
 
 For tests to confirm:
 
-- [ ] Every question traces to an approved, sourced fact and has exactly one right answer. *Missing:* your approval. The 9 facts are sourced, and a second reader checked them.
+- [x] Every question traces to an approved, sourced fact and has exactly one right answer. A second reader checked the 9 facts, and you approved them on 26 December 2026.
 - [x] Passing a layer unlocks its power, failing doesn't, and progress survives a save and reload.
 - [x] The level check passes.
 - [x] A scripted player finishes the level, and the log has no errors.
 - [x] A made-up second material, added only as data, works with no code change, both in the rules and on screen.
-- [x] Every add-on is listed in `TOOLS.md`. (Extend the check to third-party actions once CI exists.)
-- [ ] Every merge produces a build you can play. *Missing:* the repo and CI.
+- [x] Every add-on is listed in `TOOLS.md`. The check covers GitHub actions too.
+- [ ] Every merge produces a build you can play. The workflow is written. *Missing:* its first run on GitHub and its first deploy.
 
 For you to confirm by playing, all waiting:
 
@@ -190,9 +196,9 @@ You approve facts, art and tools, judge the fun, and merge.
 
 One thread each, in order.
 
-1. **Playtest and approvals.** Play it, paste the copied run summary, and approve or reject each of the 9 facts. *Done when* every fact has your answer.
+1. **Playtest.** Play it and paste the copied run summary. *Done when* the four playtest items above have your answer.
 2. **Engine.** Web-native or Godot. *Done when* the decisions table has your answer.
-3. **Repo and CI.** GitHub runs `npm test` and the playthrough on every pull request, and `main` is protected. Protection is free on public repos. Private ones need a [paid plan](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches). *Done when* a broken test blocks a merge, and a good merge gives you a build.
+3. **Repo and CI.** The workflow runs `npm test`, the build and the playthrough on every pull request, then deploys `main` to Jidka. Still to do: protect `main` by [requiring](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches) the job called `check`, set `JIDKA_SITE`, and see the first deploy go live. *Done when* a broken test blocks a merge, and a good merge gives you a build.
 4. **Tools and skills.** Finish vetting the held tools and choose the skills set. *Done when* you've said yes or no to each.
 5. **Fight and pacing.** Tune `data/metrics.json` from your playtest, on desktop and on a phone. No real phone has run it yet, only a browser pretending to be one. *Done when* you say it feels right and the tests pass.
 6. **Second material.** Data only, plus models for its study objects in `src/render.js`. *Done when* you can play it to the end.
@@ -204,6 +210,4 @@ Later: ten materials, plus combinations such as bronze.
 - **Engine:** any thread can run and test web-native, and it's already where players are. Godot brings an editor and easier desktop and console export, but every thread has to install it.
 - **Should powers use the facts?** A blind tester finished the level and liked the powers, but learned nothing from using them. For example, salt water could weaken the gate before Break works on it.
 - **Should a wrong answer cost something?** Today you can guess your way through.
-- **Facts:** all 9 wait for your approval.
 - **Name:** none yet. "The old ironworks" is only the level's title.
-- **Repo:** public or private?

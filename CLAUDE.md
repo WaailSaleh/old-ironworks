@@ -6,8 +6,12 @@ A small browser game: study a material, prove you understand it, then use it to 
 
 ```bash
 npm start                 # play at http://127.0.0.1:8080/ (Node 22 or newer, nothing to install)
-npm test                  # rules and content, about a second
+npm test                  # rules, content and the build, about two seconds
 npm run playthrough       # plays the whole game in a real browser four times: desktop, phone upright, phone sideways, and with a made-up second material
+npm run build             # writes dist/, the files players get
+npm run playthrough:dist  # builds, then plays the build on desktop
+npm run start:dist        # builds, then serves the build at http://127.0.0.1:8080/
+node tools/smoke.mjs https://ironworks.jidka.org                 # checks the live game, and that it matches dist/
 node tools/look.mjs out.png --at 20,5 --give block,shape,break   # a picture of any spot
 node tools/playtest.mjs shots/                                   # lets a fresh thread play blind
 python3 tools/sprites/build.py sheet.png                         # redraws every sprite
@@ -30,6 +34,8 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `src/touch.js` | The thumb stick and taps |
 | `src/main.js` | Loads the data, runs the loop, handles input and saving |
 | `tests/player.mjs` | A scripted player, used by both kinds of test |
+| `tools/build.mjs`, `tools/smoke.mjs` | Make `dist/`, and check the live copy of it |
+| `.github/workflows/check.yml` | Every test, then the deploy |
 | `vendor/` | Third-party files, copied in with their licences. Don't edit |
 
 ## Rules
@@ -61,7 +67,19 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 
 ## Publishing
 
-The game is a claude.ai artifact. Publish `index.html`, `src/`, `data/` and `vendor/`, and leave out `tests/` and `tools/`. Nothing may load from another site.
+The repo is public: github.com/WaailSaleh/old-ironworks. Never commit names, emails, keys or paths from someone's computer. The licence is in `LICENSE`. Call the game source-available, never open source.
+
+The game lives on Jidka, the owner's own platform, at https://ironworks.jidka.org. Nobody uploads it by hand:
+
+1. A pull request runs `check.yml`. The job called `check` passes only if all the others did.
+2. A push to `main` runs the same tests, then the `deploy` job builds `dist/` and sends it with the Jidka CLI. There's no secret: GitHub vouches for the repo.
+3. The `smoke` job checks the live site. If only this one fails, the deploy worked but the site isn't showing it yet. Fix that on Jidka, then re-run the job.
+
+`deploy` and `smoke` are skipped until the repository variable `JIDKA_SITE` is set to `ironworks`. `jidka.json` tells Jidka what to serve. Jidka allows 30 deploys a day, and failed ones count.
+
+`dist/` holds only what players need. `src/`, `data/` and `vendor/` sit in `dist/assets/<hash of their contents>/`, because Jidka lets browsers keep other files for an hour, and a player could get old and new ones mixed. So use relative addresses inside those folders, and add a new top-level file to `tools/build.mjs`. Nothing may load from another site.
+
+To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` and `vendor/`, and leave out `tests/` and `tools/`.
 
 ## Traps
 

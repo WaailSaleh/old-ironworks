@@ -8,6 +8,7 @@ A small browser game: study a material, prove you understand it, then use it to 
 npm start                 # play at http://127.0.0.1:8080/ (Node 22 or newer, nothing to install)
 npm test                  # rules, content and the build, about two seconds
 npm run playthrough       # plays the whole game in a real browser four times: desktop, phone upright, phone sideways, and with a made-up second material
+npm run secrets           # looks for keys and passwords in the whole history
 npm run build             # writes dist/, the files players get
 npm run playthrough:dist  # builds, then plays the build on desktop
 npm run start:dist        # builds, then serves the build at http://127.0.0.1:8080/
@@ -35,6 +36,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `src/main.js` | Loads the data, runs the loop, handles input and saving |
 | `tests/player.mjs` | A scripted player, used by both kinds of test |
 | `tools/build.mjs`, `tools/smoke.mjs` | Make `dist/`, and check the live copy of it |
+| `tools/secrets.mjs`, `.githooks/` | Stop keys and passwords before they reach GitHub |
 | `.github/workflows/check.yml` | Every test, then the deploy |
 | `vendor/` | Third-party files, copied in with their licences. Don't edit |
 
@@ -46,6 +48,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 - Tune numbers in `data/metrics.json`, not in code.
 - A new tool, library or action needs a row in `TOOLS.md` and the owner's yes first.
 - Text in `data/` can use `{material}` and `{Click}`, which becomes "Tap" on touch screens. Never write "a {material}".
+- Never commit a key or password, and never use `--no-verify`. `npm install` turns on hooks that check each commit and push. If one is wrong, tell the owner.
 - Words on screen: plain, short, Canadian spelling, no long dashes, no exclamation marks. Length limits are in `tests/content.test.mjs`.
 - Nothing from Fullmetal Alchemist: no names, characters, symbols or lines.
 - Done means `npm test` and `npm run playthrough` pass, and you've looked at a picture of what changed.

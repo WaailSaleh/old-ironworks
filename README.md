@@ -22,6 +22,8 @@ npm run playthrough        # desktop, phone upright, phone sideways, and a made-
 npm run playthrough:dist   # the built copy
 ```
 
+To contribute, run `npm install` first. It turns on hooks that stop keys and passwords from being committed.
+
 ## How it's made
 
 Plain JavaScript modules with three.js, and no framework. The facts, questions, levels and numbers are in `data/`, the rules are in `src/rules.js`, and `src/render.js` draws them. `CLAUDE.md` is the guide to working on it, `SPEC.md` says what it's meant to be, and `TOOLS.md` lists everything third-party.

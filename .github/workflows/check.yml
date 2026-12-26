@@ -35,6 +35,20 @@ jobs:
         env:
           SEEDS: 5000
 
+  secrets:
+    name: No keys or passwords in the history
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # all of it, because a key that was deleted later still leaks
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm run secrets
+
   playthrough:
     name: Play it (${{ matrix.name }})
     runs-on: ubuntu-latest
@@ -74,17 +88,18 @@ jobs:
   check:
     name: check
     if: always()
-    needs: [rules, playthrough]
+    needs: [rules, secrets, playthrough]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
       - name: Every job has to have passed
         run: |
-          echo "rules: $RULES, playthrough: $PLAYTHROUGH"
-          [ "$RULES" = success ] && [ "$PLAYTHROUGH" = success ]
+          echo "rules: $RULES, secrets: $SECRETS, playthrough: $PLAYTHROUGH"
+          [ "$RULES" = success ] && [ "$SECRETS" = success ] && [ "$PLAYTHROUGH" = success ]
         env:
           RULES: ${{ needs.rules.result }}
+          SECRETS: ${{ needs.secrets.result }}
           PLAYTHROUGH: ${{ needs.playthrough.result }}
 
   # Skipped until the repository variable JIDKA_SITE holds the site's name. Jidka refuses workflow_run events, so this has to live in the same workflow as the checks.

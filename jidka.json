@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "frontend": {
+    "outputDir": "dist",
+    "spaFallback": false,
+    "notFound": "404.html"
+  }
+}

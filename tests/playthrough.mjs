@@ -1,13 +1,14 @@
 // Plays the whole game in a real browser with real key presses and mouse clicks, reloading the page partway.
 // The test steps the game clock itself, so it runs the same on a machine with no graphics card.
-// Usage: node tests/playthrough.mjs [folder for screenshots] [--phone upright | --phone sideways] [--second-material]   (tools/browser.mjs explains how it finds a browser)
+// Usage: node tests/playthrough.mjs [folder for screenshots] [--phone upright | --phone sideways] [--second-material] [--dist]   (tools/browser.mjs explains how it finds a browser)
 import { mkdirSync } from "node:fs";
 import { openGame } from "../tools/browser.mjs";
 import { read, secondMaterial } from "./data.mjs";
 
 const phone = process.argv.includes("--phone") ? process.argv[process.argv.indexOf("--phone") + 1] : null, shots = process.argv[2]?.startsWith("--") ? null : process.argv[2]; if (shots) mkdirSync(shots, { recursive: true });
+const dist = process.argv.includes("--dist"); // plays the build instead of the source
 const other = process.argv.includes("--second-material") && secondMaterial(read(`levels/${read("game").first_level}`)), data = other ? { game: { schema_version: 1, first_level: other.level.id }, [`levels/${other.level.id}`]: other.level, [`materials/${other.material.id}`]: other.material } : {};
-const { page, problems, load, tick, close } = await openGame({ data, ...(phone === "upright" ? { width: 390, height: 780, phone: true } : phone === "sideways" ? { width: 800, height: 360, phone: true } : { width: 960, height: 540 }) });
+const { page, problems, load, tick, close } = await openGame({ data, dist, ...(phone === "upright" ? { width: 390, height: 780, phone: true } : phone === "sideways" ? { width: 800, height: 360, phone: true } : { width: 960, height: 540 }) });
 
 const seen = [], note = async (name) => { seen.push(name); if (shots) await tick(1, true); console.log(`  ${name}`); if (shots) await page.screenshot({ path: `${shots}/${String(seen.length).padStart(2, "0")}-${name.replace(/\W+/g, "-")}.png` }); };
 const open = async (label) => {
@@ -40,6 +41,7 @@ try {
   };
   const play = phone ? thumb : keys;
   await open("Play"); await note("title");
+  const code = await page.locator("script[src]").getAttribute("src"); if (code.startsWith("assets/") !== dist) problems.push(`this run should play the ${dist ? "build" : "source"}, but the page loaded ${code}`);
   if (other) { const words = await page.locator("#title").innerText(); if (/iron(?!works)/i.test(words)) problems.push(`the title screen still talks about the first material: ${words}`); }
   await play.begin();
   const began = Date.now(); let moved = began, spot = "";

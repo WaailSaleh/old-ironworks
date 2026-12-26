@@ -1,12 +1,16 @@
 {
   "name": "material-game",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
     "start": "node tests/serve.mjs 8080",
-    "test": "node --test tests/rules.test.mjs tests/content.test.mjs",
+    "build": "node tools/build.mjs",
+    "start:dist": "npm run build && node tests/serve.mjs 8080 --dist",
+    "test": "node --test tests/rules.test.mjs tests/content.test.mjs tests/build.test.mjs",
     "playthrough": "node tests/playthrough.mjs && node tests/playthrough.mjs --phone upright && node tests/playthrough.mjs --phone sideways && node tests/playthrough.mjs --second-material",
-    "check": "npm test && npm run playthrough"
+    "playthrough:dist": "npm run build && node tests/playthrough.mjs --dist",
+    "check": "npm test && npm run playthrough && npm run playthrough:dist"
   },
   "engines": {
     "node": ">=22"

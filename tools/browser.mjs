@@ -1,10 +1,11 @@
 // Opens the game in a real browser for the tools and tests. Works without a graphics card.
+// dist: play the build in dist/ instead of the source.
 // PLAYWRIGHT_FROM: a folder whose node_modules has playwright, if it isn't installed here. CHROME: a browser to use instead of Playwright's own.
 import { createRequire } from "node:module";
 import { serve } from "../tests/serve.mjs";
 
-export async function openGame({ width = 1280, height = 720, phone = false, data = {} } = {}) {
-  const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)("playwright"), site = await serve();
+export async function openGame({ width = 1280, height = 720, phone = false, data = {}, dist = false } = {}) {
+  const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)("playwright"), site = await serve(0, { dist });
   const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const page = await (await browser.newContext({ viewport: { width, height }, ...(phone && { isMobile: true, hasTouch: true, deviceScaleFactor: 2 }) })).newPage(), problems = [], origin = new URL(site.url).origin;
   page.on("console", (m) => { if (m.type() === "error" || (m.type() === "warning" && !m.text().includes("GPU stall"))) problems.push(`console ${m.type()}: ${m.text()}`); });

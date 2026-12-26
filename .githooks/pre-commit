@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuses a commit that contains a password or key.
+exec node tools/secrets.mjs --staged

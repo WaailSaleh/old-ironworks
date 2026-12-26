@@ -1,0 +1,3 @@
+#!/bin/sh
+# Checks every commit about to be pushed, messages included. Catches commits made with --no-verify.
+exec node tools/secrets.mjs --push

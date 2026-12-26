@@ -1,0 +1,8 @@
+# Everyone may visit and index this site. Nobody may use it to train AI.
+# See LICENSE, and https://datatracker.ietf.org/doc/draft-kelley-aipref-training-preference-signal/
+User-Agent: __usage_ai-training
+User-Agent: ClaudeBot
+Disallow: /
+
+User-Agent: *
+Allow: /

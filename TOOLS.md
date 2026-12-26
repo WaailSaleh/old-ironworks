@@ -1,12 +1,12 @@
 # Tools
 
-Some of these tools are in use. Others are only being considered. Checked on 25 December 2026.
+Some of these tools are in use. Others are only being considered. Checked on 25 December 2026. The GitHub and Jidka rows were added on 26 December.
 
 If a tool isn't in this file, it isn't approved. "In use" doesn't mean you've signed it off.
 
 ## What the words mean
 
-- **First party:** made and supported by the owner of a platform we build on. That's Anthropic for Claude Code and claude.ai (the game's host), and later GitHub for the repo. The game itself runs on open browser standards, which nobody owns.
+- **First party:** made and supported by the owner of a platform we build on. That's Anthropic for Claude Code and claude.ai, GitHub for the repo, and Jidka, the game's host, which is the owner's own platform. The game itself runs on open browser standards, which nobody owns.
 - **Third party:** everyone else, even when the name includes "Godot" or "Claude", or the tool calls itself "official".
 - **Ours:** the code, data, art, sounds, scripts and skills in this repo.
 - **Supported:** the maker lists our version, or a test shows it working, and the project is still active.
@@ -28,13 +28,18 @@ Everything else in the game is ours: code, pixel art drawn by Claude, sounds mad
 | Tool | Maker | Open source | Supported? | Safe for this job? | What it can touch | Status |
 |---|---|---|---|---|---|---|
 | Claude Code | Anthropic, first party | No | Yes, vendor supported | Yes, if you review its changes | Project files, and commands on its machine | In use |
-| claude.ai artifacts | Anthropic, first party | No | Yes, vendor supported | Yes. Pages start private, and outside network calls are blocked | A hosted copy of the game | In use |
+| claude.ai artifacts | Anthropic, first party | No | Yes, vendor supported | Yes. Pages start private, and outside network calls are blocked | A hosted copy of the game | In use for sharing drafts |
 | Node.js 22 and its test runner | OpenJS Foundation, third party | Yes, MIT | Yes, until April 2027 | Yes. `npm test` needs no other packages | The test machine | In use |
 | Playwright 1.63.0 | Microsoft, third party | Yes, Apache-2.0 | Yes. Our playthrough passes | Yes. It opens only our page | The test machine and its browser | In use, pinned in `package.json` |
-| Google Chrome | Google, third party | No, but Chromium, its base, is | Yes. Our playthrough passes | Yes, for tests | The test machine. It also calls Google | In use |
+| Google Chrome | Google, third party | No, but Chromium, its base, is | Yes. Our playthrough passes | Yes, for tests | The test machine. It also calls Google | In use. CI uses the Chromium that Playwright downloads |
 | esbuild 0.28.2, and Python with fontTools | Evan Wallace, Python Software Foundation and the fontTools project, all third party | Yes. MIT, PSF licence and MIT | Not checked | Yes. The three.js bundle matches a fresh build from the official source | Only the files in `vendor/` | Used once, to bundle three.js and trim the fonts |
 | Pillow | The Pillow project, third party | Yes, MIT-CMU | Not checked | Yes. It only draws the contact sheet | `tools/sprites/` | Optional |
-| GitHub and its Actions | GitHub, first party for the repo | No, but its own actions are | Yes, vendor supported | Yes, with the least access each job needs | The repo and its secrets | Not set up yet |
+| GitHub and its Actions | GitHub, first party for the repo | No, but its own actions are | Yes, vendor supported | Yes, with the least access each job needs. Every job can only read the repo, and only the deploy job can ask for an identity token | The repo. It holds no secrets | In use: `.github/workflows/check.yml` |
+| `actions/checkout` v7.0.1 | GitHub, first party for the repo | Yes, MIT | Yes, vendor supported | Yes. It doesn't keep its token after the checkout | A copy of the repo, on a CI machine | In use, pinned to commit `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/setup-node` v7.2.0 | GitHub, first party for the repo | Yes, MIT | Yes, vendor supported | Yes | Installs Node.js and keeps downloaded packages, on a CI machine | In use, pinned to commit `8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce` |
+| `actions/upload-artifact` v7.0.2 | GitHub, first party for the repo | Yes, MIT | Yes, vendor supported | Yes. Screenshots only, and only after a failure | Files kept with a CI run for 7 days, which anyone signed in to GitHub can download | In use, pinned to commit `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| Jidka hosting | Jidka, first party. The owner's own platform | No | Yes, by the owner | Yes. It takes deploys only from this repo's `main`, proved by GitHub | The public copy of the game | In use once `JIDKA_SITE` is set |
+| Jidka CLI 1.5.0 | Jidka, first party | No, but it's one readable file | Yes, by the owner | Yes. The workflow checks its SHA-256 before running it: `138d929e25419c3c280904b8b034fcf86acb069f2ec46de28975f1ce46e6b1ac` | `dist/`, `jidka.json`, `package-lock.json` and the deploy job's identity token | In use, only in the deploy job |
 
 ## Only if we move to Godot
 
@@ -78,7 +83,7 @@ All third party. The game must still run without them.
 6. Pin it: game libraries in `vendor/` with their licence, packages at an exact version, third-party GitHub Actions at a full commit ID.
 7. Add a row here in the same pull request. You approve it.
 
-A thread can propose a tool but can't add one alone. CI should fail on any `vendor/` folder or third-party action that isn't listed here.
+A thread can propose a tool but can't add one alone. `npm test` fails on any `vendor/` folder, package or GitHub action that isn't listed here, and on any action that isn't pinned to a full commit ID.
 
 ## What wasn't checked
 

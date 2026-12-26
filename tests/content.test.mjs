@@ -41,6 +41,15 @@ test("everything third-party is listed in TOOLS.md", () => {
   for (const [name, version] of Object.entries({ ...dependencies, ...devDependencies })) { assert.match(version, /^\d+\.\d+\.\d+$/, `${name} needs an exact version`); assert.ok(tools.toLowerCase().includes(`${name} ${version}`), `${name} ${version} isn't in TOOLS.md`); }
 });
 
+test("every GitHub action is pinned to a commit and listed in TOOLS.md", () => {
+  const root = new URL("../", import.meta.url), dir = new URL(".github/workflows/", root), tools = readFileSync(new URL("TOOLS.md", root), "utf8"); let found = 0;
+  for (const file of readdirSync(dir)) for (const [, action] of readFileSync(new URL(file, dir), "utf8").matchAll(/^[^#\n]*?\buses:\s*["']?([^\s"'#]+)/gm)) {
+    found++; const [name, commit = ""] = action.split("@");
+    assert.match(commit, /^[0-9a-f]{40}$/, `${file}: ${action} needs a full commit ID`); assert.ok(tools.includes(`\`${name.split("/").slice(0, 2).join("/")}\``), `${file}: ${name} isn't in TOOLS.md`);
+  }
+  assert.ok(found > 0, "no actions found, so this test isn't looking in the right place");
+});
+
 test("every reason a power can fail has words", () => {
   const powers = read("powers"), source = readFileSync(new URL("../src/rules.js", import.meta.url), "utf8");
   for (const [p, whys] of Object.entries({ block: ["water", "wall", "gate", "other"], shape: ["gate"], break: ["object", "bare", "other"] })) for (const w of whys) { assert.ok(powers[p].fails[w], `${p}: ${w}`); assert.ok(source.includes(`"${w}"`), `rules.js never says "${w}"`); }

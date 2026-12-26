@@ -1,0 +1,134 @@
+# Tests every pull request and every push to main. After a push to main passes, it puts the game on Jidka.
+# Branch protection only needs the job called "check".
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its older run. A run on main is never cut off, so a deploy can finish.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  rules:
+    name: Rules, content and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run build
+      - name: Mash buttons 5,000 times and check nobody gets stuck
+        run: npm test
+        env:
+          SEEDS: 5000
+
+  playthrough:
+    name: Play it (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: desktop, args: "" }
+          - { name: phone upright, args: "--phone upright" }
+          - { name: phone sideways, args: "--phone sideways" }
+          - { name: second material, args: "--second-material" }
+          - { name: desktop build, args: "--dist" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - if: matrix.args == '--dist'
+        run: npm run build
+      - run: node tests/playthrough.mjs shots $ARGS
+        env:
+          ARGS: ${{ matrix.args }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots, ${{ matrix.name }}
+          path: shots/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  check:
+    name: check
+    if: always()
+    needs: [rules, playthrough]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every job has to have passed
+        run: |
+          echo "rules: $RULES, playthrough: $PLAYTHROUGH"
+          [ "$RULES" = success ] && [ "$PLAYTHROUGH" = success ]
+        env:
+          RULES: ${{ needs.rules.result }}
+          PLAYTHROUGH: ${{ needs.playthrough.result }}
+
+  # Skipped until the repository variable JIDKA_SITE holds the site's name. Jidka refuses workflow_run events, so this has to live in the same workflow as the checks.
+  deploy:
+    name: Deploy to Jidka
+    needs: check
+    if: vars.JIDKA_SITE != '' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write # proves to Jidka which repo this is, so there's no secret to keep
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm run build
+      - name: Download the Jidka CLI 1.5.0 and check it
+        run: |
+          curl -fsSL --retry 3 https://platform-api.jidka.org/cli/1.5.0/jidka.mjs -o "$RUNNER_TEMP/jidka.mjs"
+          echo "138d929e25419c3c280904b8b034fcf86acb069f2ec46de28975f1ce46e6b1ac  $RUNNER_TEMP/jidka.mjs" | sha256sum -c -
+      - name: Deploy, with one more try if the upload fails
+        run: |
+          deploy() { node "$RUNNER_TEMP/jidka.mjs" deploy --tenant "$JIDKA_SITE"; }
+          deploy || { echo "That didn't work. Trying once more in 30 seconds."; sleep 30; deploy; }
+        env:
+          JIDKA_SITE: ${{ vars.JIDKA_SITE }}
+
+  smoke:
+    name: Check the live site
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm run build
+      - run: node tools/smoke.mjs "https://$JIDKA_SITE.jidka.org"
+        env:
+          JIDKA_SITE: ${{ vars.JIDKA_SITE }}

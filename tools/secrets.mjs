@@ -20,9 +20,9 @@ const RULES = [
   ["authorization header", /\b(?:bearer|basic)\s+[\w+/.=-]{24,}/i],
   ["named secret", /(?:api[_-]?key|secret|token|passw(?:or)?d|private[_-]?key|client[_-]?key)["']?\s*[:=]\s*["'`]?(?=[\w+/.=-]*\d)[\w+/=-]{16,}/i],
 ];
-const FILES = /(?:^|\/)(?:\.env(?:\.(?!example$)[^/]+)?|\.npmrc|\.netrc|\.mcp\.json|\.git-credentials|credentials(?:\.json)?|kubeconfig|id_(?:rsa|dsa|ecdsa|ed25519)|[^/]+\.(?:pem|key|p12|pfx|jks|keystore|kdbx))$/i;
+const FILES = /(?:^|\/)(?:[^/]*\.env(?:\.(?!(?:example|sample)$)[^/]+)?|\.envrc|\.npmrc|\.netrc|\.mcp\.json|\.git-credentials|credentials(?:\.json)?|kubeconfig|id_(?:rsa|dsa|ecdsa|ed25519)|[^/]+\.(?:pem|key|p12|pfx|jks|keystore|kdbx))$/i;
 
-export const checkLine = (line) => (line.includes("secret-scan: allow") ? [] : RULES.filter(([, re]) => re.test(line)).map(([name]) => name));
+export const checkLine = (raw, line = raw.replaceAll("\0", "")) => (line.includes("secret-scan: allow") ? [] : RULES.filter(([, re]) => re.test(line)).map(([name]) => name));
 export const checkName = (path) => (FILES.test(path) ? ["file that usually holds secrets"] : []);
 
 // Reads the output of git log or git diff and checks file names, added lines and commit messages.
@@ -33,7 +33,7 @@ export function checkPatch(patch) {
   for (const [i, line] of lines.entries()) {
     if (line.startsWith("\u0001")) { commit = `${line.slice(1, 9)} `; file = "commit message"; n = 0; inside = false; }
     else if (line.startsWith("diff --git ")) { file = line.split(" b/").at(-1).replace(/"$/, ""); inside = false; if (!lines[i + 1]?.startsWith("deleted file")) add(checkName(file), file); }
-    else if (line.startsWith("@@ ")) { n = Number(/\+(\d+)/.exec(line)[1]) - 1; inside = true; }
+    else if (/^@@+ .*\+\d+/.test(line)) { n = Number(/\+(\d+)/.exec(line)[1]) - 1; inside = true; }
     else if (inside && line.startsWith("+")) add(checkLine(line.slice(1)), `${file}:${++n}`);
     else if (!inside && file === "commit message") add(checkLine(line), file);
   }
@@ -41,12 +41,13 @@ export function checkPatch(patch) {
 }
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 30 });
-const LOG = ["log", "-p", "-m", "-U0", "--text", "--no-color", "--no-ext-diff", "--no-textconv", "--format=%x01%H%n%B"], none = /^0+$/;
+const PLAIN = ["-U0", "--text", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/"]; // whatever the person's own git settings say
+const LOG = ["log", "-p", "-m", ...PLAIN, "--format=%x01%H%n%w(0,1,1)%B%w(0,0,0)"], none = /^0+$/;
 
 function main(how) {
-  if (how === "--staged") return checkPatch(git("diff", "--cached", "-U0", "--text", "--no-color", "--no-ext-diff", "--no-textconv"));
+  if (how === "--staged") return checkPatch(git("diff", "--cached", ...PLAIN));
   if (how === "--all") { if (git("rev-parse", "--is-shallow-repository").trim() === "true") throw new Error("this copy is missing history, so it can't all be checked"); return checkPatch(git(...LOG, "HEAD")); }
-  if (how === "--push") return readFileSync(0, "utf8").split("\n").filter(Boolean).flatMap((l) => { const [, ours] = l.split(" "); return none.test(ours) ? [] : checkPatch(git(...LOG, ours, "--not", "--remotes")); });
+  if (how === "--push") return readFileSync(0, "utf8").split("\n").filter(Boolean).flatMap((l) => { const [, ours] = l.split(" "); if (none.test(ours)) return []; const tag = git("cat-file", "-t", ours).trim() === "tag" ? checkPatch(`\u0001${ours}\n${git("cat-file", "tag", ours).replace(/^/gm, " ")}`) : []; return [...tag, ...checkPatch(git(...LOG, ours, "--not", "--remotes"))]; });
   throw new Error("say --staged, --push or --all");
 }
 

@@ -17,7 +17,7 @@
           "text": "Ore is not metal yet. Oxygen has a grip on the iron inside it, and the pair make up minerals such as hematite.",
           "source": "https://ga.gov.au/education/minerals-energy/australian-mineral-facts/iron",
           "source_name": "Geoscience Australia",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "iron.1.a.q1",
@@ -52,7 +52,7 @@
           "text": "You can shape pure iron without melting it. It only turns liquid at 1,538 °C, so below that heat it stays solid.",
           "source": "https://ga.gov.au/education/minerals-energy/australian-mineral-facts/iron",
           "source_name": "Geoscience Australia",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "iron.1.b.q1",
@@ -87,7 +87,7 @@
           "text": "Magnets stick to some iron ore. The kind they grab is magnetite, a black mineral and a major source of iron.",
           "source": "https://commonminerals.esci.umn.edu/minerals-h-s/magnetite",
           "source_name": "University of Minnesota",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "iron.1.c.q1",
@@ -132,7 +132,7 @@
           "text": "Metal fresh from a blast furnace is called pig iron, and it is brittle. Take out its extra carbon and you can hammer it into shape.",
           "source": "https://www.nps.gov/articles/000/iron-making-refining-into-wrought-iron.htm",
           "source_name": "U.S. National Park Service",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "iron.2.a.q1",
@@ -167,7 +167,7 @@
           "text": "A gas does the work in a furnace. Burning charcoal makes carbon monoxide, which strips oxygen from the ore and leaves iron behind.",
           "source": "https://www.nps.gov/articles/000/iron-making-smelting.htm",
           "source_name": "U.S. National Park Service",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "iron.2.b.q1",
@@ -202,7 +202,7 @@
           "text": "Steel is iron with a little carbon. A red-hot blade dropped in water comes out hard but easy to snap. Tempering fixes that: warm it again, less hot, and it toughens up.",
           "source": "https://teaching15-16.eng.cam.ac.uk/download/file/635",
           "source_name": "University of Cambridge Engineering",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "iron.2.c.q1",
@@ -247,7 +247,7 @@
           "text": "Iron swells as it turns to rust, and the rust breaks away in flakes. It does not seal the metal, so the iron underneath rusts next.",
           "source": "https://www.earthdate.org/files/000/003/904/EarthDate_376_C.pdf",
           "source_name": "EarthDate, University of Texas at Austin",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "iron.3.a.q1",
@@ -282,7 +282,7 @@
           "text": "Steel gets weaker while it is hot. A building fire is enough to make a beam bend more easily, and the hotter it gets, the weaker it is.",
           "source": "https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=932140",
           "source_name": "NIST",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "iron.3.b.q1",
@@ -317,7 +317,7 @@
           "text": "Water and oxygen must both reach iron before it rusts. Keep either one away and no rust forms. Add salt to the water and it goes faster.",
           "source": "https://chem.libretexts.org/Bookshelves/General_Chemistry/ChemPRIME_(Moore_et_al.)/22%3A_Metals/22.07%3A_Corrosion",
           "source_name": "Chemistry LibreTexts",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "iron.3.c.q1",

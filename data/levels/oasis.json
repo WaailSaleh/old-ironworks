@@ -64,7 +64,7 @@
     {"kind": "reeds", "x": 2.4, "z": 1.7, "size": 8, "y": 1.2},
     {"kind": "reeds", "x": 4.5, "z": 1.6, "size": 8, "y": 1.2},
     {"kind": "awning", "x": 20.5, "z": 5.4},
-    {"kind": "firepit", "x": 17.4, "z": 8.6},
+    {"kind": "firepit", "x": 17.4, "z": 8.6, "lit": "oasis.home"},
     {"kind": "signpost", "x": 31.4, "z": 6.4},
     {"kind": "stone", "x": 16.4, "z": 11.7, "size": 0.35, "colour": "#c08e52"},
     {"kind": "stone", "x": 24.5, "z": 12.3, "size": 0.3, "colour": "#c08e52"},
@@ -86,6 +86,8 @@
     {"kind": "dune", "x": 30, "z": 38, "size": 20, "high": 3.4}
   ],
   "goals": [
+    {"until": "seen:oasis.home", "needs": ["done:iron_01", "seen:oasis.reveal"], "text": "You're back. Tell the smith the gate is open.", "mark": [21, 6], "over": true},
+    {"until": "seen:oasis.fire", "needs": ["seen:oasis.home"], "text": "Rest by the fire.", "mark": [18, 9]},
     {"until": "chosen", "text": "Someone is watching you. Go and talk to them.", "mark": [14, 7], "over": true},
     {"until": "power:root", "text": "This sand has something in it that shines. Take a closer look.", "mark": [13, 2]},
     {"until": "been:33,10,43,12", "text": "The wind throws you back. Root yourself when it blows, and walk when it drops.", "mark": [29, 11]},
@@ -94,7 +96,7 @@
     {"until": "power:burst", "text": "Sand can turn into rock. Take a closer look.", "mark": [29, 1]},
     {"until": "seen:oasis.reveal", "text": "The terrace is too high to jump. Burst straight up, then step onto it.", "mark": [27, 2]},
     {"until": "seen:oasis.smith", "text": "Someone is sitting under the awning. Go and talk to them.", "mark": [21, 6], "over": true},
-    {"until": "exit", "text": "The trail to the ironworks starts by the signpost.", "mark": [32, 7]}
+    {"until": "exit", "needs": ["!seen:oasis.home"], "text": "The trail to the ironworks starts by the signpost.", "mark": [32, 7]}
   ],
   "scenes": [
     {"id": "oasis.ashore", "when": "arrive", "pose": "washed", "camera": {"x": 11.8, "y": 2, "z": 6.9, "far": 13, "tilt": 30, "upright": {"x": 12.4, "far": 19}}, "lines": [{"text": "You wash up on warm sand. Someone is watching you."}]},
@@ -103,8 +105,11 @@
     {"id": "oasis.third", "when": "by:14.6,7.3,2.3", "counts": true, "after": 0.6, "still": true, "needs": ["!chosen", "seen:oasis.second"], "camera": {"x": 13.8, "y": 2.5, "z": 7.2, "far": 11.5, "tilt": 28, "upright": {"far": 16.7}}, "lines": [{"who": "figure", "text": "Oh, that's how it works. Great. And when it goes wrong?", "choices": ["I change one thing and try again.", "I make it right with the others.", "I wait until I'm steady."]}, {"who": "figure", "text": "Oh, that's how it works. Great. So you're one of the {people}."}]},
     {"id": "oasis.reveal", "when": "in:25,1,27,4", "after": 0.3, "camera": {"x": 21, "y": 0, "z": 1, "far": 66, "tilt": 22, "fog": [25, 150], "slow": true, "upright": {"x": 17, "y": 3, "far": 118}}, "lines": [{"text": "It was never the sea. It's one lake, and everything past it is sand."}]},
     {"id": "oasis.smith_early", "when": "by:21.6,6.2,2.2", "needs": ["!seen:oasis.reveal"], "camera": {"x": 20.6, "y": 2.7, "z": 6.2, "far": 11.5, "tilt": 28, "upright": {"far": 16.7}}, "lines": [{"who": "smith", "text": "You're soaked. Dry off, and look around first. Then come and talk to me."}]},
-    {"id": "oasis.smith", "when": "by:21.6,6.2,2.2", "needs": ["seen:oasis.reveal"], "camera": {"x": 20.6, "y": 2.7, "z": 6.2, "far": 11.5, "tilt": 28, "upright": {"far": 16.7}}, "lines": [{"who": "smith", "text": "You came out of the lake? Nobody comes out of the lake."}, {"who": "smith", "text": "If you want to know how things hold together, go east. People used to study iron at the old ironworks."}, {"who": "smith", "text": "Nobody has worked there since the Clinker moved in. Here, I'll mark it on your map."}]}
+    {"id": "oasis.smith", "when": "by:21.6,6.2,2.2", "needs": ["seen:oasis.reveal", "!done:iron_01"], "camera": {"x": 20.6, "y": 2.7, "z": 6.2, "far": 11.5, "tilt": 28, "upright": {"far": 16.7}}, "lines": [{"who": "smith", "text": "You came out of the lake? Nobody comes out of the lake."}, {"who": "smith", "text": "If you want to know how things hold together, go east. People used to study iron at the old ironworks."}, {"who": "smith", "text": "Nobody has worked there since the Clinker moved in. Here, I'll mark it on your map."}]},
+    {"id": "oasis.home", "when": "by:21.6,6.2,2.2", "after": 0.4, "also": ["oasis.smith"], "needs": ["done:iron_01", "seen:oasis.reveal"], "camera": {"x": 20.6, "y": 2.7, "z": 6.2, "far": 11.5, "tilt": 28, "upright": {"far": 16.7}}, "lines": [{"who": "smith", "text": "The gate is open? Then people can learn there again."}, {"who": "smith", "text": "Sit by the fire. The desert will still be there tomorrow."}]},
+    {"id": "oasis.fire", "when": "by:17.4,8.6,1.7", "after": 0.3, "needs": ["seen:oasis.home"], "finale": true, "camera": {"x": 18.6, "y": 2.4, "z": 8, "far": 13, "tilt": 26, "slow": true, "upright": {"x": 18.2, "far": 20}}, "lines": [{"text": "The fire is warm. You rest for a while."}]}
   ],
+  "finale": {"title": "Home", "text": "That's the story so far. The oasis, the lake and the ironworks are still yours to walk round."},
   "lines": {"blown": "The wind is too strong to walk against.", "swallowed": "It pulled you under. You're back on firm ground.", "closed": "The trail runs off into the desert. You don't know where it goes yet."},
   "end": {"title": "The trail east", "proved": "What sand is, what lightning does to it, and how it turns into rock."}
 }

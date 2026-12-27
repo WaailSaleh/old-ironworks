@@ -8,7 +8,7 @@ import { read } from "./data.mjs";
 
 const metrics = read("metrics"), oasis = read("levels/oasis"), material = read(`materials/${oasis.material}`), map = read("map"), LAKE = oasis.brings, POWERS = ["root", "dash", "burst"], DT = 1 / 60;
 const ids = oasis.scenes.map((s) => s.id), asked = ["oasis.ashore", "oasis.first", "oasis.second", "oasis.third"], peoples = oasis.choosing.peoples.map((p) => p.id), level = parseLevel(oasis, material);
-const start = (more = {}) => createGame({ levelData: oasis, material, metrics, carried: { unlocked: LAKE, learned: [], selected: "bubble", uses: {}, seen: [], people: null }, ...more }), again = (g) => start({ save: readSave(JSON.stringify(g.toSave()), oasis.id) });
+const HOME = ["oasis.home", "oasis.fire"], start = (more = {}) => createGame({ levelData: oasis, material, metrics, carried: { unlocked: LAKE, learned: [], selected: "bubble", uses: {}, seen: [], people: null }, ...more }), again = (g) => start({ save: readSave(JSON.stringify(g.toSave()), oasis.id) });
 const knowing = (more = [], seen = asked, people = "none") => start({ carried: { unlocked: [...LAKE, ...more], learned: [], selected: "bubble", uses: {}, seen, people } });
 const put = (g, x, z) => { Object.assign(g.state.player, { x, z, ground: g.top(g.cellAt(x, z)), firm: { x, z } }); return g.state.player; };
 const go = (g, seconds, move = { x: 0, z: 0 }) => { const out = []; for (let t = 0; t < seconds; t += DT) { g.step(DT, move); out.push(...g.takeEvents()); } return out; };
@@ -23,7 +23,7 @@ test("the oasis can be finished only by learning all three powers", () => {
   const c = checkLevel(level, metrics); assert.deepEqual(c.order, POWERS); assert.deepEqual(c.skippable, []); assert.deepEqual(c.traps, []); assert.ok(c.ok); for (const p of POWERS) assert.equal(solveLevel(level, metrics, p, true).exit, false, p);
 });
 test("the scripted player does everything, for every people and for none", () => {
-  for (const [picks, who] of [[[0, 0, 0], "americus"], [[1, 1, 1], "kabilas"], [[2, 2, 2], "xinguo"]]) { const g = start(), run = playThrough(g, { picks, missFirst: 1 }); assert.equal(run.won, true, run.why); assert.equal(g.state.people, who); assert.deepEqual(g.state.unlocked, [...LAKE, ...POWERS]); assert.deepEqual(ids.filter((id) => id !== "oasis.smith_early" /* only if you pass by before the reveal */ && !g.state.seen.includes(id)), []); assert.equal(g.state.stats.falls, 0); }
+  for (const [picks, who] of [[[0, 0, 0], "americus"], [[1, 1, 1], "kabilas"], [[2, 2, 2], "xinguo"]]) { const g = start(), run = playThrough(g, { picks, missFirst: 1 }); assert.equal(run.won, true, run.why); assert.equal(g.state.people, who); assert.deepEqual(g.state.unlocked, [...LAKE, ...POWERS]); assert.deepEqual(ids.filter((id) => !["oasis.smith_early" /* only if you pass by before the reveal */, ...HOME /* only once the ironworks is done */].includes(id) && !g.state.seen.includes(id)), []); assert.equal(g.state.stats.falls, 0); }
   const g = answer([], 0); put(g, 22.5, 11.5); go(g, 0.1); const run = playThrough(g); assert.equal(run.won, true, run.why); assert.equal(g.state.people, "none");
 });
 

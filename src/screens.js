@@ -111,9 +111,11 @@ export function createScreens({ stage, game, powers, people, art, book, settings
       level.testRoom ? [wide("Play again", act.restart, true), away()] : wide(act.onward ? "Keep going" : "Back to the map", act.onward ?? act.map, true), copyButton());
   }
 
+  const drawFinale = () => hero("end finale", level.finale.title, h("p", {}, fill(level.finale.text)), wide("Stay a while", () => { act.storyRead(); act.back(); }, true), wide("Back to the map", () => { act.storyRead(); act.map(); })); // the end of the story so far
+
   const stop = layout.watch(() => { if (!study.hidden) drawStudy(); if (!box.hidden) drawTalk(); if (!menu.hidden) drawMenu(tab, menu.dataset.title === "1"); });
   return {
-    drawStudy, drawPowers, drawTalk, drawFell, drawEnd, lessons, drawMenu: (to, title) => { menu.dataset.title = title ? 1 : 0; drawMenu(to, title); }, clear: () => { over.hidden = true; over.replaceChildren(); },
+    drawStudy, drawPowers, drawTalk, drawFell, drawEnd, drawFinale, lessons, drawMenu: (to, title) => { menu.dataset.title = title ? 1 : 0; drawMenu(to, title); }, clear: () => { over.hidden = true; over.replaceChildren(); },
     press: (n) => { if (!box.hidden) return box.querySelectorAll(".choices button")[n]?.click(); const s = state.study; if (s?.phase === "quiz") return study.querySelectorAll(".options button:not(:disabled)")[n]?.click(); const t = s?.layer.facts[n]?.test; study.querySelector(`[data-test="${t}"]`)?.click(); },
     remove: () => { stop(); for (const e of [study, menu, sheet, over, box, skip]) e.remove(); },
   };

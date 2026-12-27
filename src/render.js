@@ -170,7 +170,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (level.water !== null) land.holes.push(new THREE.Path([[-a, -b], [-a, b], [a, b], [a, -b]].map(([x, y]) => new THREE.Vector2(x, y)))); // it mustn't cover the water
     const m = new THREE.Mesh(new THREE.ShapeGeometry(land), new THREE.MeshLambertMaterial({ map })); m.rotation.x = -Math.PI / 2; m.position.set(level.cols / 2, look.outside_at, level.rows / 2); m.receiveShadow = true; scene.add(m);
   } else flow(180, 180, level.cols / 2, BASE + 0.35, level.rows / 2, { x: 0.02, y: 0.012 }, look.sea);
-  createScenery({ scene, level, yOf, cellAt, moving, wind: game.wind });
+  createScenery({ scene, level, yOf, cellAt, moving, wind: game.wind, seen: (id) => state.seen.includes(id), player: () => state.player });
   const gaps = level.cells.filter((c) => c.kind === "gap");
   if (gaps.length) {
     const x0 = Math.min(...gaps.map((g) => g.c)), x1 = Math.max(...gaps.map((g) => g.c)) + 1, z0 = Math.min(...gaps.map((g) => g.r)), z1 = Math.max(...gaps.map((g) => g.r)) + 1, y = canalY[gaps[0].i];

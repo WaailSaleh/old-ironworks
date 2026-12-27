@@ -1,6 +1,6 @@
 # Spec: Ironworks
 
-Draft for your approval, first written 25 December 2026. Three places can be played in a browser, on desktop and phone: the lake, where you wake under water and learn oxygen; the oasis, where you find your people and learn silicon; and the ironworks, where you learn iron and fight. All wait for your playtest. The repo is public, and a workflow tests every pull request.
+Draft for your approval, first written 25 December 2026. The main game can be played from start to end in a browser, on desktop and phone: the lake, where you wake under water and learn oxygen; the oasis, where you find your people and learn silicon; the ironworks, where you learn iron and fight; and home to the oasis. It waits for your playtest. The repo is public, and a workflow tests every pull request.
 
 A fresh AI thread needs only this file, `TOOLS.md` and the repo.
 
@@ -32,18 +32,18 @@ A small game that proves one idea: understanding a material is what gives you po
 | One tilted camera, 30 degrees by default. 45 and 60 are options in the Help menu | Agreed 27 December 2026 |
 | Oxygen gives Bubble, Dash and Slow fall. Silicon gives Root, Dash and Burst | You chose these 27 December 2026. They replace the oxygen and sand abilities in the brief. Built in the element room, waiting for your playtest |
 | Bubble also leaves pockets of oxygen, made from water or air. Flames make them burst, which hurts enemies and brings down cracked walls. Plants wilt in them | You asked for it 27 December 2026. Built in the element room, waiting for your playtest. Oxygen feeds a flame but doesn't burn, and plants die because it pushes out carbon dioxide. Study facts on both need sources |
-| The player has a sword from the start. It never uses alchemy, does nothing to armour, and cuts a hedge in one swing | Agreed 27 December 2026. Built. It also works under water, which is a guess |
+| The player has a sword from the start. It never uses alchemy, does nothing to armour, and cuts a hedge in one swing | Agreed 27 December 2026. Built. Under water it does half as much damage unless you have a bubble, which you decided 27 December 2026. A hedge still takes one swing |
 | Shape only makes bridges | Agreed 27 December 2026. Built |
 | Screen layout: Handheld. A panel holds every button and word, with nothing written over the picture on a phone. Powers can be sorted by element, type, newest, most used or your own order | You picked it 27 December 2026 from mock-ups. Built, waiting for your playtest |
-| The main game runs lake, oasis, ironworks and back. The oasis is the hub, and replaces the town in the brief | Drafts approved 27 December 2026. The lake and the oasis are built, waiting for your playtest. Finishing the lake leads straight to the oasis, and the smith there opens the ironworks. Coming home is next |
-| A stranger's three questions decide which of three peoples you belong to. Leaving before the end means none, for good, and nothing warns you | Agreed. Built 27 December 2026, waiting for your playtest. The choice is saved, but doesn't change your strengths yet |
+| The main game runs lake, oasis, ironworks and back. The oasis is the hub, and replaces the town in the brief | Drafts approved 27 December 2026. The lake and the oasis are built, waiting for your playtest. Finishing the lake leads straight to the oasis, and the smith there opens the ironworks. Finishing that leads home: the smith hears the gate is open, and you rest by the fire |
+| A stranger's three questions decide which people you belong to. The world has many: these three are the main cast. Leaving before the end means none, for good, and nothing warns you | Agreed. Built 27 December 2026, waiting for your playtest. The choice is saved, but doesn't change your strengths yet |
 | Each silicon power is needed at the oasis: Root for the wind, Dash for quicksand, Burst for the terrace | Built 27 December 2026. The wind and the quicksand are additions of ours, waiting for your playtest |
 | Waking under water never hurts you. Each kind of bad water gives way to one oxygen power | Built 27 December 2026, waiting for your playtest |
-| The first breath brings back a short memory of a kind woman. It plays once and can be skipped | Script waiting for your approval |
+| The first breath brings back a short memory of a kind woman. It plays once and can be skipped | You corrected the line about peoples 27 December 2026: there are many, not three. The rest of the script waits for your approval |
 | Pressing Start opens a map that shows only the places you know | Drafts approved 27 December 2026. Built, waiting for your playtest. The lake, the oasis and the ironworks can be visited so far |
 | Everyone's words go in one shared box. Pausing has three tabs: Game, Map and Powers | Drafts approved 27 December 2026. Built, waiting for your playtest. The memory, the stranger and the smith use it |
 | Progress is kept in the player's browser, and carries between places. The game asks the browser not to clear it, and the title says so when a browser refuses to save | You asked for it 27 December 2026. Built. It doesn't follow a player to another browser or device |
-| Oxygen is learned from water weed, a bubble vent and a rusted anchor. Silicon is learned from sand, lightning glass and sandstone | Drafts approved 27 December 2026. The 18 facts are written, and a second reader checked them. Waiting for your approval |
+| Oxygen is learned from water weed, a bubble vent and a rusted anchor. Silicon is learned from sand, lightning glass and sandstone | Drafts approved 27 December 2026. A second reader checked the 18 facts, and you approved them 27 December 2026 |
 | Power buttons light up when they'd do something from where you stand | Agreed 27 December 2026 for the normal game. Built. A later hard mode won't light them: players have to know |
 | The three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
@@ -71,6 +71,8 @@ A small game that proves one idea: understanding a material is what gives you po
 
 - It's dark, with a heartbeat, until the first bubble. You can't die: bad water turns you back or carries you back.
 - A hedge of weeds teaches the sword before any power is needed.
+
+**In the ironworks,** you arrive with the powers of the lake and the oasis. Old pipes run low over the way to the ledge, so Burst can't skip Block. The level can still be finished with only the sword and iron.
 
 **In the oasis,** the same loop with silicon, and still no enemy:
 
@@ -194,6 +196,8 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `pit` cells put you back on the last solid ground. `water` cells need `water_level`, in steps, and their height is the bed.
 - `stale`, `current` and `undertow` cells are water that only Bubble, Dash and Slow fall get through. `current` in the level is the way it pushes, as `[x, z]`. Its speeds are in `data/metrics.json`.
 - `gust` cells blow you along `wind`, as `[x, z]`, and only Root holds. `quicksand` cells swallow anyone who doesn't Dash.
+- `roofs` are low roofs, each with an `area` as `[column, row, column, row]` and a height `at`, in steps. There's no bursting under one, and you can't come in from above it.
+- A goal can have `needs`, like a scene. `finale` is the closing panel, shown after the scene marked `finale`. `lit` on a prop lights its fire once that scene has played.
 - `brings` lists powers you carry in from another place. `exit_needs` keeps the exit shut until a scene has played. `back_at` is where you start when you come back. `choosing` is the area you have to stay in while your people are decided.
 - `dark_until_breath` keeps a level dark until the first bubble. `props` and `people` are only for show.
 - `vine` cells are plants that block the way until the sword cuts them or a pocket smothers them. They never need a power. `crack` cells are walls that a burst brings down, and need a `fire` cell beside them.
@@ -202,7 +206,7 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `enemy_wakes_on` is the power whose unlock wakes the enemy. Coming close does too.
 - `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy`, `gate`, `vine`, `crack` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at. With `close`, a hint shows whenever you're that near its mark, ahead of earlier ones.
 - `lines` are messages for events such as `wake`, and `try` is the advice after a fall. `end` is what the last screen says.
-- `scenes` are talks. `when` is `arrive`, or anything `until` takes. Each line has `text`, and may have `who` and up to three `choices`. `skip` allows skipping. `after` waits that many seconds, and `place` shows a place from `data/scenes/` instead of the level. `needs` holds a scene back until its conditions are true: `in:`, `by:`, `been:`, `seen:`, `chosen`, or any of them after `!` for not. A choice can count towards a people with `counts`. `camera` moves the view for a scene. Each scene plays once, and its `id` starts with the level's.
+- `scenes` are talks. `when` is `arrive`, or anything `until` takes. Each line has `text`, and may have `who` and up to three `choices`. `skip` allows skipping. `after` waits that many seconds, and `place` shows a place from `data/scenes/` instead of the level. `needs` holds a scene back until its conditions are true: `in:`, `by:`, `been:`, `seen:`, `done:` (another place you've finished), `chosen`, or any of them after `!` for not. A choice can count towards a people with `counts`. `camera` moves the view for a scene. Each scene plays once, and its `id` starts with the level's.
 
 A level passes if the exit can be reached with easy jumps, every power is needed even with perfect ones, and there's nowhere to get trapped.
 
@@ -216,7 +220,7 @@ For tests to confirm:
 - [x] A scripted player finishes the level, and the log has no errors.
 - [x] A made-up second material, added only as data, works with no code change, both in the rules and on screen.
 - [x] Every add-on is listed in `TOOLS.md`. The check covers GitHub actions too.
-- [ ] Every merge produces a build you can play. The workflow is written. *Missing:* its first run on GitHub and its first deploy.
+- [x] Every merge produces a build you can play, at https://ironworks.jidka.org.
 
 For you to confirm by playing, all waiting:
 
@@ -275,14 +279,14 @@ One thread each, in order.
 
 1. **Playtest.** Play it and paste the copied run summary. *Done when* the four playtest items above have your answer.
 2. **Engine.** Web-native or Godot. *Done when* the decisions table has your answer.
-3. **Repo and CI.** The workflow runs `npm test`, the build and the playthrough on every pull request, then deploys `main` to Jidka. Still to do: protect `main` by [requiring](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches) the job called `check`, set `JIDKA_SITE`, and see the first deploy go live. *Done when* a broken test blocks a merge, and a good merge gives you a build.
+3. **Repo and CI.** The workflow runs `npm test`, the build and the playthrough on every pull request, then deploys `main` to Jidka. `main` is protected by the job called `check`, and the site is live. *Done when* a broken test blocks a merge, and a good merge gives you a build.
 4. **Tools and skills.** Finish vetting the held tools and choose the skills set. *Done when* you've said yes or no to each.
 5. **Fight and pacing.** Tune `data/metrics.json` from your playtest, on desktop and on a phone. No real phone has run it yet, only a browser pretending to be one. *Done when* you say it feels right and the tests pass.
 6. **Second material.** Data only, plus models for its study objects in `src/render.js`. *Done when* you can play it to the end.
 
 **Now:** the main game, in four milestones, described in `briefs/main-game.md`. The owner keeps that file outside the repo. It's newer than this one, and wins where they disagree. In order: the frame (the new look, map, menus and saves that carry between places), the lake, the oasis, then the ironworks and home.
 
-**Next, agreed with the owner on 27 December 2026.** Steps 1 and 2 are done, and the owner has played step 2. Step 3 is part of the frame. The frame, the lake and the oasis are built and waiting to be played. The ironworks and home are next.
+**Next, agreed with the owner on 27 December 2026.** Steps 1 and 2 are done, and the owner has played step 2. Step 3 is part of the frame. All four are built and waiting to be played. What comes after isn't planned yet.
 
 1. **Mock-ups** of the whole screen, in this order: phone upright in a fight, phone sideways, desktop, choosing between many powers, then the Help and powers screen.
 2. **Hands apart from alchemy**, built to the layout the owner picked:
@@ -314,5 +318,3 @@ Also later, asked for by the owner on 26 December 2026:
 - **Engine:** any thread can run and test web-native, and it's already where players are. Godot brings an editor and easier desktop and console export, but every thread has to install it.
 - **Should powers use the facts?** A blind tester finished the level and liked the powers, but learned nothing from using them. For example, salt water could weaken the gate before Break works on it.
 - **Should a wrong answer cost something?** Today you can guess your way through.
-- **Powers in the ironworks:** a test shows the lake's powers can't skip anything there. Silicon's Burst can skip Block, and that can happen now that the oasis comes first. The level can still be finished. The plan is to redesign it in the last milestone, not take powers away.
-- **The sword under water:** it works there, and the lake's hedge needs it. That was a guess.

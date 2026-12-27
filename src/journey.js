@@ -35,7 +35,7 @@ export function opened(place, journey) { return !place ? [] : [...(journey.place
 export const showPlaces = (journey, chart) => ({ ...journey, known: [...new Set([...journey.known, ...chart.places.flatMap((p) => opened(p, journey))])] });
 // What createGame needs to open a level: the save it left behind, if any, and what you bring with you.
 export function openPlace(journey, levelId) {
-  const place = journey.places[levelId]; return { save: place ? readSave(JSON.stringify({ ...place, ...journey.carried, people: journey.people }), levelId) : null, carried: { ...journey.carried, people: journey.people } };
+  const place = journey.places[levelId]; return { save: place ? readSave(JSON.stringify({ ...place, ...journey.carried, people: journey.people }), levelId) : null, carried: { ...journey.carried, people: journey.people, done: Object.entries(journey.places).filter(([, p]) => p.done).map(([id]) => id) } };
 }
 // Do a place over: it's as if you'd just arrived, so you lose what you learned there and keep what you brought.
 export function startOver(journey, levelId) {

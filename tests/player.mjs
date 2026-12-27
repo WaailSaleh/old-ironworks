@@ -141,7 +141,7 @@ function ashore(game, memo) {
   }
   const lesson = kind === "power" && level.studies.find((o) => o.layer.power === value); if (lesson && state.near === lesson) return { study: true };
   const person = goal.over && level.people.reduce((a, b) => (near(a, mark) < near(b, mark) ? a : b)); if (person && near(p, person) < 1.8) return { wait: true };
-  const [c0, r0, c1, r1] = value?.split(",").map(Number) ?? [], area = kind === "been" && level.cells.filter((c) => c.c >= c0 && c.c <= c1 && c.r >= r0 && c.r <= r1 && !game.solid(c)).sort((a, b) => near(a, mark) - near(b, mark))[0], want = travel(game, foot ? foot : lesson ? { x: lesson.x, z: lesson.z + 1 } : person ? { x: person.x - 1.1, z: person.z + 0.2 } : area ? area : level.exit, memo), next = memo.plan?.next;
+  const [c0, r0, c1, r1] = value?.split(",").map(Number) ?? [], area = kind === "been" && level.cells.filter((c) => c.c >= c0 && c.c <= c1 && c.r >= r0 && c.r <= r1 && !game.solid(c)).sort((a, b) => near(a, mark) - near(b, mark))[0], want = travel(game, foot ? foot : lesson ? { x: lesson.x, z: lesson.z + 1 } : person ? { x: person.x - 1.1, z: person.z + 0.2 } : area ? area : kind === "seen" && mark ? mark : level.exit, memo), next = memo.plan?.next;
   if (next?.hazard === "gust" && !here.hazard && !calm) return { wait: true };
   if (next && !p.air && (here.hazard === "quicksand" || next.hazard === "quicksand")) { const dir = { x: next.c - here.c, z: next.r - here.r }; if (!here.hazard && want.move && Math.abs(want.move.x * dir.z + want.move.z * dir.x) > 0.01) return want; return state.cool <= 0 && (here.hazard || p.look.x * dir.x + p.look.z * dir.z > 0.9) ? { use: "dash", at: { x: p.x + dir.x, z: p.z + dir.z } } : { move: dir }; }
   return want;

@@ -138,6 +138,7 @@
     ],
     "fails": {
       "air": "You need your feet on the ground.",
+      "roof": "There's no room above you. Find open sky.",
       "wet": "This only works out of the water."
     }
   }

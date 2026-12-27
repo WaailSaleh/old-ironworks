@@ -29,6 +29,8 @@ const layout = createLayout(matchMedia("(hover: none) and (pointer: coarse)").ma
 const oneOf = (list, value, other) => (list.includes(value) ? value : other), listIn = (text) => { try { const v = JSON.parse(text); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; } };
 const settings = { hints: oneOf(["A few seconds", "Always on", "Off"], store.get("hints"), "A few seconds"), camera: ANGLES[store.get("camera") ?? 2] ?? "Low", sound: sound.on ? "On" : "Off", sort: oneOf(SORTS, store.get("sort"), "Element"), mine: listIn(store.get("mine")) };
 
+const lastPress = { x: 0, y: 0, time: -Infinity }, shut = { x: 0, y: 0, time: -Infinity }, closed = () => Object.assign(shut, lastPress); // where the last press was, and where the one that closed a panel was. Kept from one place to the next
+
 // One level, from the moment it's loaded until it's closed. where: what the rest of the page does for it.
 function run(content, { save, carried }, where) {
   const { level: levelData, material, metrics, powers, sprites, people, art, looks, places } = content;
@@ -57,7 +59,7 @@ function run(content, { save, carried }, where) {
     try { away.view = createView(canvas, createGame({ levelData: places[place], metrics }), sprites, 0, looks, people); away.view.setQuality(...QUALITY[Math.min(quality, 3)]); away.view.setCalm(calm.matches); } catch (e) { console.error(e); } // without a picture, the words still work
   }
   let quality = layout.touch ? 3 : 4; view.setQuality(...QUALITY[quality]);
-  const lastPress = { x: 0, y: 0, time: -Infinity }, shut = { x: 0, y: 0, time: -Infinity }; let eaten = false; const closed = () => Object.assign(shut, lastPress); // where the last press was, and where the one that closed a panel was
+  let eaten = false;
   const act = {
     chart: where.chart, trip: where.trip, paused,
     auto: () => { if (!playing()) return; sound.wake(); use("closest"); },
@@ -74,7 +76,7 @@ function run(content, { save, carried }, where) {
     menu: (tab = "Game") => { if (!playing()) return; letGo(); put("menu"); ui.drawMenu(tab); },
     settings: () => { behind = "title"; put("menu"); ui.drawMenu("Game", true); },
     powers: () => { if (cover === "powers") return act.back(); if (!playing() || !state.unlocked.length) return; letGo(); put("powers"); ui.drawPowers(true); },
-    back: () => { ui.drawMenu(null); ui.drawPowers(false); ui.clear(); put(behind); behind = null; if (cover === "title") titleButtons.querySelector("button")?.focus({ preventScroll: true }); else focus(); },
+    back: () => { closed(); ui.drawMenu(null); ui.drawPowers(false); ui.clear(); put(behind); behind = null; if (cover === "title") titleButtons.querySelector("button")?.focus({ preventScroll: true }); else focus(); },
     jump: (on) => { if (!on) { jump.thumb = false; return; } if (!playing()) return; sound.wake(); jump.thumb = jump.pressed = true; },
     angle: (n) => act.set({ camera: ANGLES[n] }),
     turn: () => { if (!playing()) return; sound.wake(); view.turn(); },
@@ -85,7 +87,7 @@ function run(content, { save, carried }, where) {
       for (const k of ["hints", "sort"]) if (more[k]) store.set(k, more[k]); if (more.mine) store.set("mine", JSON.stringify(more.mine));
     },
     redraw: () => { ui.drawTalk(); dress(); }, // for tests, after they've put a talk on
-    leave: () => { keep(); where.title(); }, map: () => { keep(); where.map(); }, restart: () => where.restart(), onward: where.onward, // onward: the place you walk straight into from here, if there is one
+    leave: () => { keep(); where.title(); }, map: () => { keep(); where.map(); }, restart: () => where.restart(), onward: where.onward && (() => { closed(); return where.onward(); }), storyRead: () => { game.storyRead(); keep(); }, // onward: the place you walk straight into from here, if there is one
     summary: () => {
       const s = state.stats, marks = Object.entries(s.marks).map(([k, t]) => `  ${clock(t)} ${k.replace(":", " ")}`), { lessons } = ui;
       return [`${levelData.title}: ${state.mode === "won" ? `finished in ${clock(s.time)}` : `not finished yet, ${clock(s.time)} so far`}`, ...(lessons.length ? [`Right first try: ${s.firstTry} of ${lessons.flatMap((l) => l.facts).length}`, `Missed: ${s.missed.join(", ") || "none"}`] : [`Camera: view ${view.angle + 1}`]), `Falls: ${s.falls}`, "Reached:", ...marks].join("\n");
@@ -137,7 +139,7 @@ function run(content, { save, carried }, where) {
   listen(window, "pointermove", (e) => { if (e.pointerType === "mouse") { if (e.movementX || e.movementY) setTouch(false); track(e); } });
   setTouch(layout.touch);
   // The second half of a double tap on a button that closed its panel would land on whatever was behind it. Only that same spot is ignored.
-  listen(window, "pointerdown", (e) => { eaten = e.pointerType !== "mouse" && e.timeStamp - shut.time < 450 /* when they were pressed, however late a slow phone gets to them */ && Math.hypot(e.clientX - shut.x, e.clientY - shut.y) < 40; if (eaten) e.stopPropagation(); else Object.assign(lastPress, { x: e.clientX, y: e.clientY, time: e.timeStamp }); }, { capture: true });
+  listen(window, "pointerdown", (e) => { eaten = e.pointerType !== "mouse" && e.timeStamp - shut.time < 450 /* when they were pressed, however late a slow phone gets to them */ && Math.hypot(e.clientX - shut.x, e.clientY - shut.y) < 40; if (eaten) e.stopPropagation(); else { Object.assign(lastPress, { x: e.clientX, y: e.clientY, time: e.timeStamp }); shut.time = -Infinity; /* a press anywhere else means it wasn't a double tap */ } }, { capture: true });
   listen(window, "click", (e) => { if (eaten && e.detail) { eaten = false; e.preventDefault(); e.stopPropagation(); } }, { capture: true });
   // Left button: the sword. Right button: the chosen power. Pressing one while the other is held arrives as a move, not a press.
   const press = (e) => {
@@ -171,6 +173,7 @@ function run(content, { save, carried }, where) {
       view.handle(e); sound.handle(e); ui.handle(e); save ||= SAVES_ON.has(e.type); freeze = Math.max(freeze, FREEZE[e.type] ?? 0);
       if (e.type === "won") { put("end"); ui.drawEnd(); } else if (e.type === "respawn") { letGo(); put("fell"); ui.drawFell(); } else if (e.type === "talk") letGo(); else if (e.type === "talked") focus();
     }
+    if (cover === null && game.storyEnds()) { letGo(); put("finale"); ui.drawFinale(); } // it waits for you, even if you left before reading it
     if (save || (saveIn -= dt) <= 0) { saveIn = 3; if (save || !paused()) keep(); }
     const seen = show && cover !== "menu" && !where.mapOpen(); dress(); goAway(); view.draw(dt, now, aim, cover === "title" || behind === "title", seen && !away?.view); away?.view?.draw(dt, now, null, false, seen); ui.update(dt, running);
   }

@@ -62,6 +62,8 @@
       "name": "The old ironworks",
       "text": "People used to study iron here. Something moved in.",
       "level": "iron_01",
+      "leads_to": "oasis",
+      "opens": ["oasis"],
       "art": "works",
       "upright": [
         0.72,

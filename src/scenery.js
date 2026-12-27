@@ -69,10 +69,26 @@ const KINDS = {
   bowl: (g) => { const disc = (top, bottom, h, y, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, h, 10), m); o.position.y = y; o.castShadow = o.receiveShadow = true; g.add(o); }; disc(0.44, 0.22, 0.26, 0.13, lambert("#a9674a")); disc(0.36, 0.36, 0.04, 0.26, lambert("#7fd0d0", { emissive: "#1f5a64" })); },
 };
 
-export function createScenery({ scene, level, yOf, cellAt, moving, wind }) {
+// A fire that's only for show. on: is it burning yet?
+function campfire(g, on, moving) {
+  const licks = [[0.26, 0.8, 0, 0, "#ff8a2b"], [0.16, 0.55, 0.16, 0.08, "#ffb03c"], [0.15, 0.5, -0.16, 0.06, "#ffb03c"], [0.12, 0.42, 0, 0.12, "#fff1c4"]].map(([r, h, x, z, colour]) => { const cone = new THREE.ConeGeometry(r, h, 6); cone.translate(0, h / 2, 0); const m = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: colour })); m.position.set(x, 0.16, z); g.add(m); return m; });
+  const light = new THREE.PointLight("#ff8a35", 0, 6.5, 1.6); light.position.set(0, 1.1, 0.4); g.add(light);
+  moving.push((time) => { const lit = on(); light.intensity = lit ? 6 + Math.sin(time * 9) * 0.8 : 0; licks.forEach((m, i) => { m.visible = lit; m.scale.y = 1 + Math.sin(time * 11 + i * 2.1) * 0.18; }); });
+}
+
+export function createScenery({ scene, level, yOf, cellAt, moving, wind, seen, player }) {
   for (const p of level.props) {
     if (!KINDS[p.kind]) throw new Error(`nothing knows how to draw "${p.kind}"`);
-    const cell = cellAt(Math.floor(p.x), Math.floor(p.z)), g = new THREE.Group(); g.position.set(p.x, p.y ?? (cell ? yOf(cell.height) : 0), p.z); KINDS[p.kind](g, p); scene.add(g);
+    const cell = cellAt(Math.floor(p.x), Math.floor(p.z)), g = new THREE.Group(); g.position.set(p.x, p.y ?? (cell ? yOf(cell.height) : 0), p.z); KINDS[p.kind](g, p); scene.add(g); if (p.lit) campfire(g, () => seen(p.lit), moving);
+  }
+
+  // Low roofs: old pipes you can see between. They fade while you're under them, or close behind.
+  for (const { area: [c0, r0, c1, r1], at } of level.roofs) {
+    const g = new THREE.Group(), y = yOf(at) + 0.12, paint = ["#8a5648", "#6f7a80", "#9c6a50"].map((c) => lambert(c, { transparent: true })), long = c1 - c0 + 1, deep = r1 - r0 + 1; g.position.set(c0, y, r0); scene.add(g);
+    const pipe = (r, l, x, up, z, along, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 8), m); o.position.set(x, up, z); o.rotation[along ? "x" : "z"] = Math.PI / 2; o.castShadow = true; g.add(o); };
+    for (let i = 0; i < long; i++) { pipe(i % 2 ? 0.08 : 0.12, deep + 0.6, i + 0.5, 0, deep / 2, true, paint[i % 3]); for (const z of [0.9, deep - 0.9]) pipe(i % 2 ? 0.12 : 0.16, 0.14, i + 0.5, 0, z, true, paint[1]); }
+    for (const z of [-0.05, deep + 0.05]) pipe(0.07, long + 0.2, long / 2, 0.16, z, false, paint[1]);
+    moving.push(() => { const p = player(), near = p.x > c0 - 2.6 && p.x < c1 + 3.6 && p.z > r0 - 1.6 && p.z < r1 + 1.6; for (const m of paint) m.opacity += ((near ? 0.45 : 1) - m.opacity) * 0.12; });
   }
 
   // Water with a will of its own has to show it: streaks that run along, streaks that run down, and a murk with nothing alive in it.

@@ -18,7 +18,7 @@
           "text": "Quartz is very hard, and weather barely changes it. Many other minerals in rock break down into clay, so there is more and more quartz in what is left.",
           "source": "https://www.saskoer.ca/physicalgeology/chapter/8-4-weathering-and-erosion-produce-sediments/",
           "source_name": "University of Saskatchewan",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "silicon.1.a.q1",
@@ -53,7 +53,7 @@
           "text": "Sand only melts at about 1,700 °C. When it cools it does not turn back into sand. It turns into glass. Mix in soda and it melts at a lower heat.",
           "source": "https://www.corning.com/worldwide/en/innovation/materials-science/glass/how-glass-made.html",
           "source_name": "Corning",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "silicon.1.b.q1",
@@ -88,7 +88,7 @@
           "text": "Sand is not an element. Most beach sand is grains of quartz, and quartz is silicon joined with oxygen.",
           "source": "https://www.ga.gov.au/education/minerals-energy/australian-mineral-facts/mineral-sands",
           "source_name": "Geoscience Australia",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "silicon.1.c.q1",
@@ -132,7 +132,7 @@
           "text": "In a crystal, the atoms sit in a regular pattern. In glass they do not, so glass cannot split along a flat plane. It shatters into uneven pieces.",
           "source": "https://chem.libretexts.org/Bookshelves/General_Chemistry/ChemPRIME_(Moore_et_al.)/10%3A_Solids_Liquids_and_Solutions/10.08%3A_Amorphous_Materials-_Glasses",
           "source_name": "Chemistry LibreTexts",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "silicon.2.a.q1",
@@ -167,7 +167,7 @@
           "text": "To get silicon out of sand, heat the sand with carbon in an electric furnace. The carbon takes the oxygen and leaves silicon.",
           "source": "https://periodic-table.rsc.org/element/14/silicon",
           "source_name": "Royal Society of Chemistry",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "silicon.2.b.q1",
@@ -202,7 +202,7 @@
           "text": "Lightning made this. A bolt went into the sand, melted the grains and fused them together. The hollow middle shows the path it took.",
           "source": "https://www.canada.ca/en/environment-climate-change/services/lightning/learn-more/fulgurites.html",
           "source_name": "Environment and Climate Change Canada",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "silicon.2.c.q1",
@@ -246,7 +246,7 @@
           "text": "Sandstone is sand held together by a natural cement. Often that is calcite. Rain, ice and groundwater slowly eat it away, and in the end the stone falls apart.",
           "source": "https://www.nps.gov/articles/arch-fallen-arches.htm",
           "source_name": "U.S. National Park Service",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "silicon.3.a.q1",
@@ -281,7 +281,7 @@
           "text": "Quartz swells a lot when it gets hot. That is why rock full of quartz, like some sandstone, can crack and shed thick sheets in a wildfire.",
           "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8041894",
           "source_name": "Buckman and others, Nature Communications",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "silicon.3.b.q1",
@@ -316,7 +316,7 @@
           "text": "Rain soaks into tiny spaces in sandstone. It can slowly dissolve the calcite that bonds the grains. In winter, water in cracks freezes, swells and pries the rock apart.",
           "source": "https://www.nps.gov/arch/learn/nature/geologicformations.htm",
           "source_name": "U.S. National Park Service",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "silicon.3.c.q1",

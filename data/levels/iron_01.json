@@ -6,6 +6,9 @@
   "material": "iron",
   "enemy_wakes_on": "break",
   "low_jump": true,
+  "look": "works",
+  "brings": ["bubble", "stream", "drift", "root", "dash", "burst"],
+  "roofs": [{ "area": [6, 3, 9, 8], "at": 2.2 }],
   "legend": {
     "#": "wall",
     ".": "floor",

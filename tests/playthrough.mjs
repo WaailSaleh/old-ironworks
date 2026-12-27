@@ -91,6 +91,7 @@ try {
   await play.begin();
   let began = Date.now(), moved = began, spot = "", brought = 0; const places = []; // brought: how many powers you arrived here with. places: the ones you've finished
   const left = new Set(); let was = {}, reloaded = false, now, jumps = 0;
+  let works = null; const home = [], holdsSpace = () => page.evaluate(() => { const e = new KeyboardEvent("keydown", { code: "Space", key: " ", repeat: true, bubbles: true, cancelable: true }); document.activeElement.dispatchEvent(e); return e.defaultPrevented; }); // works: how the ironworks went. home: the talks you had when you came back
   for (;;) {
     now = await ask(); const { want } = now;
     if (now.unlocked > (was.unlocked ?? 0)) await note(`unlocked ${now.unlocked}`);
@@ -118,11 +119,18 @@ try {
       left.add(stage); await play.walk(null); await note(`left in the middle of: ${stage}`); await open("Continue"); await play.begin(); quarter = 0; const back = await ask(), again = now.mode === "study" && (await page.evaluate(() => { const s = window.game.state, q = s.study?.question; return `${s.study?.phase} ${s.learned.length} ${s.stats.asked} ${q?.id} ${q?.options} ${q?.picked}`; }));
       if (back.mode !== now.mode || back.line !== now.line || back.seen !== now.seen || again !== middle) problems.push(`reloading in the middle of ${stage} came back to ${back.mode} ${back.line} ${again}, not ${middle}`); was = back; continue;
     }
+    if (now.cover === "finale") { // home, and the end of the story so far
+      home.push(...(await page.evaluate(() => window.game.state.seen.filter((id) => ["oasis.home", "oasis.fire"].includes(id))))); await play.walk(null); await tick(20); await note("home by the fire"); await play.press(".finale button:not(.main)"); await note("back on the map"); break;
+    }
     if (now.seen > (was.seen ?? now.seen)) { await open("Continue"); await play.begin(); quarter = 0; await tick(30); const back = await ask(); if (back.seen !== now.seen || (back.mode === "talk" && back.line !== now.line)) problems.push("a talk played again after a reload"); }
     was = now;
     if (now.line && now.place === "lake" && !(now.away?.place === "memory" && now.away.drawn)) problems.push(`the memory has no picture: ${JSON.stringify(now.away)}`); if (!now.line && now.away) problems.push("the memory's picture stayed behind");
     if (now.mode === "won") {
-      places.push(now.place); const shore = now.place === "lake"; if (!shore && now.place !== "oasis") break; // on from the lake to the oasis, and from there to the ironworks, with everything you learned
+      places.push(now.place); const shore = now.place === "lake"; if (level || other) break;
+      if (now.place === "iron_01") { // finished, so walk home
+        works = now; await play.jump(false); await play.walk(null); await tick(20); await note("the end"); if (!(await holdsSpace())) problems.push("holding Space into the end would press its first button"); await play.press(".end .main"); await page.waitForFunction(() => window.game?.level.id === "oasis" && !window.game.paused); await page.evaluate(() => { window.game.pause(); window.memo = {}; }); await tick(5); await note("back at the oasis");
+        reloaded = true; quarter = 0; was = {}; began = moved = Date.now(); continue;
+      } // on from the lake to the oasis, and from there to the ironworks, with everything you learned
       const who = await page.evaluate(() => window.game.state.people); if (now.stats.firstTry !== 8 || now.stats.wrong !== 1 || now.unlocked !== brought + 3 || (shore ? now.seen !== 1 || who : now.seen < 7 || who !== "kabilas")) problems.push(`the score is wrong: ${now.place} ${who} ${now.spot} ${now.seen} ${JSON.stringify(now.stats)}`);
       await play.jump(false); await play.walk(null); await tick(20); await note(shore ? "out of the lake" : "the trail east"); const next = shore ? "oasis" : "iron_01"; await play.press(".end .main"); // the lake leads straight on. From the oasis, the map has the new place picked
       if (!shore) { if ((await page.locator('.pin[aria-pressed="true"]').getAttribute("data-place")) !== "ironworks") problems.push("the map didn't pick the new place"); await note("a new place on the map"); await play.press(".map-screen .main"); }
@@ -141,14 +149,15 @@ try {
     if (want.study) await play.study(); else if (want.test !== undefined) await play.test(want.test); else if (want.answer !== undefined) await play.answer(want.answer); else if (want.next) await play.next(); else if (want.talk !== undefined) await play.talk(want.talk); else if (want.use) await play.use(want.use, now); else if (want.swing) await play.swing(now);
     await tick();
   }
-  await play.jump(false); await play.walk(null); await tick(20); await note("the end");
-  if (!(await page.evaluate(() => { const e = new KeyboardEvent("keydown", { code: "Space", key: " ", repeat: true, bubbles: true, cancelable: true }); document.activeElement.dispatchEvent(e); return e.defaultPrevented; }))) problems.push("holding Space into the end would press its first button");
+  await play.jump(false); await play.walk(null); if (!works) { await tick(20); await note("the end"); }
+  if (!works && !(await holdsSpace())) problems.push("holding Space into the end would press its first button");
   if (!level) for (const s of ["tests", "quiz"]) if (![...left].some((l) => l.startsWith(s))) problems.push(`never left in the middle of a lesson's ${s}`);
   if (!level && !other && places.join() !== "lake,oasis,iron_01") problems.push(`played ${places}`);
+  if (!level && !other && home.join() !== "oasis.home,oasis.fire") problems.push(`coming home went ${home}`); if (works) now = works;
   const s = now.stats; console.log(`  finished: ${JSON.stringify({ time: Math.round(s.time), firstTry: s.firstTry, wrong: s.wrong, falls: s.falls })}`);
   if (moves ? !(now.used === 7 && reloaded) : given ? !(now.bridge && now.gate && now.foe && reloaded) : jumpy ? jumps < 5 : chatty ? now.seen !== 2 : s.firstTry !== 8 || s.wrong !== 1) problems.push(`the score is wrong: ${JSON.stringify(s)}`);
   if (!level) { // the main game keeps what you did: back to the map, and in again
-    await play.press(".end .main"); await note("back on the map"); await play.press(".map-screen .main"); await page.waitForFunction(() => window.game && !window.game.paused); await page.evaluate(() => window.game.pause()); await tick(5);
+    if (works) await play.press('.pin[data-place="ironworks"]'); else { await play.press(".end .main"); await note("back on the map"); } await play.press(".map-screen .main"); await page.waitForFunction(() => window.game && !window.game.paused); await page.evaluate(() => window.game.pause()); await tick(5);
     if (phone && !triedLocked) problems.push("never tapped a locked power"); const kept = () => page.evaluate((n) => { const g = window.game, s = g.state; return s.mode === "play" && s.unlocked.length === n && g.level.cells.some((c) => c.bridge) && s.enemies.every((e) => !e.alive) && Math.hypot(s.player.x - g.level.start.x, s.player.z - g.level.start.z) < 0.5; }, brought + 3);
     if (!(await kept())) problems.push("going back in after finishing lost something"); await note("in again"); await open("Start"); await play.begin(); if (!(await kept())) problems.push("reloading after finishing lost something");
   } else if (await page.evaluate(() => localStorage.getItem("save/" + window.game.level.id))) problems.push("a finished room left its save behind");

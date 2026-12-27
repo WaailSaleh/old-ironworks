@@ -18,7 +18,7 @@
           "text": "Those bubbles hold oxygen. A plant uses sunlight to split water into hydrogen and oxygen. It keeps what it needs to make food and gives off the oxygen.",
           "source": "https://www.e-education.psu.edu/earth103/node/1020",
           "source_name": "Penn State University",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "oxygen.1.a.q1",
@@ -53,7 +53,7 @@
           "text": "Oxygen does not burn. It helps other things burn, and they burn harder in oxygen than they do in air.",
           "source": "https://cameochemicals.noaa.gov/chemical/8967",
           "source_name": "NOAA CAMEO Chemicals",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "oxygen.1.b.q1",
@@ -88,7 +88,7 @@
           "text": "Plants need carbon dioxide to make their food. If it runs out, they stop making food, and in the end they die.",
           "source": "https://www.gov.mb.ca/agriculture/crops/crop-management/co2-supplement.html",
           "source_name": "Government of Manitoba",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "oxygen.1.c.q1",
@@ -132,7 +132,7 @@
           "text": "The deeper you go, the harder the water presses. As a bubble rises, the pressure on it drops, so the gas inside spreads out and takes up more room.",
           "source": "https://openstax.org/books/chemistry-2e/pages/9-2-relating-pressure-volume-amount-and-temperature-the-ideal-gas-law",
           "source_name": "OpenStax Chemistry, Rice University",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "oxygen.2.a.q1",
@@ -167,7 +167,7 @@
           "text": "Air dissolves in water, and that includes oxygen. Warm water holds less of it than cold water, so as water heats up, some comes out as small bubbles.",
           "source": "https://openstax.org/books/chemistry-2e/pages/11-3-solubility",
           "source_name": "OpenStax Chemistry, Rice University",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "oxygen.2.b.q1",
@@ -202,7 +202,7 @@
           "text": "There is oxygen in every water molecule, but fish cannot use it. They breathe a little extra oxygen that is dissolved in the water.",
           "source": "https://www.usgs.gov/special-topics/water-science-school/science/dissolved-oxygen-and-water",
           "source_name": "U.S. Geological Survey",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "oxygen.2.c.q1",
@@ -246,7 +246,7 @@
           "text": "Rust is what iron turns into when oxygen and water join with it. It flakes off and bares fresh iron to more oxygen and water, so the rusting goes on.",
           "source": "https://openstax.org/books/chemistry-2e/pages/17-6-corrosion",
           "source_name": "OpenStax Chemistry, Rice University",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "oxygen.3.a.q1",
@@ -281,7 +281,7 @@
           "text": "Some things that will not burn in air will burn in oxygen. Safe in one place does not mean safe in the other.",
           "source": "https://cameochemicals.noaa.gov/chemical/8967",
           "source_name": "NOAA CAMEO Chemicals",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "oxygen.3.b.q1",
@@ -316,7 +316,7 @@
           "text": "The Mary Rose sank in 1545. In time the seabed covered it and cut off the oxygen, so buried iron things like its cannon could not rust.",
           "source": "https://edu.rsc.org/feature/the-chemistry-of-shipwrecks/4015904.article",
           "source_name": "Royal Society of Chemistry",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "oxygen.3.c.q1",

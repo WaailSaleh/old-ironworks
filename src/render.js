@@ -129,7 +129,7 @@ export function createView(canvas, game, art) {
   for (const cell of level.cells) if (cell.kind !== "wall" && cell.kind !== "gap" && cell.kind !== "pit") for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const n = level.cells[(cell.r + dr) * level.cols + cell.c + dc]; if (!n || n.c !== cell.c + dc) continue;
     const y = yOf(cell.height), drop = n.kind === "pit" ? 1 : n.kind !== "wall" && n.kind !== "gap" ? cell.height - n.height : 0;
-    if (drop >= 0.5 && cell.kind !== "water") kerbs.push({ x: cell.x + dc * 0.44, z: cell.z + dr * 0.44, y: y + 0.03, w: dc ? 0.13 : 1, h: 0.1, d: dr ? 0.13 : 1, tint: "#f0dfb8" });
+    if (drop >= 0.5 && cell.kind !== "water") kerbs.push({ x: cell.x + dc * 0.44, z: cell.z + dr * 0.44, y: y + 0.03, w: dc ? 0.13 : 1, h: 0.1, d: dr ? 0.13 : 1, tint: n.kind === "pit" ? "#d9503a" : "#f0dfb8" }); // red along a pit: from the side, a pit and a step down look the same
     if (n.kind === "wall" ? dr < 1 || n.height > cell.height : drop <= -0.5) shade.push([cell.x + dc * 0.5, y + 0.012, cell.z + dr * 0.5, Math.atan2(-dc, -dr)]);
   }
   boxes(kerbs, lambert("#ffffff"));
@@ -235,7 +235,7 @@ export function createView(canvas, game, art) {
   const exits = level.cells.filter((c) => c.exit); let beam = null;
   if (exits.length) {
     const x = exits.reduce((a, c) => a + c.x, 0) / exits.length, e = exits[0], w = exits.length;
-    beam = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.98, 2.9), new THREE.MeshBasicMaterial({ map: glow(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    beam = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.98, 2.9), new THREE.MeshBasicMaterial({ map: glow(), depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); beam.renderOrder = 1; // before the sprites, so it never washes them out
     beam.position.set(x, yOf(e.height) + 1.45, e.z + 0.1); scene.add(beam);
     const l = new THREE.PointLight("#ffd98a", 7, 6, 1.5); l.position.set(x, yOf(e.height) + 1.2, e.z + 0.6); scene.add(l);
   }
@@ -248,7 +248,7 @@ export function createView(canvas, game, art) {
     const s = frames[sprite], geo = new THREE.PlaneGeometry(s.w * PX, s.h * PX); geo.translate(0, (s.h * PX) / 2, 0);
     const mat = new THREE.MeshBasicMaterial({ map: Object.values(s.t)[0], alphaTest: 0.5, side: THREE.DoubleSide, toneMapped: false });
     const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true;
-    const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: mat.map, color: "#ffe9c4", alphaTest: 0.5, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false })); ghost.renderOrder = 6; mesh.add(ghost); // shows only where something is in the way
+    const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: mat.map, color: "#ffe9c4", alphaTest: 0.3, opacity: 0.5, blending: THREE.CustomBlending, side: THREE.DoubleSide, depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false })); ghost.renderOrder = 1; mesh.renderOrder = 2; mesh.add(ghost); // shows only where scenery is in the way: it goes on after the scenery and before anyone's sprite, so characters just cover each other
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(s.w * PX * 0.95, 0.62), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })); blob.rotation.x = -Math.PI / 2;
     scene.add(mesh, blob);
     mesh.matrixAutoUpdate = false;
@@ -266,7 +266,7 @@ export function createView(canvas, game, art) {
   const hero = actor("player"), foes = state.enemies.map(() => actor("enemy_armoured"));
   const laneMap = texture(4, 64, (g) => { const f = g.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, "rgba(255,70,40,0)"); f.addColorStop(1, "rgba(255,70,40,.75)"); g.fillStyle = f; g.fillRect(0, 0, 4, 64); }, false), reach = game.metrics.enemy.charge_speed * game.metrics.enemy.charge_time;
   for (const a of foes) {
-    a.pips = Array.from({ length: game.metrics.enemy.health }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.13), new THREE.MeshBasicMaterial({ toneMapped: false })); scene.add(m); return m; });
+    a.pips = Array.from({ length: game.metrics.enemy.health }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.13), new THREE.MeshBasicMaterial({ toneMapped: false })); m.renderOrder = 2; scene.add(m); return m; });
     const flat = new THREE.PlaneGeometry(0.8, reach); flat.translate(0, reach / 2, 0); flat.rotateX(-Math.PI / 2); a.lane = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ map: laneMap, transparent: true, depthWrite: false, toneMapped: false })); a.lane.renderOrder = 2; scene.add(a.lane);
   }
 
@@ -297,7 +297,7 @@ export function createView(canvas, game, art) {
   function burst(x, y, z, { n = 12, colours = ["#ffd27a"], speed = 3, up = 3, size = 0.07, life = 0.6, gravity = 9, spread = 0.2 } = {}) {
     for (let i = 0; i < n; i++) {
       const p = specks[nextSpeck], a = Math.random() * 6.28, s = Math.random() * speed;
-      Object.assign(p, { x: x + (Math.random() - 0.5) * spread, y: y + Math.random() * spread, z: z + (Math.random() - 0.5) * spread, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: up * (0.4 + Math.random() * 0.8), size: size * (0.6 + Math.random() * 0.8), life: life * (0.6 + Math.random() * 0.6), all: life, gravity });
+      Object.assign(p, { x: x + (Math.random() - 0.5) * spread, y: y + Math.random() * spread, z: z + (Math.random() - 0.5) * spread, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: up * (0.4 + Math.random() * 0.8), size: size * (0.6 + Math.random() * 0.8), life: life * (0.6 + Math.random() * 0.6), all: life, gravity, smoke: colours === FX.smoke.colours });
       speckMesh.setColorAt(nextSpeck, new THREE.Color(colours[Math.floor(Math.random() * colours.length)])); nextSpeck = (nextSpeck + 1) % MAX;
     }
     speckMesh.instanceColor.needsUpdate = true;
@@ -331,7 +331,7 @@ export function createView(canvas, game, art) {
 
   // ----- an arrow over whatever the current goal points at -----
   const arrow = new THREE.Mesh(new THREE.PlaneGeometry(11 * PX * 1.15, 11 * PX * 1.15), new THREE.MeshBasicMaterial({ map: pointer, alphaTest: 0.5, toneMapped: false, fog: false }));
-  arrow.visible = false; scene.add(arrow);
+  arrow.renderOrder = 2; arrow.visible = false; scene.add(arrow);
   const spot = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98), new THREE.MeshBasicMaterial({ map: marks0, color: "#ffc247", transparent: true, depthWrite: false, toneMapped: false })); spot.rotation.x = -Math.PI / 2; spot.renderOrder = 3; spot.visible = false; scene.add(spot);
 
   // ----- tools: each test shows what you're doing to the thing -----
@@ -404,7 +404,7 @@ export function createView(canvas, game, art) {
     const p = state.player, studying = state.mode === "study" ? state.study : null;
     for (const w of waves) { w.map.offset.x -= w.x * dt; w.map.offset.y += w.y * dt; }
     for (const f of fires) { f.light.intensity = 6 + Math.sin(time * 9) * 0.8 + Math.sin(time * 23) * 0.6; if (Math.random() < dt * 9) burst(f.g.position.x + 0.25, f.g.position.y + 1, f.g.position.z, FX.ember); }
-    for (const c of chimneys) if (quarter !== 2 && Math.random() < dt * 2.6) burst(c.x, c.y, c.z, FX.smoke);
+    for (const c of chimneys) if (quarter === 0 && Math.random() < dt * 2.6) burst(c.x, c.y, c.z, FX.smoke); // from any other side, it drifts in front of you
 
     for (const s of studies) {
       s.heat = Math.max(0, s.heat - dt); s.shake = Math.max(0, s.shake - dt);
@@ -465,6 +465,7 @@ export function createView(canvas, game, art) {
     for (let i = brief.length - 1; i >= 0; i--) { const b = brief[i]; b.t += dt; const k = b.t / b.all; if (k >= 1) { scene.remove(b.o); brief.splice(i, 1); } else b.at(k); }
     for (let i = 0; i < MAX; i++) {
       const s = specks[i]; if (s.life <= 0) continue;
+      if (quarter && s.smoke) s.life = 0;
       s.life -= dt; s.vy -= s.gravity * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
       const k = s.life > 0 ? s.size * Math.min(1, (s.life / s.all) * 2) : 0; speckMesh.setMatrixAt(i, M4.compose(V(s.x, s.y, s.z), Q.identity(), V(k, k, k)));
     }

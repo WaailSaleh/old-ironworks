@@ -160,3 +160,6 @@ textarea { width: 100%; font: 15px/1.4 var(--body); color: var(--cream); backgro
 @media (max-height: 640px) and (min-aspect-ratio: 5/4) { .title, .hud, .study, .over { zoom: .78; } }
 @media (max-height: 420px) and (min-aspect-ratio: 5/4) { .title { zoom: .68; } .study, .over { zoom: .74; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* Turn, Sound and Help have to fit beside the hearts on a narrow phone. */
+@media (max-width: 420px) and (orientation: portrait) { .touch .tools { gap: 11px; } .touch .tools button { font-size: 16px; padding: 6px 5px; } }
+@media (max-width: 359px) and (orientation: portrait) { .touch .hearts { zoom: .72; } .touch .tools { gap: 9px; } .touch .tools button { font-size: 15px; padding: 6px 3px; } }

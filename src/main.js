@@ -100,10 +100,10 @@ function run(content, save, open) {
   // ----- the loop -----
   function advance(dt, show = true) {
     now += dt;
+    const move = { x: 0, z: 0 }; for (const k of keys) { move.x += KEYS[k][0]; move.z += KEYS[k][1]; }
+    move.x = Math.sign(move.x) || thumb.move.x; move.z = Math.sign(move.z) || thumb.move.z;
+    Object.assign(move, steer(move, view.quarter)); // even while paused, so letting go behind a panel counts
     if (!paused) {
-      const move = { x: 0, z: 0 }; for (const k of keys) { move.x += KEYS[k][0]; move.z += KEYS[k][1]; }
-      move.x = Math.sign(move.x) || thumb.move.x; move.z = Math.sign(move.z) || thumb.move.z;
-      Object.assign(move, steer(move, view.quarter));
       if (freeze > 0) freeze -= dt; // a blow that lands stops the world for a blink, which is what makes it feel heavy
       else for (let left = dt; left > 1e-6; left -= 1 / 60) { game.step(Math.min(left, 1 / 60), { ...move, jump: jump.keys || jump.thumb || jump.pressed, press: jump.pressed }); jump.pressed = false; }
     }

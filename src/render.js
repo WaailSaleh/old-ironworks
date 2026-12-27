@@ -64,9 +64,9 @@ function worldMapped(options) {
   return m;
 }
 
-export function createView(canvas, game, art) {
+export function createView(canvas, game, art, startAngle) {
   const { level, state } = game, STEP = game.metrics.world.step_height, CAMERA = game.metrics.camera, radians = (degrees) => (degrees * Math.PI) / 180;
-  let angle = level.view, tilt = radians(CAMERA.angles[angle]); // how far the camera looks down
+  let angle = CAMERA.angles[startAngle] ? startAngle : CAMERA.start, tilt = radians(CAMERA.angles[angle]); // how far the camera looks down
   let turns = 0, quarter = 0, yaw = 0; // how far round it has gone: quarter turns asked for, the one in use (0 to 3), and where it is on the way there
   const right = { x: 1, z: 0 }, near = { x: 0, z: 1 }; // across the screen and towards the camera, in the world
   const tall = () => 1 / Math.cos(tilt); // sprites stand upright, so stretch them to look square from the tilted camera
@@ -306,6 +306,8 @@ export function createView(canvas, game, art) {
     spark: { colours: ["#fff1c4", "#ffc14d", "#ff8a2b"], speed: 4, up: 3.4, size: 0.06, life: 0.45, n: 16 },
     dust: { colours: ["#e0cfae", "#cdb78f", "#b9a27c"], speed: 1.6, up: 1.4, size: 0.12, life: 0.55, gravity: 3, n: 12, spread: 0.8 },
     rust: { colours: [RUST, "#8c4124", "#d07a3c", "#6d3322"], speed: 2.4, up: 3, size: 0.1, life: 0.9, n: 34, spread: 0.8 },
+    sand: { colours: ["#e9d29c", "#d3b578", "#b8965c"], speed: 2.6, up: 3.2, size: 0.11, life: 0.6, n: 22, spread: 0.6 },
+    air: { colours: ["#f2fffc", "#bdf3ec", "#8fdcd6"], speed: 0.9, up: 1.1, size: 0.09, life: 0.7, gravity: -1.5, n: 14, spread: 0.7 },
     ember: { colours: ["#ff8a2b", "#ffd27a"], speed: 0.4, up: 1.6, size: 0.05, life: 1.1, gravity: -0.4, n: 1, spread: 0.35 },
     smoke: { colours: ["#efe6da", "#ded3c6", "#cfc3b7"], speed: 0.35, up: 1.3, size: 0.34, life: 3.2, gravity: -0.15, n: 1, spread: 0.4 },
   };
@@ -325,6 +327,14 @@ export function createView(canvas, game, art) {
     part(blade, r - 0.62, 0.08, 0.2, 0.62 + (r - 0.62) / 2, 0, 0, edge); part(blade, 0.15, 0.08, 0.15, r, 0, 0, edge).rotation.y = Math.PI / 4; part(blade, 0.09, 0.12, 0.5, 0.62, 0, 0, grip); part(blade, 0.24, 0.09, 0.11, 0.46, 0, 0, grip);
     blade.position.set(x, y + 0.6, z); scene.add(blade); brief.push({ o: blade, t: 0, all: 0.27, at: (k) => { blade.rotation.y = a + 1.2 - 2.4 * Math.min(1, k * 1.3); blade.scale.setScalar(k > 0.8 ? Math.max(0.01, (1 - k) / 0.2) : 1); } });
   }
+
+  // ----- what the moves leave on people: a bubble, a cap of air, and stone round the feet -----
+  const airy = (opacity) => new THREE.MeshBasicMaterial({ color: "#c9fff6", transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+  const bubble = new THREE.Group(); { const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 2), airy(0.2)), shine = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.03, 4, 28), airy(0.85)), glint = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.24), airy(0.95)); glint.position.set(-0.45, 0.5, 0.35); bubble.add(shell, shine, glint); for (const m of bubble.children) m.renderOrder = 7; bubble.visible = false; scene.add(bubble); }
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.38), airy(0.6)); cap.renderOrder = 7; cap.visible = false; scene.add(cap);
+  function claws() { const g = new THREE.Group(), m = lambert("#d9bd86"), dark = lambert("#b89a66"); for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.85, 4), i % 2 ? m : dark); c.position.set(Math.cos(a) * 0.52, 0.3, Math.sin(a) * 0.46); c.rotation.set(-Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5); c.castShadow = true; g.add(c); } g.visible = false; g.scale.y = 0.01; scene.add(g); return g; }
+  const holds = [claws(), ...state.enemies.map(claws)];
+  const holding = (g, on, x, y, z, dt) => { g.scale.y = clamp(g.scale.y + (on ? 6 : -5) * dt, 0.01, 1); g.visible = g.scale.y > 0.02; if (on) g.position.set(x, y, z); };
 
   // ----- where a power would land -----
   const marks = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98), new THREE.MeshBasicMaterial({ map: marks0, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.visible = false; scene.add(m); return m; });
@@ -389,6 +399,11 @@ export function createView(canvas, game, art) {
     if (e.type === "hurt") shake = 0.25;
     if (e.type === "land") burst(e.x, y(e.x, e.z), e.z, { ...FX.dust, n: 5, size: 0.08 });
     if (e.type === "splash") burst(e.x, yOf(level.water), e.z, { colours: ["#dcfff6", "#8fdcd6", "#58b8b6"], speed: 1.8, up: 3, size: 0.09, life: 0.5, n: 16, spread: 0.5 });
+    const feet = yOf(game.feet(state.player));
+    if (["bubble", "drift", "stream", "pop"].includes(e.type)) burst(e.x, feet + 0.4, e.z, FX.air);
+    if (["root", "anchor", "dash", "loose"].includes(e.type)) burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.sand, n: e.type === "loose" ? 8 : 18, up: 2 });
+    if (["burst", "pounce", "slam"].includes(e.type)) { burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.sand, n: 36, up: 5 }); shake = 0.2; }
+    if (e.type === "brace") { burst(e.x, y(e.x, e.z) + 0.6, e.z, { ...FX.sand, n: 30 }); shake = 0.24; }
     if (e.type === "unlock") { const s = state.study; for (const up of [2, 4]) burst(s.x, yOf(game.cellAt(s.x, s.z).height) + 0.8, s.z + 0.3, { ...FX.spark, n: 30, up, life: 0.9, colours: ["#fff1c4", "#ffc14d", "#ffe08a"] }); }
     if (e.type === "crash") { burst(e.x, y(e.x, e.z) + 0.4, e.z, { ...FX.spark, n: 30, colours: ["#c3ced8", "#8b99a8", "#fff1c4"], size: 0.1 }); shake = 0.26; }
     if (e.type === "thud") { burst(e.x, y(e.x, e.z) + 0.3, e.z, FX.dust); shake = 0.16; }
@@ -437,6 +452,12 @@ export function createView(canvas, game, art) {
     hero.mat.color.set(fallen ? "#8f7f8a" : calm && p.hurt > 0 ? "#ff9f8f" : "#ffffff"); hero.blob.position.set(stand.x, hero.y + 0.02, stand.z + 0.03); hero.blob.visible = !p.air && !p.lost;
     const drop = game.shadow(), nothing = drop.over === "pit"; landing.visible = p.air && !p.lost && !studying; landing.position.set(drop.x, yOf(drop.y) + 0.03, drop.z); landing.rotation.z = yaw;
     landing.material.map = nothing ? ringMap : dropMap; landing.material.color.set(nothing ? "#ff9f8f" : "#1f0f13"); landing.material.opacity = nothing ? 0.9 : 0.55; landing.scale.setScalar(clamp(1.1 - (feet - drop.y) * 0.12, 0.7, 1.1));
+
+    const middle = hero.y + 0.62, sway = calm ? 0 : Math.sin(time * 5) * 0.04; bubble.visible = p.bubble > 0; bubble.position.set(stand.x + near.x * 0.1, middle, stand.z + near.z * 0.1); bubble.rotation.y = yaw; bubble.scale.set(1 + sway, 1 - sway, 1 + sway);
+    if (p.bubble && p.bubble < 1.5 && !calm) bubble.visible = Math.floor(time * 10) % 2 === 0; // about to pop
+    cap.visible = p.drift > 0 && (p.air || p.swim) && !p.bubble; cap.position.set(stand.x, hero.y + 1.35 + sway, stand.z);
+    if (p.dash) burst(p.x, yOf(feet) + 0.35, p.z, p.dash.wet ? { ...FX.air, n: 3 } : { ...FX.sand, n: 3, up: 1.4 });
+    holding(holds[0], p.rooted > 0, p.x, yOf(p.ground), p.z, dt); state.enemies.forEach((e, i) => holding(holds[i + 1], e.alive && e.rooted > 0, e.x, yOf(e.ground), e.z, dt));
 
     // enemies
     state.enemies.forEach((e, i) => {
@@ -517,7 +538,7 @@ export function createView(canvas, game, art) {
     topOf: (s) => heights.get(s.name),
     get angle() { return angle; }, get tilt() { return (tilt * 180) / Math.PI; }, get landing() { return landing; },
     get quarter() { return ((turns % 4) + 4) % 4; }, turn: () => { turns++; },
-    nextAngle: () => (angle = (angle + 1) % CAMERA.angles.length),
+    setAngle: (n) => { angle = n; },
     setCalm: (v) => { calm = v; },
     setQuality(ratio, shadow) { sharpness = ratio; if (sun.shadow.mapSize.x !== shadow) { sun.shadow.mapSize.set(shadow, shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; } resize(); },
     dispose() { watch.disconnect(); renderer.dispose(); renderer.forceContextLoss(); },

@@ -764,6 +764,150 @@
     ]
    }
   },
+  "icon_bubble": {
+   "w": 16,
+   "h": 16,
+   "frames": {
+    "0": [
+     ".....kkkkkk.....",
+     "...kkllllllkk...",
+     "..kllLLlllllmk..",
+     ".kllLWWLllllmmk.",
+     ".klLWWLlllllmmk.",
+     "klLWWLllllllllmk",
+     "klLWLlllllllllmk",
+     "kllLllllllllllmk",
+     "klllllllllllllmk",
+     "klllllllllllLlmk",
+     ".kllllllllLLlmk.",
+     ".kmllllllLLlmmk.",
+     "..kmmlllllmmmk..",
+     "...kkmmmmmmkk...",
+     ".....kkkkkk.....",
+     "................"
+    ]
+   }
+  },
+  "icon_stream": {
+   "w": 16,
+   "h": 16,
+   "frames": {
+    "0": [
+     "................",
+     ".........kk.....",
+     ".........kLk....",
+     "..kkkkkkkkLLk...",
+     ".kLLLLLLLLLLLk..",
+     ".klllllllllLLLk.",
+     ".kmmmmmmmmllllk.",
+     "..kkkkkkkklllk..",
+     ".........kmmk...",
+     ".kk......kmk.kk.",
+     "kLlk.kk...k.kLlk",
+     "klmkkLlk....klmk",
+     ".kk.klmk.kk..kk.",
+     ".....kk.kLlk....",
+     "........klmk....",
+     ".........kk....."
+    ]
+   }
+  },
+  "icon_drift": {
+   "w": 16,
+   "h": 16,
+   "frames": {
+    "0": [
+     ".....kkkkkk.....",
+     "...kkLLLLLLkk...",
+     "..kLLlLLLlLLLk..",
+     ".kLLllLLLllLLLk.",
+     "kLLlllLLLlllLLLk",
+     "kLllllLLLllllLlk",
+     "kmkkmmkkkmmkkmmk",
+     ".k..kk...kk..kk.",
+     "..k..k...k..k...",
+     "...k.k..k..k....",
+     "....k.kk..k.....",
+     ".....kbBkk......",
+     ".....kvbk.......",
+     "......kk........",
+     "................",
+     "................"
+    ]
+   }
+  },
+  "icon_root": {
+   "w": 16,
+   "h": 16,
+   "frames": {
+    "0": [
+     "................",
+     "......kkkk......",
+     ".....kcCCck.....",
+     ".....kcCCck.....",
+     "..k..kcCCck..k..",
+     ".k5k.kcCCck.k5k.",
+     ".k55kkcCCckk55k.",
+     "..k55kqFFqk56k..",
+     ".k.k56qFFq66k.k.",
+     "k5kk566qq667kk5k",
+     "k555k566667k556k",
+     ".k5566k66kk5667k",
+     "kkk5667kk56677kk",
+     "k7667766667767kk",
+     ".kk77k7777k77kk.",
+     "...kk.kkkk.kk..."
+    ]
+   }
+  },
+  "icon_dash": {
+   "w": 16,
+   "h": 16,
+   "frames": {
+    "0": [
+     "................",
+     ".........kk.....",
+     ".........k5k....",
+     ".kkkkk.kkk55k...",
+     "k55555k5555555k.",
+     ".kkkkk.k5555555k",
+     "..kkkkkk6666666k",
+     ".k666666666666k.",
+     "..kkkkkkkkk66k..",
+     ".........k67k...",
+     ".........k7k....",
+     "..kk.....kk..kk.",
+     ".k56k.kk....k56k",
+     "k5667kk5kkkk567k",
+     "k677767766777777",
+     "kkkkkkkkkkkkkkkk"
+    ]
+   }
+  },
+  "icon_burst": {
+   "w": 16,
+   "h": 16,
+   "frames": {
+    "0": [
+     ".......kk.......",
+     "......k55k......",
+     ".....k5555k.....",
+     "....k555556k....",
+     "...k55555566k...",
+     "..k5555555666k..",
+     "..kkkk5556kkkk..",
+     ".....k5566k.....",
+     ".kk..k5566k..kk.",
+     "k56k.k5666k.k56k",
+     "k67k.k6667k.k67k",
+     ".kk.kkk66kkk.kk.",
+     "...k5kkkkkk5k...",
+     ".kk567k56k566kk.",
+     "k56677766776677k",
+     "kkkkkkkkkkkkkkkk"
+    ]
+   }
+  },
   "heart": {
    "w": 11,
    "h": 10,

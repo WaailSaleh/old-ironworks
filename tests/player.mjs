@@ -71,6 +71,7 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
     return { next: true };
   }
   if (state.mode !== "play") return { wait: true };
+  if (state.unlocked.includes("root")) return tryMoves(game, memo);
   if (!level.studies.length && !state.unlocked.length) return travel(game, level.exit, memo);
   const go = (to, then, close) => { const move = walkTo(game, to, close); return move === undefined ? (p.ground < 1 && state.unlocked.includes("block") ? climb(game, 1) : { stuck: `can't get to ${to.x}, ${to.z}` }) : move ? { move } : then; };
   const goal = level.goals.find((g) => g.text === game.goal())?.until ?? "exit", [kind, value] = goal.split(":");
@@ -108,6 +109,19 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
   }
   if (kind === "exit") return go(level.exit, { move: { x: 0, z: -1 } });
   return { wait: true };
+}
+// A room full of moves: use each one where its hint points, then get past the enemy by rooting it.
+function tryMoves(game, memo) {
+  const { state, level } = game, p = state.player, goal = game.goalNow(), [kind, power] = goal.until.split(":"), foe = state.enemies.find((e) => e.alive), wet = power === "bubble" || power === "stream";
+  if (p.lost || p.dash || p.leap || p.push) return { wait: true };
+  if (p.rooted) return p.holding ? { wait: true } : { move: { x: 0, z: 0, jump: true } };
+  if (foe && !p.air && !p.swim && foe.phase !== "stagger" && near(p, foe) < 4.4) return state.cool <= 0 ? { use: "root", at: foe } : { wait: true };
+  if (kind !== "used") return travel(game, level.exit, memo);
+  if (power === "drift" && p.air && !p.swim) return state.cool <= 0 ? { use: "drift", at: { x: p.x + 1, z: p.z } } : { wait: true };
+  const spot = level.cells[goal.mark[1] * level.cols + goal.mark[0]];
+  if (game.cellAt(p.x, p.z) !== spot || (wet ? !p.swim : p.air || p.swim)) return travel(game, spot, memo);
+  if (state.cool > 0) return { wait: true };
+  return { use: power === "drift" ? "burst" : power, at: { x: p.x + 1, z: p.z } };
 }
 function roomFor(game, v) { const p = game.state.player; let r = 0; for (let s = 0.4; s <= 1.6; s += 0.4) { const c = game.cellAt(p.x + v.x * s, p.z + v.z * s); if (!c || game.solid(c) || Math.abs(game.top(c) - p.ground) > 0.5) break; r++; } return r; }
 

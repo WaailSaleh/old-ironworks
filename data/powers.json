@@ -36,5 +36,41 @@
       "bare": "Its armour is already gone. Use a blade or a block.",
       "other": "There's no {material} there to break."
     }
+  },
+  "bubble": {
+    "name": "Bubble",
+    "element": "Oxygen",
+    "how": ["Underwater, wrap yourself in air.", "You can breathe, and you float instead of sinking."],
+    "fails": { "dry": "You need to be in water for a bubble." }
+  },
+  "stream": {
+    "name": "Dash",
+    "element": "Oxygen",
+    "how": ["In water, shoot forward on a jet of bubbles.", "Hold jump as you do it to shoot up and out."],
+    "fails": { "dry": "This dash only works in water." }
+  },
+  "drift": {
+    "name": "Slow fall",
+    "element": "Oxygen",
+    "how": ["Use it in the air to come down gently.", "It slows your sinking in water too."],
+    "fails": { "ground": "Jump first. It works while you're off the ground." }
+  },
+  "root": {
+    "name": "Root",
+    "element": "Silicon",
+    "how": ["{Click} an enemy to hold its feet to the ground.", "{Click} anywhere else to root yourself. A charging enemy bounces off you.", "Jump to let go."],
+    "fails": { "air": "You need your feet on the ground." }
+  },
+  "dash": {
+    "name": "Dash",
+    "element": "Silicon",
+    "how": ["Slide fast along the ground, straight over a gap.", "It knocks enemies aside."],
+    "fails": { "air": "You need your feet on the ground." }
+  },
+  "burst": {
+    "name": "Burst",
+    "element": "Silicon",
+    "how": ["{Click} an enemy to launch yourself at it.", "{Click} anywhere else to launch straight up."],
+    "fails": { "air": "You need your feet on the ground." }
   }
 }

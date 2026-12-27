@@ -28,7 +28,9 @@ One small level that proves one idea: understanding a material is what gives you
 | Hosted on Jidka, your own platform, at ironworks.jidka.org | Agreed 26 December 2026 |
 | Jumping and swimming, with numbers in `data/metrics.json` | Built 26 December 2026 as a test room. Waiting for your playtest |
 | One key turns the view a quarter turn, in every level | You asked for it 26 December 2026. Built, waiting for your playtest |
-| One tilted camera, and the three layers and powers below | Proposed. Playable, waiting for your playtest |
+| One tilted camera, 30 degrees by default. 45 and 60 are options in the Help menu | Agreed 27 December 2026 |
+| Oxygen gives Bubble, Dash and Slow fall. Silicon gives Root, Dash and Burst | You chose these 27 December 2026. They replace the oxygen and sand abilities in the brief. Built in the element room, waiting for your playtest |
+| The three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
 | An original world, with no names or characters from Fullmetal Alchemist | Proposed |
 
@@ -63,6 +65,7 @@ data/materials/iron.json   facts and questions
 data/levels/iron_01.json   the level
 data/levels/movement_room.json   a room for trying jumps, swimming and camera angles
 data/levels/power_room.json      a room with every power from the start
+data/levels/element_room.json    a room for the oxygen and silicon moves
 data/powers.json           power names and instructions
 data/metrics.json          speeds, reaches, timings, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
@@ -138,10 +141,10 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `height` is in steps, or in parts of a step if `height_unit` is set. An easy jump gets up 1.3 steps, or crosses 2 cells.
 - `low_jump` gives a level the lower jump, which can't get up one step. Levels from before there was jumping need it, or Block can be skipped.
 - `pit` cells put you back on the last solid ground. `water` cells need `water_level`, in steps, and their height is the bed.
-- `material` can be `null` in a level with nothing to study. `view` is the camera angle it starts with: 0, 1 or 2.
-- `powers` lists the powers you have from the start. Nothing in the level has to teach those.
+- `material` can be `null` in a level with nothing to study. The camera's angles, and which one it starts with, are in `data/metrics.json`.
+- `powers` lists the powers you have from the start. Nothing in the level has to teach those. The level check ignores the oxygen and silicon moves, so for now a level that gives them has to be possible without them. `enemy_armour` set to `false` starts enemies without armour.
 - `enemy_wakes_on` is the power whose unlock wakes the enemy. Coming close does too.
-- `goals` are hints, in order. `until` takes `power:`, `height:` or `column:` plus a value, `bridge`, `enemy`, `gate` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at.
+- `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy`, `gate` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at.
 - `lines` are messages for events such as `wake`.
 
 A level passes if the exit can be reached with easy jumps, every power is needed even with perfect ones, and there's nowhere to get trapped.

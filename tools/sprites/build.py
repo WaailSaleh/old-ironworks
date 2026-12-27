@@ -20,6 +20,7 @@ SPRITES = {
     "icon_block": (16, 16, {"0": icons.BLOCK}),
     "icon_shape": (16, 16, {"0": icons.SHAPE}),
     "icon_break": (16, 16, {"0": icons.BREAK}),
+    **{f"icon_{n}": (16, 16, {"0": getattr(icons, n.upper())}) for n in ("bubble", "stream", "drift", "root", "dash", "burst")},
     "heart": (11, 10, {"full": icons.HEART_FULL, "empty": icons.HEART_EMPTY}),
 }
 
@@ -59,6 +60,7 @@ def sheet(path, scale):
     rows.append([("armoured " + k, v) for k, v in enemy.FRAMES_A.items()])
     rows.append([("bare " + k, v) for k, v in enemy.FRAMES_B.items()])
     rows.append([("icon_block", icons.BLOCK), ("icon_shape", icons.SHAPE), ("icon_break", icons.BREAK),
+                 *[(f"icon_{n}", getattr(icons, n.upper())) for n in ("bubble", "stream", "drift", "root", "dash", "burst")],
                  ("heart full", icons.HEART_FULL), ("heart empty", icons.HEART_EMPTY)])
     W = max(sum(len(f[0]) * scale + pad for _, f in r) for r in rows) + pad
     Ht = sum(max(len(f) for _, f in r) * scale + pad + lab for r in rows) + pad

@@ -8,6 +8,8 @@ const OPEN = new Set(["floor", "moss", "player", "enemy", "exit"]);
 const STRUCTURE = new Set(["wall", "gap", "gate", "pit", "water"]); // a gap stops you at its edge. You can fall into a pit, and swim in water
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const HALF_BLOCK = 0.5;
+// Powers that move bodies about instead of making things. A level can hand these out without anything teaching them.
+const MOVES = new Set(["bubble", "stream", "drift", "root", "dash", "burst"]);
 export const NO_MATERIAL = { id: null, name: "", layers: [] }; // for a level with nothing to study
 
 // ---------- level ----------
@@ -17,7 +19,7 @@ export function parseLevel(data, from) {
   const layers = new Map(material.layers.map((l) => [l.study_object, l]));
   const rows = data.ground.length, cols = data.ground[0].length;
   if (data.height.length !== rows) throw new Error("ground and height need the same number of rows");
-  const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, view: data.view ?? 0, testRoom: !!data.test_room, given: data.powers ?? [], rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
+  const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, armour: data.enemy_armour ?? true, testRoom: !!data.test_room, given: data.powers ?? [], rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
   for (let r = 0; r < rows; r++) {
     if (data.ground[r].length !== cols || data.height[r].length !== cols) throw new Error(`row ${r} is the wrong width`);
     for (let c = 0; c < cols; c++) {
@@ -40,7 +42,7 @@ export function parseLevel(data, from) {
     }
   }
   if (!level.start || !level.exit) throw new Error("a level needs a player and an exit");
-  for (const p of level.given) if (!layerFor(material, p)) throw new Error(`the level gives "${p}", but ${material.id} has no such power`);
+  for (const p of level.given) if (!MOVES.has(p) && !layerFor(material, p)) throw new Error(`the level gives "${p}", but ${material.id} has no such power`);
   for (const l of material.layers) if (!level.given.includes(l.power) && !level.studies.some((s) => s.layer === l)) throw new Error(`nothing in the level teaches ${l.id}`);
   for (const cell of level.cells) if (cell.kind === "water") {
     const where = `row ${cell.r}, column ${cell.c}`;
@@ -162,7 +164,7 @@ export function checkMaterial(material) {
 // ---------- the game ----------
 
 // Standing still on the ground: not falling, swimming, holding a ledge or waiting to be put back.
-const LANDED = () => ({ lift: 0, vy: 0, air: false, swim: false, leaping: false, away: 0, asked: Infinity, grab: null, lost: 0 });
+const LANDED = () => ({ lift: 0, vy: 0, air: false, swim: false, leaping: false, away: 0, asked: Infinity, grab: null, lost: 0, dash: null, leap: null, drift: 0, boost: false, rooted: 0 });
 
 export function createGame({ levelData, material: studied, metrics: M, save = null, random = Math.random }) {
   const material = studied ?? NO_MATERIAL, level = parseLevel(levelData, material), J = jumpOn(level, M), W = M.swim;
@@ -174,14 +176,14 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   let events = [], enemyStats = M.enemy; // the numbers in force for enemies: normal, or lighter on touch screens
   const emit = (type, data = {}) => events.push({ type, ...data });
 
-  const newEnemy = (home) => ({ ...home, home, ground: top(cellAt(home.x, home.z)), hp: enemyStats.health, armoured: true, alive: true, phase: "sleep", t: 0, flash: 0, dir: { x: -1, z: 0 }, flip: true });
+  const newEnemy = (home) => ({ ...home, home, ground: top(cellAt(home.x, home.z)), hp: enemyStats.health, armoured: level.armour, rooted: 0, alive: true, phase: "sleep", t: 0, flash: 0, dir: { x: -1, z: 0 }, flip: true });
   const state = {
     mode: "play", time: 0,
-    player: { ...level.start, ground: top(cellAt(level.start.x, level.start.z)), facing: "down", flip: false, look: { x: 0, z: 1 }, moving: false, hearts: M.player.hearts, hurt: 0, safe: 0, cast: 0, push: null, ...LANDED(), holding: false, firm: { ...level.start } },
+    player: { ...level.start, ground: top(cellAt(level.start.x, level.start.z)), facing: "down", flip: false, look: { x: 0, z: 1 }, moving: false, hearts: M.player.hearts, hurt: 0, safe: 0, cast: 0, push: null, bubble: 0, breath: 1, beat: 0, ...LANDED(), holding: false, firm: { ...level.start } },
     enemies: level.enemies.map(newEnemy),
-    unlocked: [...level.given], learned: level.given.flatMap((p) => layerFor(material, p).facts.map((f) => f.id)), selected: level.given[0] ?? null, cool: 0, blocks: [], highest: 0, furthest: 0, near: null, study: null, dead: 0,
+    unlocked: [...level.given], learned: level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), selected: level.given[0] ?? null, cool: 0, blocks: [], highest: 0, furthest: 0, near: null, study: null, dead: 0,
     checkpoint: { ...level.start },
-    stats: { time: 0, asked: 0, wrong: 0, firstTry: 0, falls: 0, missed: [], marks: {} },
+    stats: { time: 0, asked: 0, wrong: 0, firstTry: 0, falls: 0, missed: [], marks: {}, used: [] },
   };
   if (save) restore(save);
 
@@ -255,18 +257,19 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   }
   function rise(p, dt, held) {
     const cell = cellAt(p.x, p.z), skin = level.water - W.deep, was = p.swim; // skin is where your feet are when you float
-    if (p.vy <= 0) p.leaping = false;
+    if (p.vy <= 0) p.leaping = p.boost = false;
     p.swim = cell.kind === "water" && feet(p) <= skin + 1e-6 && !p.leaping;
     if (p.swim) {
       if (!was) { p.vy = Math.max(p.vy, -W.plunge); emit("splash", { x: p.x, z: p.z }); }
-      p.vy += ((held ? W.up : -W.sink) - p.vy) * Math.min(1, W.ease * dt);
+      p.vy += ((held ? W.up : p.bubble ? 0 : p.drift ? -M.powers.drift.sink : -W.sink) - p.vy) * Math.min(1, W.ease * dt);
       const y = Math.min(skin, feet(p) + p.vy * dt); if (y === skin) p.vy = Math.min(0, p.vy);
       p.lift = Math.max(0, y - p.ground); p.air = p.lift > 0; if (!p.air) p.vy = 0;
       p.away = Infinity; return;
     }
     if (!p.air) return;
-    const g = p.vy > 0 ? J.rise_gravity * (held ? 1 : J.cut) : J.fall_gravity; // let go early and the jump is cut short
-    p.lift += p.vy * dt - (g * dt * dt) / 2; p.vy = Math.max(-J.max_fall, p.vy - g * dt); p.away += dt;
+    const g = p.vy > 0 ? J.rise_gravity * (held || p.boost ? 1 : J.cut) : J.fall_gravity; // let go early and the jump is cut short
+    const most = p.drift ? M.powers.drift.fall : J.max_fall; p.vy = Math.max(-most, p.vy); // a slow fall catches you even if you were already falling fast
+    p.lift += Math.max(-most * dt, p.vy * dt - (g * dt * dt) / 2); p.vy = Math.max(-most, p.vy - g * dt); p.away += dt;
     if (p.lift > 0) return;
     Object.assign(p, LANDED(), { asked: p.asked });
     if (cell.kind === "pit") { p.lost = M.world.lost; state.stats.falls += 1; emit("lost", { x: p.x, z: p.z }); } else emit("land", { x: p.x, z: p.z });
@@ -287,6 +290,70 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     const { from, to } = p.grab, k = (p.grab.t = Math.min(1, p.grab.t + dt / J.grab_time)), y = from.y + (to.y - from.y) * Math.min(1, k * 1.5);
     p.x = from.x + (to.x - from.x) * k * k; p.z = from.z + (to.z - from.z) * k * k; p.ground = top(cellAt(p.x, p.z)); p.lift = Math.max(0, y - p.ground);
     if (k === 1) { p.grab = null; if (p.lift < 1e-6) Object.assign(p, LANDED(), { asked: p.asked }); else p.vy = 0; } // if the ledge went away meanwhile, you fall
+  }
+  // ----- moves: a dash, a leap at someone, being rooted, and breathing underwater -----
+
+  const grounded = (p) => !p.air && !p.swim;
+  const stun = (e, t) => { wake(e); e.t = Math.max(t, e.phase === "stagger" ? e.t : 0); e.phase = "stagger"; };
+  function dashOn(p, dt) {
+    const d = p.dash, spec = M.powers[d.wet ? "stream" : "dash"], r = M.player.radius, along = spec.speed * dt * (d.up ? 0.6 : 1), free = slide(p, d.x * along, d.z * along, r, d.wet ? climbNow(p) : M.world.climb);
+    p.moving = true; p.vy = 0; d.t -= dt;
+    if (d.wet) {
+      if (cellAt(p.x, p.z).kind !== "water") { p.dash = null; return; }
+      const skin = level.water - W.deep, y = feet(p) + (d.up ? spec.speed * 0.8 * dt : 0);
+      if (d.up && y >= skin) { Object.assign(p, { dash: null, lift: skin - p.ground, air: true, swim: false, leaping: true, boost: true, vy: Math.sqrt(2 * J.rise_gravity * spec.leap), away: Infinity }); emit("splash", { x: p.x, z: p.z }); return; } // straight up and out
+      p.lift = Math.max(0, Math.min(skin, y) - p.ground); p.air = p.lift > 0; p.swim = true;
+    } else for (const e of state.enemies) if (e.alive && !d.hit.includes(e) && gap2(e, p) < enemyStats.radius + r + 0.15 && Math.abs(feet(p) - e.ground) < enemyStats.height) { d.hit.push(e); strike(e, spec.damage); if (e.alive) stun(e, spec.stun); }
+    if (d.t <= 0 || !free) { p.dash = null; if (p.air) p.away = Infinity; } // no jumping off thin air afterwards
+  }
+  function leapOn(p, dt) {
+    const l = p.leap, k = (l.t = Math.min(1, l.t + dt / l.time)), y = l.from.y + (l.to.y - l.from.y) * k + 4 * M.powers.burst.arc * k * (1 - k);
+    p.x = l.from.x + (l.to.x - l.from.x) * k; p.z = l.from.z + (l.to.z - l.from.z) * k; p.ground = top(cellAt(p.x, p.z)); p.lift = Math.max(0, y - p.ground); p.air = true; p.vy = 0;
+    if (k < 1) return;
+    p.leap = null; p.away = Infinity; emit("slam", { x: p.x, z: p.z });
+    for (const e of state.enemies) if (e.alive && gap2(e, p) < 1.3) { strike(e, M.powers.burst.damage); if (e.alive) stun(e, M.powers.burst.stun); }
+  }
+  // Somewhere beside them that you can land, with nothing solid on the way.
+  function landingBy(e) {
+    const p = state.player, d = gap2(e, p), k = Math.max(0, d - 0.75) / (d || 1), to = { x: p.x + (e.x - p.x) * k, z: p.z + (e.z - p.z) * k }, cell = cellAt(to.x, to.z), r = M.player.radius, peak = Math.max(feet(p), top(cell)) + M.powers.burst.arc * 0.6;
+    if (hole(cell) || !touching(to.x, to.z, r).every((c) => !solid(c) && top(c) <= top(cell) + M.world.climb)) return null;
+    for (let s = 0; s < d * k; s += 0.1) { const c = cellAt(p.x + ((e.x - p.x) / d) * s, p.z + ((e.z - p.z) / d) * s); if (c.kind !== "gap" && (solid(c) || top(c) > peak)) return null; }
+    return { ...to, y: top(cell) };
+  }
+  function breathe(p, dt) {
+    if (p.bubble && ((p.bubble = Math.max(0, p.bubble - dt)) === 0 || grounded(p))) { p.bubble = 0; emit("pop", { x: p.x, z: p.z }); }
+    p.drift = Math.max(0, p.drift - dt);
+    const under = state.unlocked.includes("bubble") && p.swim && !p.bubble && feet(p) < level.water - W.deep - 0.35, had = p.breath;
+    p.breath = Math.max(0, Math.min(1, p.breath + (under ? -dt / W.breath : dt / 0.8))); // running out never hurts. It only slows you down
+    if (had > 0 && p.breath === 0) emit("gasp", { x: p.x, z: p.z });
+    if (under && p.breath < 0.45 && (p.beat -= dt) <= 0) { p.beat = 0.45 + p.breath; emit("heartbeat"); }
+  }
+  function aimMove(power, { p, dir, foe, cell }) {
+    const own = cellAt(p.x, p.z), here = (does, more) => ({ ok: true, does, cells: [own], dir, ...more }), no = (why) => ({ ok: false, does: "nothing", cells: [], dir, why }), at = foe && foe.d < 1.15 && foe.e;
+    const path = (length) => { const cells = []; for (let s = 0; s <= length; s += 0.1) { const c = cellAt(p.x + dir.x * s, p.z + dir.z * s); if (solid(c)) break; if (!cells.includes(c)) cells.push(c); } return cells.slice(1, 5); };
+    if (power === "bubble") return p.swim ? here("bubble") : no("dry");
+    if (power === "stream") return p.swim ? here("stream", { cells: path(M.powers.stream.speed * M.powers.stream.time) }) : no("dry");
+    if (power === "drift") return p.air || p.swim ? here("drift") : no("ground");
+    if (power === "root" && at) return here("root", { cells: [cellAt(at.x, at.z)], foe: at });
+    if (!grounded(p)) return no("air"); // the rest push off from the ground, or hold on to it
+    if (power === "root") return here(p.rooted ? "loose" : "anchor");
+    if (power === "dash") return here("dash", { cells: path(M.powers.dash.speed * M.powers.dash.time) });
+    const land = at && landingBy(at); return land ? here("pounce", { cells: [cellAt(land.x, land.z)], foe: at, land }) : here("burst");
+  }
+  function doMove(t) {
+    const p = state.player, spec = M.powers; if (t.does !== "root" && t.does !== "anchor") p.rooted = 0;
+    const clearFor = (s) => { p.safe = Math.max(p.safe, s); };
+    if (t.does === "bubble") { p.bubble = spec.bubble.time; p.breath = 1; }
+    else if (t.does === "drift") p.drift = spec.drift.time;
+    else if (t.does === "stream") p.dash = { ...t.dir, up: p.holding, wet: true, t: spec.stream.time };
+    else if (t.does === "dash") { p.dash = { ...t.dir, t: spec.dash.time, hit: [] }; clearFor(spec.dash.time + 0.1); }
+    else if (t.does === "root") { stun(t.foe, spec.root.hold); t.foe.rooted = spec.root.hold; }
+    else if (t.does === "anchor") p.rooted = spec.root.self;
+    else if (t.does === "pounce") { p.leap = { from: { x: p.x, z: p.z, y: feet(p) }, to: t.land, t: 0, time: 0.25 + gap2(p, t.land) * 0.07 }; clearFor(p.leap.time + 0.25); }
+    else if (t.does === "burst") {
+      Object.assign(p, { air: true, leaping: true, boost: true, vy: Math.sqrt(2 * J.rise_gravity * spec.burst.height), away: Infinity }); clearFor(0.4);
+      for (const e of state.enemies) if (e.alive && gap2(e, p) < spec.burst.shock) stun(e, spec.burst.stun);
+    }
   }
   function putBack(p) {
     Object.assign(p, p.firm, LANDED(), { ground: top(cellAt(p.firm.x, p.firm.z)), push: null, safe: 0.7 });
@@ -310,11 +377,18 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     if (state.mode === "dead") { if (!p.lost) rise(p, dt, false); state.dead -= dt; if (state.dead <= 0) respawn(); return; }
 
     const n = Math.hypot(move.x, move.z), r = M.player.radius;
-    p.moving = false; settle(p); listenForJump(p, dt, move);
+    p.moving = false; settle(p); listenForJump(p, dt, move); breathe(p, dt);
     if (p.lost > 0) { if ((p.lost -= dt) <= 0) { p.lost = 0; putBack(p); } }
     else if (p.grab) pullUp(p, dt);
     else walk();
     function walk() {
+      if (p.leap) return leapOn(p, dt);
+      if (p.dash) return dashOn(p, dt);
+      if (p.rooted) { // holding on. Jump, or root again, to let go
+        p.rooted = Math.max(0, p.rooted - dt); if (p.asked === 0) { p.rooted = 0; p.asked = Infinity; }
+        if (!p.rooted) emit("loose", { x: p.x, z: p.z });
+        clear(p, r, climbNow(p), Infinity, 4 * dt); return;
+      }
       if (!p.push) jump(p);
       if (p.push) {
         slide(p, p.push.x * dt, p.push.z * dt, r, climbNow(p));
@@ -323,7 +397,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
         const dir = { x: move.x / n, z: move.z / n };
         if (!p.cast) face(dir);
         const before = { x: p.x, z: p.z };
-        const stride = (p.swim ? W.speed : M.player.walk_speed) * dt, free = slide(p, dir.x * stride, dir.z * stride, r, climbNow(p));
+        const stride = (p.swim ? W.speed * (p.breath ? 1 : W.tired) : M.player.walk_speed) * dt, free = slide(p, dir.x * stride, dir.z * stride, r, climbNow(p));
         if (gap2(before, p) < stride * 0.1 && (!move.x || !move.z)) roundCorner(p, dir.x * stride, dir.z * stride, r, climbNow(p));
         p.moving = gap2(before, p) > 1e-5;
         if (!free) reachUp(p, dir);
@@ -359,7 +433,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
       const next = nextCell(e, goal), to = next && next !== cellAt(e.x, e.z) ? next : goal, x = to.x - e.x, z = to.z - e.z, l = Math.hypot(x, z) || 1;
       e.dir = { x: x / l, z: z / l }; stride(e.dir, E.chase_speed);
     };
-    e.t -= dt; e.flash = Math.max(0, e.flash - dt); clear(e, E.radius, E.climb, E.climb, 4 * dt);
+    e.t -= dt; e.rooted = e.phase === "stagger" ? Math.max(0, e.rooted - dt) : 0; e.flash = Math.max(0, e.flash - dt); clear(e, E.radius, E.climb, E.climb, 4 * dt);
     if (Math.abs(e.dir.x) > 0.15) e.flip = e.dir.x < 0;
     if (e.phase === "sleep") { if (d < E.wake_distance) wake(e); }
     else if (e.phase === "return") { // you got away: it walks home and goes back to sleep
@@ -374,7 +448,8 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
       if (e.t <= 0) { go("charge", E.charge_time); emit("charge", { x: e.x, z: e.z }); }
     } else if (e.phase === "charge") {
       const moved = stride(e.dir, E.charge_speed);
-      if (gap2(e, p) < E.radius + M.player.radius + 0.12 && feet(p) - e.ground < E.height) { hurt(e); go("recover", E.recover); }
+      if (gap2(e, p) < E.radius + M.player.radius + 0.12 && feet(p) - e.ground < E.height && p.rooted) { p.rooted = 0; go("stagger", E.crash); emit("brace", { x: (e.x + p.x) / 2, z: (e.z + p.z) / 2 }); } // you were holding on, so it comes off worse
+      else if (gap2(e, p) < E.radius + M.player.radius + 0.12 && feet(p) - e.ground < E.height) { hurt(e); go("recover", E.recover); }
       else if (!moved) { // it ran into something. A block takes the blow and is gone.
         const ahead = around(level, cellAt(e.x, e.z)).find((c) => c.block && over({ x: e.x + e.dir.x * 0.25, z: e.z + e.dir.z * 0.25 }, c, E.radius));
         if (ahead) lower(ahead);
@@ -392,7 +467,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     if (p.hearts <= 0) { state.mode = "dead"; state.dead = 1.5; state.stats.falls += 1; emit("fell", { x: p.x, z: p.z }); }
   }
   function respawn() {
-    Object.assign(state.player, state.checkpoint, { hearts: M.player.hearts, hurt: 1.5, push: null, cast: 0, ...LANDED(), firm: { ...state.checkpoint } });
+    Object.assign(state.player, state.checkpoint, { hearts: M.player.hearts, hurt: 1.5, push: null, cast: 0, bubble: 0, breath: 1, ...LANDED(), firm: { ...state.checkpoint } });
     state.player.ground = top(cellAt(state.player.x, state.player.z));
     state.enemies = state.enemies.map((e) => (e.alive ? newEnemy(e.home) : e));
     state.mode = "play"; emit("respawn", { x: state.player.x, z: state.player.z });
@@ -411,11 +486,12 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   // What would happen if this power were used at this point? The screen shows it, and usePower does it.
   function target(power, point) {
     const p = state.player, spec = M.powers[power];
-    const dx = point.x - p.x, dz = point.z - p.z, d = Math.hypot(dx, dz) || 1e-6, dir = { x: dx / d, z: dz / d };
+    const dx = point.x - p.x, dz = point.z - p.z, d = Math.hypot(dx, dz) || 1e-6, dir = d < 0.01 ? { ...p.look } : { x: dx / d, z: dz / d };
     const far = Math.min(d, spec.reach), x = p.x + dir.x * far, z = p.z + dir.z * far, cell = cellAt(x, z);
     const foe = state.enemies.filter((e) => e.alive).map((e) => ({ e, d: Math.hypot(e.x - x, e.z - z) })).sort((a, b) => a.d - b.d)[0];
     const along = (test) => { for (let s = 0.2; s <= far + 0.3; s += 0.1) { const c = cellAt(p.x + dir.x * s, p.z + dir.z * s); if (c && test(c)) return c; } return null; };
     const aimed = cellAt(point.x, point.z) ?? cell, none = (why) => ({ ok: false, does: "nothing", cells: cell && !solid(cell) ? [cell] : [], dir, why });
+    if (MOVES.has(power)) return aimMove(power, { p, dir, foe, cell });
     if (power === "block") {
       if (foe && foe.d < 0.85) return { ok: true, does: "spike", cells: [cellAt(foe.e.x, foe.e.z)], foe: foe.e, dir };
       if (!cell || solid(cell) || cell.exit) return none({ gap: "water", wall: "wall", study: "wall", gate: "gate" }[(solid(aimed) ? aimed : cell)?.kind] ?? "other");
@@ -456,10 +532,12 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
 
   function usePower(power, point) {
     if (state.mode !== "play" || state.cool > 0 || !state.unlocked.includes(power)) return null;
+    if (MOVES.has(power) && (state.player.lost || state.player.grab || state.player.push || state.player.dash || state.player.leap)) return null;
     const t = target(power, point), p = state.player;
     face(t.dir); p.cast = 0.28; state.cool = M.powers[power].cooldown;
     if (!t.ok) { emit("fizzle", { x: p.x + t.dir.x, z: p.z + t.dir.z, power, why: t.why }); return t; }
-    if (t.does === "block") {
+    if (MOVES.has(power)) { doMove(t); if (!state.stats.used?.includes(power)) (state.stats.used ??= []).push(power); }
+    else if (t.does === "block") {
       t.cells[0].block = true; state.blocks.push(t.cells[0].i);
       if (state.blocks.length > M.powers.block.max_blocks) {
         const old = state.blocks.find((i) => !over(p, level.cells[i], M.player.radius));
@@ -483,6 +561,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     const p = state.player, spot = goalNow()?.mark && level.cells[goalNow().mark[1] * level.cols + goalNow().mark[0]];
     const reach = (at) => gap2(at, p) <= M.powers[power].reach + 0.6;
     const near = state.enemies.filter((e) => e.alive && (e.phase !== "sleep" || state.unlocked.includes(level.wakesOn)) && reach(e)).sort((a, b) => gap2(a, p) - gap2(b, p))[0];
+    if (MOVES.has(power)) return ["root", "burst"].includes(power) ? (near ? { x: near.x, z: near.z } : { x: p.x, z: p.z }) : { x: p.x + p.look.x * 1.4, z: p.z + p.look.z * 1.4 };
     if (near && { block: true, shape: gap2(near, p) < M.powers.shape.blade_reach + enemyStats.radius, break: near.armoured }[power]) return { x: near.x, z: near.z };
     if (spot && reach(spot) && ["block", "bridge", "gate"].includes(target(power, spot).does)) return { x: spot.x, z: spot.z };
     return { x: p.x + p.look.x * 1.4, z: p.z + p.look.z * 1.4 };
@@ -555,6 +634,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
 
   const met = {
     power: (v) => state.unlocked.includes(v), height: (v) => state.highest >= Number(v), column: (v) => state.furthest >= Number(v),
+    used: (v) => !!state.stats.used?.includes(v),
     bridge: () => level.cells.some((c) => c.bridge), gate: () => level.cells.some((c) => c.kind === "gate" && c.broken),
     enemy: () => state.enemies.every((e) => !e.alive), exit: () => state.mode === "won",
   };
@@ -576,7 +656,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   }
 
   return {
-    level, state, material, metrics: M, step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, goal, goalNow, toSave, cellAt, top, solid, feet, shadow,
+    level, state, material, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, goal, goalNow, toSave, cellAt, top, solid, feet, shadow,
     ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked)),
     select(power) { if (state.unlocked.includes(power)) { state.selected = power; return true; } return false; },
     takeEvents() { const e = events; events = []; return e; },

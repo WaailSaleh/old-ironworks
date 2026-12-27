@@ -161,5 +161,15 @@ textarea { width: 100%; font: 15px/1.4 var(--body); color: var(--cream); backgro
 @media (max-height: 420px) and (min-aspect-ratio: 5/4) { .title { zoom: .68; } .study, .over { zoom: .74; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 /* Turn, Sound and Help have to fit beside the hearts on a narrow phone. */
-@media (max-width: 420px) and (orientation: portrait) { .touch .crowded .sound { display: none; } .touch .tools { gap: 11px; } .touch .tools button { font-size: 16px; padding: 6px 5px; } }
+@media (max-width: 420px) and (orientation: portrait) { .touch .tools { gap: 11px; } .touch .tools button { font-size: 16px; padding: 6px 5px; } }
 @media (max-width: 359px) and (orientation: portrait) { .touch .hearts { zoom: .72; } .touch .tools { gap: 9px; } .touch .tools button { font-size: 15px; padding: 6px 3px; } }
+.dim { inset: 0; opacity: 0; transition: opacity .3s; background: radial-gradient(ellipse at 50% 50%, rgb(6 22 34 / .5), rgb(4 12 22 / .96) 62%); }
+.angles { align-items: center; } .angles button[aria-pressed=true] { background: var(--hot); color: var(--ink); }
+/* Six powers: two rows of three on a touch screen, one row for each element. */
+.touch .powers.many { display: grid; grid-template-columns: repeat(3, auto); gap: 17px; }
+.powers.many { gap: 16px; } .powers.many .slot { width: 78px; font-size: 20px; }
+@media (max-width: 1250px) { body:not(.touch) .powers.many { left: 26px; translate: none; } }
+@media (max-width: 760px) and (max-aspect-ratio: 5/4) { .powers.many { display: grid; grid-template-columns: repeat(3, auto); } }
+.touch .powers.many .slot { width: 60px; font-size: 18px; }
+.no-study .needs-study { display: none !important; }
+@media (max-width: 760px) and (max-aspect-ratio: 5/4) { .angles h3 { flex-basis: 100%; } .angles button { padding-left: 14px; padding-right: 14px; } }

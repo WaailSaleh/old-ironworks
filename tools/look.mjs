@@ -10,7 +10,7 @@ if (!flag("title")) await page.evaluate(([at, give, view]) => {
   const g = window.game, p = g.state.player; g.begin();
   if (give) { g.state.unlocked = give.split(","); g.state.selected = g.state.unlocked.at(-1); }
   if (at) { [p.x, p.z] = at.split(",").map(Number); p.ground = g.top(g.cellAt(p.x, p.z)); }
-  if (view) while (g.view.angle !== view - 1) g.act.angle();
+  if (view) g.act.angle(view - 1);
 }, [flag("at"), flag("give"), Number(flag("view"))]);
 if (flag("jump")) { await tick(60); await page.keyboard.down("Space"); await tick(Number(flag("jump"))); } else
 await tick(90);

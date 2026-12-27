@@ -15,21 +15,21 @@ const h = (tag, props = {}, ...kids) => {
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 const TESTS = { strike: ["Strike it", "Hit it with a hammer."], heat: ["Heat it", "Hold it in a flame."], look: ["Look closely", "Get your eye right up to it."] };
-const ORDER = ["block", "shape", "break"];
+const HEIGHTS = ["High", "Middle", "Low"]; // the camera angles in data/metrics.json, in order
 
 export function createUI({ stage, game, view, powers, act }) {
-  const { state, material } = game, fill = (t) => t.replaceAll("{material}", material.name.toLowerCase()).replaceAll("{Click}", act.touch() ? "Tap" : "Click");
+  const { state, material, powers: ORDER } = game, fill = (t) => t.replaceAll("{material}", material.name.toLowerCase()).replaceAll("{Click}", act.touch() ? "Tap" : "Click");
   const pixels = (name, frame) => { const from = view.icon(name, frame), c = h("canvas", { width: from.width, height: from.height, "aria-hidden": "true" }); c.getContext("2d").drawImage(from, 0, 0); return c; };
 
   // ----- always on screen -----
   const goal = h("p", { class: "panel goal", role: "status" }), hearts = h("div", { class: "panel hearts", role: "img" });
   const slots = ORDER.map((p, i) => h("button", { class: "slot", "aria-pressed": "false", disabled: true, onclick: (e) => { act.select(p); e.currentTarget.blur(); } }, h("kbd", {}, String(i + 1)), pixels(`icon_${p}`), h("span", {}, "Locked")));
   let touched = false; // a second finger never makes a click, so with a thumb on the stick, Turn has to act on the touch itself
-  const turnButton = h("button", { "aria-label": "Turn the view", onpointerdown: (e) => { touched = e.pointerType !== "mouse"; if (touched) act.turn(); }, onclick: (e) => { if (!touched || !e.detail) act.turn(); touched = false; e.currentTarget.blur(); } }, "Turn"), soundButton = h("button", { class: "sound", onclick: (e) => { act.sound(); e.currentTarget.blur(); } }, "Sound on"), angleButton = h("button", { hidden: !game.level.testRoom, "aria-label": "Change the camera angle", onclick: (e) => { act.angle(); e.currentTarget.blur(); } });
+  const turnButton = h("button", { "aria-label": "Turn the view", onpointerdown: (e) => { touched = e.pointerType !== "mouse"; if (touched) act.turn(); }, onclick: (e) => { if (!touched || !e.detail) act.turn(); touched = false; e.currentTarget.blur(); } }, "Turn"), soundButton = h("button", { class: "sound", onclick: (e) => { act.sound(); e.currentTarget.blur(); } }, "Sound on"), dim = h("div", { class: "dim", "aria-hidden": "true" });
   const prompt = h("button", { class: "panel prompt", hidden: true, onclick: () => act.openStudy() }), action = h("button", { class: "action", "aria-label": "Use your power", hidden: true, onpointerdown: (e) => { e.preventDefault(); act.auto(); } }), jump = h("button", { class: "jump", "aria-label": "Jump" }, "Jump"), say = h("p", { class: "panel say off", role: "status" });
   jump.addEventListener("pointerdown", (e) => { e.preventDefault(); try { jump.setPointerCapture(e.pointerId); } catch { /* a made-up pointer in a test */ } jump.classList.add("held"); act.jump(true); }); // hold it to go higher
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) jump.addEventListener(type, () => { jump.classList.remove("held"); act.jump(false); });
-  const hud = h("div", { class: `hud${game.level.testRoom && state.enemies.length ? " crowded" : ""}`, hidden: true }, goal, hearts, h("div", { class: "powers", hidden: !material.layers.length, role: "group", "aria-label": "Powers" }, slots), h("div", { class: "tools" }, turnButton, angleButton, soundButton, h("button", { onclick: () => act.help(true) }, "Help")), prompt, action, jump, say);
+  const hud = h("div", { class: "hud", hidden: true }, dim, goal, hearts, h("div", { class: `powers${ORDER.length > 3 ? " many" : ""}`, hidden: !ORDER.length, role: "group", "aria-label": "Powers" }, slots), h("div", { class: "tools" }, turnButton, soundButton, h("button", { onclick: () => act.help(true) }, "Help")), prompt, action, jump, say);
   hearts.hidden = !state.enemies.length;
   const study = h("section", { class: "panel study", role: "dialog", "aria-labelledby": "study-name", hidden: true });
   const over = h("div", { class: "over", hidden: true });
@@ -52,6 +52,7 @@ export function createUI({ stage, game, view, powers, act }) {
     });
     const fighting = state.enemies.some((e) => e.alive && e.phase !== "sleep" && e.phase !== "return"), near = state.mode === "play" && !(fighting && state.near && state.unlocked.includes(state.near.layer.power)) ? state.near : null;
     if (changed("playing", state.mode === "play" && !act.paused())) stage.classList.toggle("playing", shown.playing);
+    const air = Math.round((1 - state.player.breath) * 20) / 20; if (changed("air", air)) dim.style.opacity = air;
     if (changed("near", near && near.name + state.unlocked.length)) {
       prompt.hidden = !near;
       prompt.classList.toggle("again", !!near && state.unlocked.includes(near.layer.power));
@@ -113,9 +114,10 @@ export function createUI({ stage, game, view, powers, act }) {
     let sure = false;
     const again = h("button", { onclick: () => { if (sure || game.level.testRoom) return act.restart(); sure = true; again.textContent = "Lose your progress and start over?"; } }, "Start over");
     over.replaceChildren(h("section", { class: "panel sheet pause", role: "dialog", "aria-labelledby": "help-name" }, h("h2", { id: "help-name" }, "Paused"),
+      h("div", { class: "row" }, go("Back to the game", () => act.help(false)), copyButton(), again, leave()),
+      h("div", { class: "row angles", role: "group", "aria-label": "Camera height" }, h("h3", {}, "Camera"), HEIGHTS.map((name, i) => h("button", { "aria-pressed": String(view.angle === i), onclick: (e) => { act.angle(i); for (const b of e.currentTarget.parentElement.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b === e.currentTarget)); } }, name))),
       [...document.querySelectorAll("#title .keys")].map((k) => k.cloneNode(true)),
-      state.unlocked.length ? h("ul", { class: "how" }, state.unlocked.map((p) => h("li", { class: "note" }, h("h3", {}, powers[p].name), h("p", {}, powers[p].how.map(fill).join(" "))))) : null,
-      h("div", { class: "row" }, go("Back to the game", () => act.help(false)), copyButton(), h("button", { onclick: (e) => { act.sound(); e.currentTarget.textContent = soundButton.textContent; } }, soundButton.textContent), again, leave()),
+      state.unlocked.length ? h("ul", { class: "how" }, state.unlocked.map((p) => h("li", { class: "note" }, h("h3", {}, powers[p].element ? `${powers[p].element}: ${powers[p].name}` : powers[p].name), h("p", {}, powers[p].how.map(fill).join(" "))))) : null,
       material.layers.some((l) => l.facts.some((f) => !f.approved)) && h("p", { class: "small" }, "The facts in this version are drafts, still waiting for approval.")));
     over.querySelector(".main").focus({ preventScroll: true });
   }
@@ -135,5 +137,5 @@ export function createUI({ stage, game, view, powers, act }) {
     if (e.type === "unlock") fresh = e.power;
     if (["block", "bridge", "blade", "strip", "gate", "crumble"].includes(e.type)) fresh = null;
   }
-  return { update, handle, drawStudy, drawHelp, drawEnd, showHud: (v) => (hud.hidden = !v), setSound: (on) => (soundButton.textContent = on ? "Sound on" : "Sound off"), setAngle: (n) => (angleButton.textContent = `View ${n + 1}`), press: (n) => study.querySelectorAll(".tests button, .options button:not(:disabled)")[n]?.click(), pressTest: (i) => { const t = state.study.layer.facts[i]?.test; study.querySelector(`[data-test="${t}"]`)?.click(); }, remove: () => { hud.remove(); study.remove(); over.remove(); } };
+  return { update, handle, drawStudy, drawHelp, drawEnd, showHud: (v) => (hud.hidden = !v), setSound: (on) => (soundButton.textContent = on ? "Sound on" : "Sound off"), press: (n) => study.querySelectorAll(".tests button, .options button:not(:disabled)")[n]?.click(), pressTest: (i) => { const t = state.study.layer.facts[i]?.test; study.querySelector(`[data-test="${t}"]`)?.click(); }, remove: () => { hud.remove(); study.remove(); over.remove(); } };
 }

@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "id": "element_room",
+  "title": "Element room",
+  "intro": "Oxygen moves for the water, silicon moves for the ground. All six are ready to use.",
+  "material": null,
+  "powers": [
+    "bubble",
+    "stream",
+    "drift",
+    "root",
+    "dash",
+    "burst"
+  ],
+  "enemy_wakes_on": "root",
+  "enemy_armour": false,
+  "test_room": true,
+  "height_unit": 0.5,
+  "water_level": 2.3,
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    ",": "moss",
+    "o": "pit",
+    "w": "water",
+    "P": "player",
+    "E": "enemy",
+    "X": "exit"
+  },
+  "ground": [
+    "############################################",
+    "#,....wwwwwwwwww..,..ooo...,.......,......,#",
+    "#.....wwwwwwwwww.....ooo...................#",
+    "#..P..wwwwwwwwww.....ooo.............E....X#",
+    "#.....wwwwwwwwww.....ooo.,.................#",
+    "#...,.wwwwwwwwww,...............,..........#",
+    "############################################"
+  ],
+  "height": [
+    "99999999999999999999999999999999999999999999",
+    "95555521000000125555555555559995555555555559",
+    "95555521000000125555555555559995555555555559",
+    "95555521000000125555555555559995555555555559",
+    "95555521000000125555555555555555555555555559",
+    "95555521000000125555555555555555555555555559",
+    "99999999999999999999999999999999999999999999"
+  ],
+  "goals": [
+    {
+      "until": "used:bubble",
+      "text": "Oxygen: sink into the lake, then make a bubble to breathe.",
+      "mark": [8, 3]
+    },
+    {
+      "until": "used:stream",
+      "text": "Oxygen: dash through the water. Hold jump to shoot out.",
+      "mark": [10, 3]
+    },
+    {
+      "until": "used:dash",
+      "text": "Silicon: dash straight across the pit.",
+      "mark": [20, 3]
+    },
+    {
+      "until": "used:burst",
+      "text": "Silicon: burst up onto the high ledge.",
+      "mark": [27, 3]
+    },
+    {
+      "until": "used:drift",
+      "text": "Oxygen: jump or burst, then fall slowly.",
+      "mark": [27, 3]
+    },
+    {
+      "until": "used:root",
+      "text": "Silicon: root the Clinker, or root yourself and let it charge.",
+      "mark": [33, 3]
+    },
+    {
+      "until": "enemy",
+      "text": "Burst at the Clinker, or dash through it. Or walk past to the light."
+    },
+    {
+      "until": "exit",
+      "text": "Try anything you like. The light is the way out.",
+      "mark": [42, 3]
+    }
+  ],
+  "lines": {
+    "gasp": "Out of breath. Make a bubble, or swim up.",
+    "brace": "It bounced right off you.",
+    "wake": "The Clinker is awake. Root it, or root yourself.",
+    "enemy_down": "The Clinker falls apart. Start over to bring it back.",
+    "rescued": "Back to solid ground."
+  }
+}

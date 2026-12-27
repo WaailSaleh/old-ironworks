@@ -34,6 +34,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `src/render.js` | Draws the game state in 3D. Never changes it |
 | `src/ui.js`, `src/sound.js` | Panels and buttons; sounds made in code |
 | `src/touch.js` | The thumb stick and taps |
+| `src/turn.js` | Which way is which when the view is turned |
 | `src/main.js` | Loads the data, runs the loop, handles input and saving |
 | `tests/player.mjs` | A scripted player, used by both kinds of test |
 | `tools/build.mjs`, `tools/smoke.mjs` | Make `dist/`, and check the live copy of it |
@@ -94,5 +95,6 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - With no graphics card the browser draws a few frames a second. Tests stop the loop and step time with `game.advance(1 / 60, draw)`, drawing only the frames they need.
 - Browsers block sound until the first click or key press.
 - Inside claude.ai the page can't take focus before a click, open pop-ups, start downloads or call other sites.
+- The view turns in quarters. The rules only know north and east, so anything that means left, right or nearer the camera belongs in `render.js`, using `right` and `near`. Walls have a height for each quarter, and the tests play part of each level turned.
 - Sprites are upright cards. `render.js` stretches them for the tilted camera and cancels the lean that perspective adds.
 - Save files carry `schema_version`. If you change what's saved, raise it and convert or drop old saves.

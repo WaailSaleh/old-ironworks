@@ -27,7 +27,8 @@ One small level that proves one idea: understanding a material is what gives you
 | The licence is MITNC-1.0: MIT-style rights for everyone except Anthropic. Source-available, not open source | Agreed 26 December 2026 |
 | Hosted on Jidka, your own platform, at ironworks.jidka.org | Agreed 26 December 2026 |
 | Jumping and swimming, with numbers in `data/metrics.json` | Built 26 December 2026 as a test room. Waiting for your playtest |
-| One tilted camera that never rotates, and the three layers and powers below | Proposed. Playable, waiting for your playtest |
+| One key turns the view a quarter turn, in every level | You asked for it 26 December 2026. Built, waiting for your playtest |
+| One tilted camera, and the three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
 | An original world, with no names or characters from Fullmetal Alchemist | Proposed |
 
@@ -64,7 +65,7 @@ data/levels/movement_room.json   a room for trying jumps, swimming and camera an
 data/powers.json           power names and instructions
 data/metrics.json          speeds, reaches, timings, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
-src/                       rules.js is the game without graphics, render.js draws it, touch.js is the thumb controls
+src/                       rules.js is the game without graphics, render.js draws it, touch.js is the thumb controls, turn.js keeps the controls matched to a turned view
 tests/                     checks, scripted player, local server
 tools/                     the build, the live check, screenshots, blind playtests, sprite drawing
 CLAUDE.md                  commands, rules and traps for a new thread

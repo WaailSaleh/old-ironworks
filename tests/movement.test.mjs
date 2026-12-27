@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, readSave, waysFrom } from "../src/rules.js";
+import { toWorld, toScreen, createSteering } from "../src/turn.js";
 import { playThrough, moveTo } from "./player.mjs";
 import { read } from "./data.mjs";
 
@@ -173,4 +174,16 @@ test("no amount of button mashing in the room can leave you stuck", () => {
     }
     const after = playThrough(game, { seconds: 90 }); assert.equal(after.won || game.state.mode === "won", true, `seed ${seed}: ${after.why}, at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);
   }
+});
+
+test("turning the view turns the controls with it, and four turns come back round", () => {
+  const right = [0, 1, 2, 3].map((q) => toWorld({ x: 1, z: 0 }, q)).map((v) => [v.x + 0, v.z + 0]); assert.deepEqual(right, [[1, 0], [0, -1], [-1, 0], [0, 1]]);
+  for (let q = 0; q < 4; q++) { const v = { x: 0.6, z: -0.8 }, back = toScreen(toWorld(v, q), q); assert.ok(Math.hypot(back.x - v.x, back.z - v.z) < 1e-9); }
+});
+
+test("turning the view while walking doesn't change where you're going until you steer", () => {
+  const steer = createSteering(), way = (m, q) => { const v = steer(m, q); return [v.x + 0, v.z + 0]; }, right = { x: 1, z: 0 };
+  assert.deepEqual(way(right, 0), [1, 0]); assert.deepEqual(way(right, 1), [1, 0]); assert.deepEqual(way(right, 2), [1, 0]);
+  assert.deepEqual(way({ x: 0, z: 1 }, 2), [0, -1]); assert.deepEqual(way(right, 2), [-1, 0]); // steering, then back
+  assert.deepEqual(way(right, 3), [-1, 0]); assert.deepEqual(way({ x: 0, z: 0 }, 3), [0, 0]); assert.deepEqual(way(right, 3), [0, 1]); // letting go
 });

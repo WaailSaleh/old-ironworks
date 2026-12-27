@@ -4,6 +4,7 @@ import { createView } from "./render.js";
 import { createUI, clock } from "./ui.js";
 import { createSound } from "./sound.js";
 import { createTouch } from "./touch.js";
+import { createSteering } from "./turn.js";
 
 const stage = document.getElementById("stage"), title = document.getElementById("title"), playButton = document.getElementById("play");
 const load = async (name) => { const r = await fetch(new URL(`../data/${name}.json`, import.meta.url)); if (!r.ok) throw new Error(`data/${name}.json didn't load (${r.status})`); return r.json(); };
@@ -20,7 +21,7 @@ function run(content, save, open) {
   const stop = new AbortController(), listen = (on, type, fn) => on.addEventListener(type, fn, { signal: stop.signal });
   const canvas = document.createElement("canvas"); canvas.id = "view"; canvas.setAttribute("aria-label", "The game"); stage.prepend(canvas);
   const game = createGame({ levelData, material, metrics, save }), { state } = game, view = createView(canvas, game, sprites);
-  const keys = new Set(), pointer = { x: 0, y: 0, used: false };
+  const keys = new Set(), steer = createSteering(), pointer = { x: 0, y: 0, used: false };
   let paused = !open, helping = false, wanted = 0, aimWith = "pointer", freeze = 0, now = 0, last = 0, frame = 0, saveIn = 3, aim = null;
   const jump = { keys: false, thumb: false, pressed: false }; // pressed stays on until a step has seen it, so a very quick tap still counts
 
@@ -40,6 +41,7 @@ function run(content, save, open) {
     help: (show) => { if (state.mode === "study" || state.mode === "won") return; helping = paused = show; ui.drawHelp(show); if (!show) canvas.focus(); },
     jump: (on) => { if (!on) { jump.thumb = false; return; } if (paused || state.mode !== "play") return; sound.wake(); jump.thumb = jump.pressed = true; },
     angle: () => { view.nextAngle(); ui.setAngle(view.angle); },
+    turn: () => { if (paused || state.mode !== "play") return; sound.wake(); view.turn(); },
     leave: () => { keep(); end(); title.hidden = false; boot(); },
     sound: () => { sound.wake(); const on = sound.toggle(); store.set("sound", on ? "on" : "off"); ui.setSound(on); },
     restart: () => { store.set(saveKey, null); end(); current = run(content, null, true); },
@@ -77,6 +79,7 @@ function run(content, save, open) {
     else if (e.code === "KeyM") act.sound();
     else if (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) { sound.wake(); jump.keys = jump.pressed = true; e.preventDefault(); }
     else if (e.code === "KeyF") act.auto();
+    else if (e.code === "KeyQ") act.turn();
     else if (e.code === "KeyC" && game.level.testRoom) act.angle();
     else if (digit >= 0 && digit < 3) act.select(["block", "shape", "break"][digit]);
   });
@@ -100,6 +103,7 @@ function run(content, save, open) {
     if (!paused) {
       const move = { x: 0, z: 0 }; for (const k of keys) { move.x += KEYS[k][0]; move.z += KEYS[k][1]; }
       move.x = Math.sign(move.x) || thumb.move.x; move.z = Math.sign(move.z) || thumb.move.z;
+      Object.assign(move, steer(move, view.quarter));
       if (freeze > 0) freeze -= dt; // a blow that lands stops the world for a blink, which is what makes it feel heavy
       else for (let left = dt; left > 1e-6; left -= 1 / 60) { game.step(Math.min(left, 1 / 60), { ...move, jump: jump.keys || jump.thumb || jump.pressed, press: jump.pressed }); jump.pressed = false; }
     }

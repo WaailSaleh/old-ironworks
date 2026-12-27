@@ -3,6 +3,7 @@
 // Usage: node tests/playthrough.mjs [folder for screenshots] [--phone upright | --phone sideways] [--second-material] [--level movement_room] [--dist]   (tools/browser.mjs explains how it finds a browser)
 import { mkdirSync } from "node:fs";
 import { openGame } from "../tools/browser.mjs";
+import { toScreen } from "../src/turn.js";
 import { read, secondMaterial } from "./data.mjs";
 
 const phone = process.argv.includes("--phone") ? process.argv[process.argv.indexOf("--phone") + 1] : null, shots = process.argv[2]?.startsWith("--") ? null : process.argv[2]; if (shots) mkdirSync(shots, { recursive: true });
@@ -43,6 +44,24 @@ try {
     use: async (power, now) => { await thumb.walk(null); if (now.selected !== power && !now.fighting) await page.locator(".slot").nth(POWERS.indexOf(power)).tap(); await page.locator(".action").tap(); },
   };
   const play = phone ? thumb : keys;
+  // Turning the view: the player keeps thinking in north and east, so work out what to press from here.
+  let quarter = 0; const walk = play.walk; play.walk = (m) => walk(m && toScreen(m, quarter));
+  const turn = async () => { await play.jump(false); await play.walk(null); await tick(2); if (phone) await page.locator('.tools [aria-label="Turn the view"]').tap(); else await page.keyboard.press("KeyQ"); quarter = (quarter + 1) % 4; await tick(90); if ((await page.evaluate(() => window.game.view.quarter)) !== quarter) problems.push(`turning the view didn't reach quarter ${quarter}`); };
+  const turnWhileWalking = async () => { // the other thumb taps Turn, or a finger hits Q: you should keep going the same way in the world
+    const at = () => page.evaluate(() => { const p = window.game.state.player; return { x: p.x, z: p.z, q: window.game.view.quarter }; }), a = await at();
+    await walk({ x: 1, z: 0 }); await tick(4); const b = await at();
+    if (phone) { const r = await page.locator('.tools [aria-label="Turn the view"]').boundingBox(); await finger("touchStart", { x: r.x + r.width / 2, y: r.y + r.height / 2 }, 2); await finger("touchEnd", null, 2); } else await page.keyboard.press("KeyQ");
+    await tick(4); const c = await at(); await walk(null); if (c.q !== (a.q + 1) % 4) problems.push("couldn't turn the view while walking"); quarter = c.q;
+    const s = { x: b.x - a.x, z: b.z - a.z }, t = { x: c.x - b.x, z: c.z - b.z }; if ((s.x * t.x + s.z * t.z) / (Math.hypot(s.x, s.z) * Math.hypot(t.x, t.z)) < 0.99) problems.push(`turning while walking changed direction from ${JSON.stringify(s)} to ${JSON.stringify(t)}`); await tick(90);
+  };
+  const lookRound = async () => { // all the way round: each time, walking right has to go right on the screen, and the player has to stay in view
+    for (let i = 0; i < 4; i++) {
+      if (i === 2) await turnWhileWalking(); else await turn(); await note(`turned ${quarter * 90} degrees`);
+      const where = () => page.evaluate(() => { const g = window.game, p = g.state.player; window.from ??= { x: p.x, z: p.z }; return [g.view.screenAt(p.x, p.z), g.view.screenAt(from.x, from.z)]; });
+      await page.evaluate(() => { window.from = null; }); const [at] = await where(); if (at.x < 0 || at.y < 0 || at.x > page.viewportSize().width || at.y > page.viewportSize().height) problems.push(`the player is off the screen at quarter ${quarter}`);
+      for (const [name, m, ok] of [["right", { x: 1, z: 0 }, (a, b) => a.x - b.x > 3], ["left", { x: -1, z: 0 }, (a, b) => b.x - a.x > 3]]) { await page.evaluate(() => { window.from = null; }); await where(); await walk(m); await tick(9); await walk(null); const [a, b] = await where(); if (!ok(a, b)) problems.push(`at quarter ${quarter}, walking ${name} went from ${JSON.stringify(b)} to ${JSON.stringify(a)}`); }
+    }
+  };
   await open("Play"); await note("title");
   const code = await page.locator("script[src]").getAttribute("src"); if (code.startsWith("assets/") !== dist) problems.push(`this run should play the ${dist ? "build" : "source"}, but the page loaded ${code}`);
   if (level) for (const word of await page.locator("#title .keys dt:visible").allInnerTexts()) if (/click|study/i.test(word)) problems.push(`the title screen explains "${word}", but there's nothing to use it on`);
@@ -59,10 +78,10 @@ try {
       now.pillar ||= was.pillar; if (now.swim && !was.swim) { await note("swimming"); }
       if (now.lost) problems.push(`fell in at column ${now.col}`);
       if (now.col >= 15 && !now.air && !reloaded) { // change the camera on the way, and come back after a reload
-        reloaded = true; await play.jump(false); await play.walk(null); const press = () => (phone ? page.locator(".tools button").first().tap() : page.keyboard.press("KeyC")), seenAngles = [];
+        reloaded = true; await play.jump(false); await play.walk(null); const press = () => (phone ? page.locator('.tools [aria-label="Change the camera angle"]').tap() : page.keyboard.press("KeyC")), seenAngles = [];
         for (let i = 0; i < 3; i++) { await press(); await tick(90); seenAngles.push(await page.evaluate(() => Math.round(window.game.view.tilt))); await note(`camera at ${seenAngles[i]} degrees`); }
         if (new Set(seenAngles).size !== 3) problems.push(`expected three camera angles, got ${seenAngles}`);
-        const col = (await ask()).col; await open("Continue"); await play.begin(); await tick(30); const back = await ask(); if (back.col !== col) problems.push(`reloading moved the player from column ${col} to ${back.col}`); await note("reloaded and continued"); was = back; continue;
+        const col = (await ask()).col; await open("Continue"); await play.begin(); quarter = 0; await tick(30); const back = await ask(); if (back.col !== col) problems.push(`reloading moved the player from column ${col} to ${back.col}`); await note("reloaded and continued"); await lookRound(); await turn(); was = back; continue; // the rest of the room is played from the side
       }
     }
     was = now;
@@ -72,8 +91,8 @@ try {
     if (Date.now() - began > 90000) throw new Error(`took longer than 90 seconds, at ${spot}, wanting ${JSON.stringify(want)}`);
     if (want.stuck) throw new Error(want.stuck);
     if (!level && now.unlocked === 2 && now.mode === "play" && !reloaded) { // walk away and come back
-      reloaded = true; await play.walk(null); await tick(20); await open("Continue"); await play.begin(); await tick(30);
-      const back = await ask(); if (back.unlocked !== 2 || !back.blocks) problems.push(`reloading lost progress: ${JSON.stringify(back)}`); await note("reloaded and continued"); continue;
+      reloaded = true; await play.walk(null); await tick(20); await open("Continue"); await play.begin(); quarter = 0; await tick(30);
+      const back = await ask(); if (back.unlocked !== 2 || !back.blocks) problems.push(`reloading lost progress: ${JSON.stringify(back)}`); await note("reloaded and continued"); await lookRound(); await turn(); await turn(); continue; // then from behind
     }
     await play.walk(want.move && (want.move.x || want.move.z) ? want.move : null); await play.jump(!!want.move?.jump);
     if (want.study) await play.study(); else if (want.test !== undefined) await play.test(want.test); else if (want.answer !== undefined) await play.answer(want.answer); else if (want.next) await play.next(); else if (want.use) await play.use(want.use, now);

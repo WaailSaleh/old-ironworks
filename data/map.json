@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "start": {
+    "here": "ironworks",
+    "known": [
+      "ironworks"
+    ]
+  },
+  "places": [
+    {
+      "id": "lake",
+      "name": "The lake",
+      "text": "Where you woke up.",
+      "at_first": {
+        "name": "Somewhere wet",
+        "text": "You don't know where this is yet."
+      },
+      "level": null,
+      "art": "lake",
+      "upright": [
+        0.27,
+        0.7
+      ],
+      "wide": [
+        0.16,
+        0.6
+      ]
+    },
+    {
+      "id": "oasis",
+      "name": "The oasis",
+      "text": "Home. The stranger, the old smith and the fire.",
+      "level": null,
+      "art": "oasis",
+      "upright": [
+        0.5,
+        0.52
+      ],
+      "wide": [
+        0.38,
+        0.5
+      ]
+    },
+    {
+      "id": "ironworks",
+      "name": "The old ironworks",
+      "text": "People used to study iron here. Something moved in.",
+      "level": "iron_01",
+      "art": "works",
+      "upright": [
+        0.72,
+        0.2
+      ],
+      "wide": [
+        0.78,
+        0.34
+      ]
+    }
+  ],
+  "trails": [
+    [
+      "oasis",
+      "ironworks"
+    ]
+  ]
+}

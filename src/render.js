@@ -392,11 +392,12 @@ export function createView(canvas, game, art, startAngle) {
   };
 
   // ----- camera -----
-  const eye = { x: 0, y: 0, z: 0, zoom: 1, side: 0, lift: 0, set: false }; let shake = 0, calm = false, width = 1, height = 1, sharpness = 2;
+  const eye = { x: 0, y: 0, z: 0, zoom: 1, set: false }; let shake = 0, calm = false, width = 1, height = 1, sharpness = 2;
+  let drawn = false;
   function resize() {
     width = canvas.clientWidth || innerWidth; height = canvas.clientHeight || innerHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, sharpness)); renderer.setSize(width, height, false);
-    camera.aspect = width / height; camera.updateProjectionMatrix();
+    camera.aspect = width / height; camera.updateProjectionMatrix(); if (drawn) renderer.render(scene, camera); // changing size wipes the picture, so draw it again before anyone sees
   }
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
   function groundAt(px, py) {
@@ -544,8 +545,8 @@ export function createView(canvas, game, art, startAngle) {
     const flat = at && (at.kind === "floor" || at.kind === "gap") && !at.exit; spot.visible = !!flat; arrow.visible = !!at && (flat || far > 1.6);
     if (at) { const y = yOf(game.top(at)) + (flat ? 0.95 : 2.35); const out = flat ? 0 : 0.3; arrow.scale.y = tall(); arrow.rotation.y = yaw; arrow.position.set(at.x + near.x * out, y + (calm ? 0 : Math.sin(time * 4) * 0.12), at.z + near.z * out); spot.position.set(at.x, yOf(game.top(at)) + 0.04, at.z); spot.material.opacity = 0.75 + Math.sin(time * 4) * 0.2; }
 
-    // The camera follows, and turns when asked. It leans in on whatever is being studied, and stands back behind the title.
-    const s = studying, ground = s ? yOf(game.cellAt(s.x, s.z).height) : yOf(footing), wide = width > 760 || width > height * 1.25;
+    // The camera follows, and turns when asked. It leans in on whatever is being studied, and stands back beside the title.
+    const s = studying, ground = s ? yOf(game.cellAt(s.x, s.z).height) : yOf(footing);
     // It eases up for a fight, and looks a little ahead of the way you're going.
     const fight = state.enemies.some((e) => e.alive && !["sleep", "return"].includes(e.phase)), aimAt = radians(fight ? Math.max(CAMERA.fight, CAMERA.angles[angle]) : CAMERA.angles[angle]);
     tilt += (aimAt - tilt) * (Math.abs(aimAt - tilt) < 1e-4 ? 1 : Math.min(1, dt * 4));
@@ -553,17 +554,17 @@ export function createView(canvas, game, art, startAngle) {
     // From the side, a level's long way runs down the screen, under the buttons. So look further down: at an enemy that's there, or the way you're walking.
     const lower = state.enemies.filter((e) => e.alive).map((e) => toScreen({ x: e.x - p.x, z: e.z - p.z }, quarter)).filter((v) => v.z > 0 && Math.hypot(v.x, v.z) < 5.5).map((v) => v.z)[0];
     if (state.mode === "play") below += ((quarter % 2 ? (lower ? Math.min(2.6, lower * 0.8) : facing === "down" ? CAMERA.ahead : 0) : 0) - below) * Math.min(1, dt * 1.8);
-    const to = title ? { x: level.start.x + 3.4, y: 0.6, z: level.rows / 2 - 0.6, zoom: 1.22, side: wide ? -1 : 0, lift: wide ? 0 : 1 } : s ? { x: s.x, y: ground + 0.6, z: s.z + 0.2, zoom: 0.55, side: wide ? 1 : 0, lift: wide ? 0 : 1 } : { x: p.x + right.x * (calm || fight ? 0 : ahead) + near.x * (below - 0.4), y: ground + 0.5, z: p.z + right.z * (calm || fight ? 0 : ahead) + near.z * (below - 0.4), zoom: 1, side: 0, lift: wide ? 0 : 0.2 };
+    const to = title ? { x: level.start.x + 3.4, y: 0.6, z: level.rows / 2 - 0.6, zoom: 1.22 } : s ? { x: s.x, y: ground + 0.6, z: s.z + 0.2, zoom: 0.55 } : { x: p.x + right.x * (calm || fight ? 0 : ahead) + near.x * (below - 0.4), y: ground + 0.5, z: p.z + right.z * (calm || fight ? 0 : ahead) + near.z * (below - 0.4), zoom: 1 };
     const f = eye.set ? 1 - Math.exp(-dt * (s ? 5 : 6)) : 1; eye.set = true;
     for (const k of Object.keys(to)) eye[k] += (to[k] - eye[k]) * f;
-    const dist = 20.5 * clamp(1.5 / camera.aspect, 1, 1.75) * eye.zoom; shake = Math.max(0, shake - dt * 0.9);
+    const dist = 20.5 * clamp((1.5 * innerHeight) / innerWidth, 1, 1.75) * (height / innerHeight) * eye.zoom; // the panel makes the picture smaller, so show less around you and keep everyone the same size
+     shake = Math.max(0, shake - dt * 0.9);
     scene.fog.near = dist + 4; scene.fog.far = dist + 42; // the haze keeps its distance when a narrow screen pushes the camera back
     const jolt = calm ? 0 : shake * shake * 1.6, jx = (Math.random() - 0.5) * jolt, jy = (Math.random() - 0.5) * jolt;
-    camera.setViewOffset(width, height, eye.side * (eye.side < 0 ? Math.min(300, width * 0.25) : Math.min(230, width * 0.17)), eye.lift * height * 0.3, width, height);
     camera.position.set(eye.x + jx + near.x * Math.cos(tilt) * dist, eye.y + Math.sin(tilt) * dist + jy, eye.z + near.z * Math.cos(tilt) * dist); camera.lookAt(eye.x + jx, eye.y + jy, eye.z);
     sun.target.position.set(eye.x, 0, eye.z - 1); sun.position.set(eye.x - 11, 15, eye.z + 9);
     camera.updateMatrixWorld(); hero.upright(); for (const a of foes) a.upright();
-    if (show) renderer.render(scene, camera);
+    if (show) { renderer.render(scene, camera); drawn = true; }
   }
 
   // put back anything a save already built

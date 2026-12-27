@@ -2,7 +2,7 @@
 // Runs in the browser and in Node, so tests can play it without a screen.
 // It never names a material. Everything about one lives in data/.
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2; // 2: powers carry between places, and a lesson or a talk is saved halfway
 
 const OPEN = new Set(["floor", "moss", "player", "enemy", "exit"]);
 const STRUCTURE = new Set(["wall", "gap", "gate", "pit", "water", "fire", "vine", "crack"]); // a gap stops you at its edge. You can fall into a pit, and swim in water
@@ -19,7 +19,7 @@ export function parseLevel(data, from) {
   const layers = new Map(material.layers.map((l) => [l.study_object, l]));
   const rows = data.ground.length, cols = data.ground[0].length;
   if (data.height.length !== rows) throw new Error("ground and height need the same number of rows");
-  const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, armour: data.enemy_armour ?? true, testRoom: !!data.test_room, given: data.powers ?? [], rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
+  const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, end: data.end ?? null, scenes: data.scenes ?? [], wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, armour: data.enemy_armour ?? true, testRoom: !!data.test_room, given: data.powers ?? [], rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
   for (let r = 0; r < rows; r++) {
     if (data.ground[r].length !== cols || data.height[r].length !== cols) throw new Error(`row ${r} is the wrong width`);
     for (let c = 0; c < cols; c++) {
@@ -141,7 +141,7 @@ export function checkLevel(level, metrics) {
 // ---------- content ----------
 
 export function checkMaterial(material) {
-  const problems = [], ids = new Set(), powers = new Set(["block", "shape", "break"]);
+  const problems = [], ids = new Set(), powers = new Set(["block", "shape", "break", ...MOVES]);
   const id = (x, what) => { if (!x) problems.push(`${what} has no id`); else if (ids.has(x)) problems.push(`${x} is used twice`); ids.add(x); };
   for (const l of material.layers) {
     id(l.id, "a layer");
@@ -168,7 +168,8 @@ export function checkMaterial(material) {
 // Standing still on the ground: not falling, swimming, holding a ledge or waiting to be put back.
 const LANDED = () => ({ lift: 0, vy: 0, air: false, swim: false, leaping: false, away: 0, asked: Infinity, grab: null, lost: 0, dash: null, leap: null, drift: 0, boost: false, rooted: 0 });
 
-export function createGame({ levelData, material: studied, metrics: M, save = null, random = Math.random }) {
+// carried: what you bring from other places, as { unlocked, learned, selected, uses, seen }. A save already holds its own copy.
+export function createGame({ levelData, material: studied, metrics: M, save = null, carried = null, random = Math.random }) {
   const material = studied ?? NO_MATERIAL, level = parseLevel(levelData, material), J = jumpOn(level, M), W = M.swim;
   const cellAt = (x, z) => cellIn(level, x, z);
   const top = (cell) => (cell.kind === "pit" ? cell.height - M.world.pit_depth : cell.height + (cell.block ? HALF_BLOCK : 0));
@@ -183,11 +184,16 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     mode: "play", time: 0,
     player: { ...level.start, ground: top(cellAt(level.start.x, level.start.z)), facing: "down", flip: false, look: { x: 0, z: 1 }, moving: false, hearts: M.player.hearts, hurt: 0, safe: 0, cast: 0, push: null, bubble: 0, breath: 1, beat: 0, ...LANDED(), holding: false, firm: { ...level.start } },
     enemies: level.enemies.map(newEnemy), pockets: [],
-    unlocked: [...level.given], learned: level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), selected: level.given[0] ?? null, cool: 0, swung: 0, blocks: [], highest: 0, furthest: 0, near: null, study: null, dead: 0,
+    ...arriveWith(carried), cool: 0, swung: 0, blocks: [], highest: 0, furthest: 0, near: null, study: null, talk: null, dead: 0, done: false,
     checkpoint: { ...level.start },
     stats: { time: 0, asked: 0, wrong: 0, firstTry: 0, falls: 0, missed: [], marks: {}, used: [] },
   };
+  state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
   if (save) restore(save);
+  function arriveWith(c) {
+    const taught = level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), unlocked = [...new Set([...(c?.unlocked ?? []), ...level.given])];
+    return { unlocked, learned: [...new Set([...(c?.learned ?? []), ...taught])], selected: c?.selected ?? unlocked[0] ?? null, uses: { ...c?.uses }, seen: [...(c?.seen ?? [])] };
+  }
 
   // ----- moving around -----
 
@@ -418,7 +424,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     if (state.mode === "won") return;
     state.stats.time += dt;
     for (const g of level.goals) if (!(g.until in state.stats.marks) && isMet(g)) state.stats.marks[g.until] = Math.round(state.stats.time);
-    if (state.mode === "study") return;
+    if (state.mode === "study" || state.mode === "talk") return;
     state.time += dt;
     const p = state.player;
     p.hurt = Math.max(0, p.hurt - dt); p.safe = Math.max(0, p.safe - dt); p.cast = Math.max(0, p.cast - dt); state.cool = Math.max(0, state.cool - dt); state.swung = Math.max(0, state.swung - dt);
@@ -461,6 +467,8 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     state.near = level.studies.filter((s) => !s.cell.broken).map((s) => ({ s, d: gap2(s, p) })).filter((o) => o.d <= M.study_reach).sort((a, b) => a.d - b.d)[0]?.s ?? null;
     for (const e of state.enemies) if (e.alive) moveEnemy(e, dt);
     movePockets(dt);
+    const scene = state.mode === "play" && !p.air && !p.lost && level.scenes.find((s) => !state.seen.includes(s.id) && (s.when === "arrive" || isMet({ until: s.when })));
+    if (scene) { state.mode = "talk"; state.talk = { scene, line: 0, picked: [] }; emit("talk", { scene: scene.id }); return; }
     if (state.mode === "play" && cellAt(p.x, p.z).exit && !p.air) { state.mode = "won"; state.stats.marks.exit = Math.round(state.stats.time); emit("won"); }
   }
 
@@ -602,6 +610,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     if (MOVES.has(power) && (state.player.lost || state.player.grab || state.player.push || state.player.dash || state.player.leap)) return null;
     const t = target(power, point), p = state.player;
     face(t.dir); p.cast = 0.28; state.cool = M.powers[power].cooldown;
+    if (t.ok) state.uses[power] = (state.uses[power] ?? 0) + 1;
     if (!t.ok) { emit("fizzle", { x: p.x + t.dir.x, z: p.z + t.dir.z, power, why: t.why }); return t; }
     if (MOVES.has(power)) { doMove(t); const did = t.does === "pocket" ? "pocket" : power; if (!state.stats.used?.includes(did)) (state.stats.used ??= []).push(did); }
     else if (t.does === "block") {
@@ -650,6 +659,20 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   // Would it do something from here, on whatever it would pick? The buttons light up when it would.
   const ready = (power) => { if (!state.unlocked.includes(power)) return false; const t = target(power, autoAim(power)); return t.ok && !(t.does === "spike" && t.foe.armoured); }; // a spike only clangs off armour
 
+  const whyNot = (power) => { const t = target(power, autoAim(power)); return t.ok ? null : t.why ?? "other"; };
+
+  // ----- talking: one line at a time, and some lines ask you to pick an answer. Each scene plays once -----
+
+  const lineNow = () => state.talk?.scene.lines[state.talk.line] ?? null;
+  function talkOn(pick = null) {
+    const line = lineNow(); if (!line || (line.choices ? !Number.isInteger(pick) || !line.choices[pick] : pick !== null)) return false;
+    if (pick !== null) state.talk.picked.push(pick);
+    state.talk.line += 1; if (!lineNow()) endTalk(); else emit("line");
+    return true;
+  }
+  const skipTalk = () => (state.talk?.scene.skip ? (endTalk(), true) : false);
+  function endTalk() { const { scene, picked } = state.talk; state.seen.push(scene.id); state.talk = null; state.mode = "play"; state.cool = state.swung = 0.25; state.player.safe = 0.7; emit("talked", { scene: scene.id, picked }); }
+
   // ----- study and quiz -----
 
   function openStudy(s = state.near) {
@@ -677,8 +700,9 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     const q = fact.questions[n % fact.questions.length], order = q.options.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     s.asked[fact.id] = n + 1;
-    s.question = { id: q.id, fact, prompt: q.prompt, options: order.map((i) => q.options[i]), right: order.indexOf(q.answer), why: q.why, picked: null };
+    s.question = put(fact, q, order, null);
   }
+  function put(fact, q, order, picked) { return { id: q.id, fact, order, prompt: q.prompt, options: order.map((i) => q.options[i]), right: order.indexOf(q.answer), why: q.why, picked }; }
   function answer(slot) {
     const s = state.study, q = s.question;
     if (q.picked !== null) return null;
@@ -695,7 +719,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     if (s.question?.picked === null) return;
     if (s.queue.length) return ask();
     s.phase = "unlocked"; s.question = null;
-    state.unlocked.push(s.layer.power); state.selected = s.layer.power;
+    if (!state.unlocked.includes(s.layer.power)) state.unlocked.push(s.layer.power); state.selected = s.layer.power;
     state.checkpoint = spot();
     emit("unlock", { power: s.layer.power });
   }
@@ -720,30 +744,46 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
 
   function toSave() {
     const list = (key) => level.cells.filter((c) => c[key]).map((c) => c.i);
-    return { schema_version: SAVE_VERSION, level: level.id, unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, highest: state.highest, blocks: [...state.blocks], bridges: list("bridge"), broken: level.cells.filter((c) => c.broken || c.wilt !== undefined).map((c) => c.i), enemies: state.enemies.map((e) => ({ alive: e.alive, armoured: e.armoured, hp: e.hp })), player: state.mode === "dead" ? { ...state.checkpoint, hearts: M.player.hearts } : { ...spot(), hearts: state.player.hearts }, checkpoint: { ...state.checkpoint }, stats: structuredClone(state.stats) };
+    const back = { hearts: M.player.hearts }, at = state.mode === "won" ? { ...level.start, ...back } : state.mode === "dead" ? { ...state.checkpoint, ...back } : { ...spot(), hearts: state.player.hearts }; // finished: next time, you walk in at the start
+    const t = state.study, q = t?.question;
+    return structuredClone({
+      schema_version: SAVE_VERSION, level: level.id, done: state.done || state.mode === "won", unlocked: state.unlocked, learned: state.learned, selected: state.selected, uses: state.uses, seen: state.seen, arrived: state.arrived, taught: level.studies.flatMap((o) => [o.layer.power, ...o.layer.facts.map((f) => f.id)]), scenes: level.scenes.map((o) => o.id),
+      highest: state.highest, blocks: state.blocks, bridges: list("bridge"), broken: level.cells.filter((c) => c.broken || c.wilt !== undefined).map((c) => c.i), enemies: state.enemies.map((e) => ({ alive: e.alive, armoured: e.armoured, hp: e.hp })), player: at, checkpoint: state.mode === "won" ? { ...level.start } : state.checkpoint, stats: state.stats,
+      study: t && { name: t.name, phase: t.phase, queue: t.queue, asked: t.asked, question: q && { id: q.id, order: q.order, picked: q.picked } }, talk: state.talk && { scene: state.talk.scene.id, line: state.talk.line, picked: state.talk.picked },
+    });
   }
-  function restore(s) {
+  function restore(from) {
+    const s = structuredClone(from);
     for (const i of s.blocks) level.cells[i].block = true;
     for (const i of s.bridges) level.cells[i].bridge = true;
     for (const i of s.broken) level.cells[i].broken = true;
-    Object.assign(state, { unlocked: [...s.unlocked], learned: [...s.learned], selected: s.selected, highest: s.highest, blocks: [...s.blocks], checkpoint: { ...s.checkpoint }, stats: structuredClone(s.stats) });
+    Object.assign(state, { unlocked: s.unlocked, learned: s.learned, selected: s.selected, uses: s.uses, seen: s.seen, arrived: s.arrived ?? state.arrived, done: s.done, highest: s.highest, blocks: s.blocks, checkpoint: s.checkpoint, stats: s.stats });
     s.enemies.forEach((e, i) => Object.assign(state.enemies[i], e));
     Object.assign(state.player, s.player);
     state.player.ground = top(cellAt(s.player.x, s.player.z)); state.player.firm = { x: s.player.x, z: s.player.z }; state.furthest = Math.floor(s.player.x);
+    const lesson = s.study && level.studies.find((o) => o.name === s.study.name), scene = s.talk && level.scenes.find((o) => o.id === s.talk.scene);
+    if (lesson) { // you left in the middle of a lesson: pick it up at the same question, with the options in the same places
+      const { name, phase, queue, asked, question: k } = s.study, facts = lesson.layer.facts, fact = k && facts.find((f) => f.questions.some((q) => q.id === k.id));
+      state.study = { name, layer: lesson.layer, x: lesson.x, z: lesson.z, phase, queue, asked, question: fact ? put(fact, fact.questions.find((q) => q.id === k.id), k.order, k.picked) : null }; state.mode = "study"; state.near = lesson;
+    } else if (scene?.lines[s.talk.line]) { state.talk = { scene, line: s.talk.line, picked: s.talk.picked }; state.mode = "talk"; }
   }
 
   return {
-    level, state, material, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, goal, goalNow, toSave, cellAt, top, solid, feet, shadow,
+    level, state, material, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, goal, goalNow, toSave, cellAt, top, solid, feet, shadow,
     ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked)),
     select(power) { if (state.unlocked.includes(power)) { state.selected = power; return true; } return false; },
     takeEvents() { const e = events; events = []; return e; },
-    layerOf, autoAim, aimable, swing, swingAim, ready,
+    layerOf, autoAim, aimable, swing, swingAim, ready, whyNot, lineNow, talkOn, skipTalk,
     get enemyStats() { return enemyStats; },
     lighten(on) { enemyStats = on ? { ...M.enemy, ...M.enemy_light } : M.enemy; for (const e of state.enemies) e.hp = Math.min(e.hp, enemyStats.health); },
   };
 }
 
-// A save is only used if it's this version and this level.
+// A save is only used if it's for this level. One from before powers carried between places is brought up to date.
 export function readSave(text, levelId) {
-  try { const s = JSON.parse(text); return s?.schema_version === SAVE_VERSION && s.level === levelId ? s : null; } catch { return null; }
+  try {
+    const s = JSON.parse(text); if (s?.level !== levelId) return null;
+    if (s.schema_version === 1) return { ...s, schema_version: SAVE_VERSION, done: false, uses: {}, seen: [], arrived: null, study: null, talk: null };
+    return s.schema_version === SAVE_VERSION ? s : null;
+  } catch { return null; }
 }

@@ -7,7 +7,8 @@ A small browser game: study a material, prove you understand it, then use it to 
 ```bash
 npm start                 # play at http://127.0.0.1:8080/ (Node 22 or newer, nothing to install)
 npm test                  # rules, content and the build, about two seconds
-npm run playthrough       # plays the whole game in a real browser: desktop, phone upright, phone sideways, and with a made-up second material. Then the movement room in the same three layouts
+npm run playthrough       # plays the whole game in a real browser: desktop, phone upright, phone sideways, and with a made-up second material. Then the test rooms in the same three layouts, then npm run screens
+npm run screens           # opens every screen at 15 sizes and checks that buttons and words fit. Give the script a folder to keep the pictures
 npm run secrets           # looks for keys and passwords in the whole history
 npm run build             # writes dist/, the files players get
 npm run playthrough:dist  # builds, then plays the build on desktop
@@ -15,6 +16,7 @@ npm run start:dist        # builds, then serves the build at http://127.0.0.1:80
 node tools/smoke.mjs https://ironworks.jidka.org                 # checks the live game, and that it matches dist/
 node tools/look.mjs out.png --at 20,5 --give block,shape,break   # a picture of any spot
 node tools/look.mjs out.png --level movement_room --at 5,3 --jump 18 --phone upright   # in another level, in mid-air, on a phone
+node tools/look.mjs out.png --show menu --phone sideways           # or title, map, rooms, settings, study, quiz, unlock, menumap, menupowers, powers, fell, end
 node tools/playtest.mjs shots/                                   # lets a fresh thread play blind
 python3 tools/sprites/build.py sheet.png                         # redraws every sprite
 ```
@@ -27,16 +29,22 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | --- | --- |
 | `data/materials/` | Facts, questions and which power each layer gives |
 | `data/levels/` | Ground, heights, goals and spoken lines for each level |
+| `data/map.json`, `data/people.json` | The places on the map, and who can speak |
 | `data/metrics.json` | Every speed, reach, timing and health number. `enemy_light` is the gentler enemy for touch screens |
 | `data/powers.json` | Names and instructions for the powers |
 | `data/sprites.json` | Pixel art as text. Generated: edit `tools/sprites/`, never this file |
 | `src/rules.js` | The whole game with no graphics. Runs in Node |
 | `src/render.js` | Draws the game state in 3D. Never changes it |
-| `src/ui.js`, `src/sound.js` | Panels and buttons; sounds made in code |
+| `src/hud.js`, `src/screens.js` | The play screen; everything that covers it. `src/ui.js` joins them for one level, and `src/dom.js` has the shared pieces |
+| `src/layout.js`, `src/style.css` | Which of the three layouts, and what each looks like |
+| `src/map.js`, `src/journey.js` | The map; what you carry between places and the save |
+| `src/order.js` | Sorting powers, and which ones get a button |
+| `src/sound.js` | Sounds made in code |
 | `src/touch.js` | The thumb stick and taps |
 | `src/turn.js` | Which way is which when the view is turned |
 | `src/main.js` | Loads the data, runs the loop, handles input and saving |
 | `tests/player.mjs` | A scripted player, used by both kinds of test |
+| `tests/screens.mjs` | Measures every screen at many sizes |
 | `tools/build.mjs`, `tools/smoke.mjs` | Make `dist/`, and check the live copy of it |
 | `tools/secrets.mjs`, `.githooks/` | Stop keys and passwords before they reach GitHub |
 | `.github/workflows/check.yml` | Every test, then the deploy |
@@ -98,4 +106,7 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - Inside claude.ai the page can't take focus before a click, open pop-ups, start downloads or call other sites.
 - The view turns in quarters. The rules only know north and east, so anything that means left, right or nearer the camera belongs in `render.js`, using `right` and `near`. Walls have a height for each quarter, and the tests play part of each level turned.
 - Sprites are upright cards. `render.js` stretches them for the tilted camera and cancels the lean that perspective adds.
+- Buttons made with `onTap` act when a thumb lands. The browser still sends a click when it lifts, to whatever is there by then. `guard` in `src/dom.js` swallows it, or a button that opens a panel also presses the panel.
+- `createGame` restores a save before the rest of it has run, so anything `restore` calls has to be a `function`, not a `const`.
+- The buttons for powers are made when a level opens. To test with more powers, save and reload.
 - Save files carry `schema_version`. If you change what's saved, raise it and convert or drop old saves.

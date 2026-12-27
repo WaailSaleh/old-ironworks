@@ -51,7 +51,11 @@
   "9": "#e03b40",
   "8": "#ff9484",
   "E": "#43364a",
-  "x": "#5f5066"
+  "x": "#5f5066",
+  "K": "#120c18",
+  "V": "#2b1f3a",
+  "N": "#46305c",
+  "M": "#6a4a86"
  },
  "sprites": {
   "player": {
@@ -959,6 +963,214 @@
      "...kEExk...",
      "....kxk....",
      ".....k....."
+    ]
+   }
+  },
+  "key_lock": {
+   "w": 11,
+   "h": 11,
+   "frames": {
+    "0": [
+     "...kkkkk...",
+     "..kPpppok..",
+     ".kPkkkkkok.",
+     ".kpk...kok.",
+     "kkkkkkkkkkk",
+     "kYYyyyyyyuk",
+     "kYyyykyyyuk",
+     "kyyykkkyyuk",
+     "kyyyykyyyuk",
+     "kyyyyyyyuuk",
+     "kkkkkkkkkkk"
+    ]
+   }
+  },
+  "key_jump": {
+   "w": 14,
+   "h": 10,
+   "frames": {
+    "0": [
+     "......kk......",
+     ".....kWWk.....",
+     "....kWWWWk....",
+     "...kWWWWWWk...",
+     "..kWWWWWWWWk..",
+     ".kWWWWWWWWWWk.",
+     "kkkkkWWWWkkkkk",
+     "....kWWWWk....",
+     "....kwwwwk....",
+     "....kkkkkk...."
+    ]
+   }
+  },
+  "key_turn": {
+   "w": 14,
+   "h": 13,
+   "frames": {
+    "0": [
+     "....kkkkkk..kk",
+     "..kkWWWWWWkkWk",
+     ".kWWWkkkkWWWWk",
+     ".kWWk....kWWWk",
+     "kWWk....kWWWWk",
+     "kWWk....kkkkkk",
+     "kWWk..........",
+     "kWWk......kkkk",
+     "kwWWk....kWWk.",
+     ".kwWWkkkkWWwk.",
+     "..kwwWWWWwwk..",
+     "...kkwwwwkk...",
+     ".....kkkk....."
+    ]
+   }
+  },
+  "key_help": {
+   "w": 10,
+   "h": 12,
+   "frames": {
+    "0": [
+     "..kkkkkk..",
+     ".kWWWWWWk.",
+     "kWWkkkkWWk",
+     "kWWk..kWWk",
+     ".kk..kWWWk",
+     "....kWWwk.",
+     "...kWWkk..",
+     "...kWWk...",
+     "...kkkk...",
+     "...kWWk...",
+     "...kwwk...",
+     "...kkkk..."
+    ]
+   }
+  },
+  "key_close": {
+   "w": 10,
+   "h": 10,
+   "frames": {
+    "0": [
+     "kkk....kkk",
+     "kWWk..kWWk",
+     "kWWWkkWWWk",
+     ".kWWWWWWk.",
+     "..kWWWWk..",
+     "..kWWWWk..",
+     ".kWWWWWWk.",
+     "kWWWkkWWWk",
+     "kWWk..kWWk",
+     "kkk....kkk"
+    ]
+   }
+  },
+  "key_grid": {
+   "w": 11,
+   "h": 11,
+   "frames": {
+    "0": [
+     "kkkkk.kkkkk",
+     "kWWWk.kWWWk",
+     "kWWWk.kWWWk",
+     "kWWWk.kWWWk",
+     "kkkkk.kkkkk",
+     "...........",
+     "kkkkk.kkkkk",
+     "kWWWk.kWWWk",
+     "kWWWk.kWWWk",
+     "kWWWk.kWWWk",
+     "kkkkk.kkkkk"
+    ]
+   }
+  },
+  "key_lamp": {
+   "w": 10,
+   "h": 13,
+   "frames": {
+    "0": [
+     "..kkkkkk..",
+     ".kBBBYYYk.",
+     "kBBYYYYYyk",
+     "kBYYYYYYyk",
+     "kBYYYYYYyk",
+     "kYYYYYYyyk",
+     ".kYYYYyyk.",
+     "..kYYyyk..",
+     "..kkkkkk..",
+     "..kwwwwk..",
+     "..kkkkkk..",
+     "...kwwk...",
+     "....kk...."
+    ]
+   }
+  },
+  "figure": {
+   "w": 20,
+   "h": 28,
+   "frames": {
+    "0": [
+     "....................",
+     "....................",
+     ".......kkkkk........",
+     ".....kkNNNNNk.......",
+     "....kNNMMMMNNk......",
+     "...kNMMMMMMMNNk.....",
+     "...kNMMNNNNMMNVk....",
+     "..kNMMNKKKKKNMNVk...",
+     "..kNMNKKKKKKKNNVk...",
+     "..kNMNK1KKK1KNNVk...",
+     "..kNMNK2KKK2KNNVk...",
+     "..kNMNKKKKKKKNNVk...",
+     "..kNNMNKKKKKNNVVk...",
+     "...kNNMNNNNNNVVk....",
+     "...kNNNMMMNNVVVk....",
+     "..kNMMNNNNNNNNVVk...",
+     ".kNMMMNNNVNNNMNVVk..",
+     ".kNMMNNNVVNNNMMNVk..",
+     ".kNMMNNNVVNNNMMNVk..",
+     ".kNMNNNNVVNNNNMNVk..",
+     ".kNNNSSSVVSSSNNNVk..",
+     ".kNNNsSsVVsSsNNVVk..",
+     "..kNNNNVVNNNNNVVk...",
+     "..kNMNNVVNNNMNVVk...",
+     "..kNMNNVVNNNMNVVk...",
+     "..kNMNNVVVNNNNVVk...",
+     ".kNNNNVVVVNNNNNVVk..",
+     ".kNVVVVVVVVVVVVVVk.."
+    ]
+   }
+  },
+  "smith": {
+   "w": 20,
+   "h": 28,
+   "frames": {
+    "0": [
+     "....................",
+     "......kkkkk.........",
+     ".....k55555kk.......",
+     "....k5WWWWW56k......",
+     "...k5WW555WW56k.....",
+     "...k555666556k......",
+     "..kzsssssssszzk.....",
+     "..kzssssssssszk.....",
+     "..kzsksssksszk......",
+     "..kzssszzssszk......",
+     "..kzaWWWWWaazk......",
+     "...kWWWkkWWWak......",
+     "...kaWWWWWWak.......",
+     "...kkaWWWWakk.......",
+     "..krRRaWWaRRrk......",
+     ".krRRRfaafRRRrk.....",
+     ".kRRRfFFFFfRRRrk....",
+     ".kRRrfFFFFfrRRrk....",
+     ".kssrfFFFFfrsspok...",
+     ".ksszqFbbFqzsspok...",
+     "..kkrfFFFFfrknnk....",
+     "...krfFFFFfrknnk....",
+     "...kqfFFFFfqknnk....",
+     "...kqfFFFFfqkkk.....",
+     "...ktTqffqTtk.......",
+     "...ktTTkkTTtk.......",
+     "...ktTkkkkTtk.......",
+     "..kqqqkkkkqqqk......"
     ]
    }
   }

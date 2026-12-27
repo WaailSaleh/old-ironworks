@@ -1,27 +1,27 @@
-// Thumb controls: drag on the left half to walk, tap anywhere else to use a power there. The jump button is in ui.js.
-// The stick appears under your thumb, so you never have to look for it.
+// Thumb controls: drag on the pad to walk, tap the picture to use the chosen power right there. The buttons are in hud.js.
+// The stick jumps to your thumb, so you never have to hit it dead centre.
 const REACH = 46, DEAD = 0.28;
 
-export function createTouch({ stage, canvas, listen, tap }) {
-  const stick = document.createElement("div"), knob = document.createElement("i"); stick.className = "stick"; stick.setAttribute("aria-hidden", "true"); stick.append(knob); stage.append(stick);
-  const move = { x: 0, z: 0 }; let id = null, from = null, dragged = false, began = 0;
-  const here = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, width: r.width }; };
-  function rest() { id = null; move.x = move.z = 0; knob.style.transform = ""; stick.style.cssText = ""; stick.classList.remove("held"); }
+export function createTouch({ pad, stick, canvas, layout, listen, tap }) {
+  const knob = stick.firstElementChild, move = { x: 0, z: 0 }; let id = null, from = null;
+  function rest() { id = null; move.x = move.z = 0; knob.style.transform = ""; stick.style.translate = ""; stick.classList.remove("held"); }
 
-  listen(canvas, "pointerdown", (e) => {
-    if (e.pointerType === "mouse") return;
-    const at = here(e);
-    if (id !== null || at.x > at.width * 0.5) return tap(at);
-    id = e.pointerId; from = at; dragged = false; began = performance.now(); try { canvas.setPointerCapture(id); } catch { /* a made-up pointer in a test */ }
+  listen(pad, "pointerdown", (e) => {
+    if (id !== null || (e.pointerType === "mouse" && e.button)) return;
+    e.preventDefault(); id = e.pointerId; try { pad.setPointerCapture(id); } catch { /* a made-up pointer in a test */ }
+    const r = stick.getBoundingClientRect(), p = pad.getBoundingClientRect(), half = r.width / 2, keep = (v, a, b) => (a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v)));
+    from = { x: keep(e.clientX, p.left + half, p.right - half), y: keep(e.clientY, p.top + half, p.bottom - half) }; // the whole stick stays on the pad
+    stick.classList.add("held"); stick.style.translate = `${(from.x - r.left - half) / layout.zoom}px ${(from.y - r.top - half) / layout.zoom}px`;
+    pull(e);
   });
-  listen(canvas, "pointermove", (e) => {
-    if (e.pointerId !== id) return;
-    const at = here(e), dx = at.x - from.x, dy = at.y - from.y, length = Math.hypot(dx, dy);
-    if (!dragged) { if (length < 9) return; dragged = true; stick.classList.add("held"); stick.style.left = `${from.x}px`; stick.style.top = `${from.y}px`; }
-    const pull = Math.min(1, length / REACH); knob.style.transform = `translate(${(dx / length) * pull * REACH}px, ${(dy / length) * pull * REACH}px)`;
-    move.x = pull > DEAD ? dx / length : 0; move.z = pull > DEAD ? dy / length : 0;
-  });
-  const end = (e) => { if (e.pointerId !== id) return; const quick = !dragged && performance.now() - began < 350, at = from; rest(); if (quick && e.type === "pointerup") tap(at); };
-  listen(canvas, "pointerup", end); listen(canvas, "pointercancel", end); listen(window, "blur", rest);
-  return { move, rest, remove: () => stick.remove() };
+  function pull(e) {
+    const dx = (e.clientX - from.x) / layout.zoom, dy = (e.clientY - from.y) / layout.zoom, length = Math.hypot(dx, dy) || 1, far = Math.min(1, length / REACH);
+    knob.style.transform = `translate(${(dx / length) * far * REACH}px, ${(dy / length) * far * REACH}px)`;
+    move.x = far > DEAD ? dx / length : 0; move.z = far > DEAD ? dy / length : 0;
+  }
+  listen(pad, "pointermove", (e) => { if (e.pointerId === id) pull(e); });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) listen(pad, type, (e) => { if (e.pointerId === id) rest(); });
+  listen(window, "blur", rest);
+  listen(canvas, "pointerdown", (e) => { if (e.pointerType === "mouse") return; const r = canvas.getBoundingClientRect(); tap({ x: e.clientX - r.left, y: e.clientY - r.top }); });
+  return { move, rest };
 }

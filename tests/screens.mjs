@@ -1,0 +1,68 @@
+// Opens every screen at many sizes and measures it: buttons big enough for a thumb, none overlapping or covered, no words cut off, and nothing but Turn and Help over the picture on a phone.
+// Usage: node tests/screens.mjs [folder for screenshots]
+import { mkdirSync } from "node:fs";
+import { openGame } from "../tools/browser.mjs";
+
+const shots = process.argv[2]; if (shots) mkdirSync(shots, { recursive: true });
+const SIZES = [[320, 568, 1], [360, 640, 1], [390, 780, 1], [430, 932, 1], [568, 320, 1], [667, 375, 1], [740, 330, 1], [800, 360, 1], [932, 430, 1], [768, 1024, 1], [1024, 768, 1], [500, 900, 0], [960, 540, 0], [1280, 720, 0], [1920, 1080, 0]];
+const SCREENS = ["title", "rooms", "settings", "map", "play", "one power", "four powers", "nine powers", "study", "studied", "quiz", "answered", "unlock", "menu", "menu map", "menu powers", "powers", "fell", "end"], TALKS = ["talk", "choices"];
+
+const measure = (touch) => {
+  const out = [], name = (e) => `"${(e.getAttribute("aria-label") || e.textContent || e.className).trim().slice(0, 30)}"`, seen = (e) => e.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) ?? e.offsetParent !== null;
+  const all = [...document.querySelectorAll("button, .pad, [role=slider]")].filter(seen), scroller = (e) => { for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1) return p; return null; };
+  const top = [".sheet", ".menu", ".over", ".map-screen", "#title", ".talk"].map((s) => [...document.querySelectorAll(s)].filter(seen)).flat(), usable = [];
+  for (const b of all) {
+    const pane = scroller(b); if (pane) b.scrollIntoView({ block: "nearest" }); const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, hit = document.elementFromPoint(x, y), covered = hit !== b && !b.contains(hit);
+    if (covered && top.some((t) => !t.contains(b) && t.contains(hit))) continue; // behind a panel, where nobody can reach it
+    if (getComputedStyle(b).pointerEvents === "none") continue; // switched off while your powers are open
+    usable.push([b, r, pane]);
+    if (r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) out.push(`${name(b)} runs off the screen`);
+    if (covered) out.push(`${name(b)} is covered by ${hit ? `${hit.tagName} ${hit.className}` : "nothing"}`);
+    if (touch && !b.disabled && Math.min(r.width, r.height) < 43.5) out.push(`${name(b)} is only ${r.width.toFixed(0)} by ${r.height.toFixed(0)}`);
+    if (b.scrollWidth > b.clientWidth + 2 || b.scrollHeight > b.clientHeight + 2) out.push(`${name(b)} is too full: ${b.scrollWidth}x${b.scrollHeight} in ${b.clientWidth}x${b.clientHeight}`);
+  }
+  const over = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+  for (const [i, [a, , p]] of usable.entries()) for (const [b, , q] of usable.slice(i + 1)) if (p === q && !a.contains(b) && !b.contains(a) && !a.matches(".pad") && !b.matches(".pad") && over(a.getBoundingClientRect(), b.getBoundingClientRect())) out.push(`${name(a)} and ${name(b)} overlap`);
+  for (const p of document.querySelectorAll(".strip, .talk p, .hero p, .card p, .who p, h2, h3, .ask, .controls *")) if (seen(p) && (p.scrollWidth > p.clientWidth + 2 && getComputedStyle(p).display !== "inline" || p.matches(".strip, .talk p, .ask") && p.scrollHeight > p.clientHeight + 3)) out.push(`the words ${name(p)} don't fit`);
+  for (const e of document.querySelectorAll(".talk, .foot")) if (seen(e) && e.scrollHeight > e.clientHeight + 2) out.push(`the box ${name(e)} is too full by ${e.scrollHeight - e.clientHeight}`);
+  if (touch && document.body.dataset.scene === "play" && !top.length) {
+    const pic = document.querySelector("#picture").getBoundingClientRect(); for (const [b, r] of usable) if (!b.matches(".turn, .help") && over(pic, r)) out.push(`${name(b)} is over the picture`);
+    const p = window.game.state.player, at = window.game.view.screenAt(p.x, p.z), c = document.querySelector("#view").getBoundingClientRect(), hit = document.elementFromPoint(at.x + c.x, at.y + c.y - 10); if (hit?.id !== "view") out.push(`the player is under ${hit?.className ?? "nothing"}`);
+  }
+  return out;
+};
+
+const show = (want) => {
+  const press = (text) => [...document.querySelectorAll("#title button")].find((b) => b.textContent === text).click(); if (["title", "rooms", "settings", "map"].includes(want)) return want !== "title" && press({ map: "Start", rooms: "Test rooms", settings: "Settings" }[want]);
+  const g = window.game, a = g.act, s = g.state, know = (...p) => { s.unlocked = p; s.selected = p.at(-1); }; g.begin();
+  if (want === "one power") know("block"); if (want === "four powers") know("block", "shape", "break", "drift"); if (["nine powers", "powers", "menu powers"].includes(want)) know("block", "shape", "break", "bubble", "stream", "drift", "root", "dash", "burst");
+  if (["study", "studied", "quiz", "answered", "unlock"].includes(want)) { const o = g.level.studies[0]; Object.assign(s.player, { x: o.x, z: o.z + 1 }); s.player.ground = g.top(g.cellAt(o.x, o.z + 1)); g.advance(1 / 60, false); a.openStudy(); a.runTest("strike"); if (want !== "study") { a.runTest("heat"); a.runTest("look"); } if (!/^stud/.test(want)) a.startQuiz(); if (want === "answered") a.answer((s.study.question.right + 1) % 4); if (want === "unlock") while (s.study.phase === "quiz") { a.answer(s.study.question.right); a.next(); } }
+  if (want === "menu") a.menu(); if (want === "menu map") a.menu("Map"); if (want === "menu powers") a.menu("Powers"); if (want === "powers") a.powers(); if (want === "fell") { s.mode = "dead"; s.dead = 0; } if (want === "end") { const x = g.level.exit; Object.assign(s.player, { x: x.x, z: x.z, ground: g.top(g.cellAt(x.x, x.z)) }); }
+  if (want === "choices") { g.advance(1 / 60, false); a.skip(); s.player.x = 6.5; }
+};
+
+let wrong = 0;
+{ // a browser that refuses to save: the game says so on the title, and still plays
+  const { page, problems, load, close } = await openGame({ width: 390, height: 780, phone: true }); await load(); if (await page.locator("#unsaved").isVisible()) problems.push("the title says saving is off when it works");
+  await page.addInitScript(() => Object.defineProperty(window, "localStorage", { get() { throw new Error("refused"); } })); await load(); if (!(await page.locator("#unsaved").isVisible())) problems.push("the title doesn't say that nothing is saved");
+  await page.locator("#play").tap(); await page.locator(".map-screen .main").tap(); await page.waitForFunction(() => !window.game.paused).catch(() => problems.push("the game won't start without saves"));
+  for (const p of problems) { wrong++; console.log(`  no saves: ${p}`); } await close();
+}
+const jobs = SIZES.flatMap((size) => [[...size, null, SCREENS], [...size, "speech_room", TALKS]]), work = async () => { for (let job; (job = jobs.shift()); ) {
+  const [width, height, touch, level, screens] = job;
+  const { page, problems, load, tick, close } = await openGame({ width, height, phone: !!touch, level });
+  await page.addInitScript(() => { try { if (!sessionStorage.getItem("keep")) localStorage.clear(); localStorage.setItem("hints", "Always on"); } catch { /* the blank page before the first load */ } }); // each screen starts fresh
+  for (const screen of screens) {
+    await page.evaluate(() => { if (location.protocol !== "about:") sessionStorage.removeItem("keep"); }); await load(); await page.evaluate(show, screen);
+    if (/^(four|nine|menu p|powers)/.test(screen)) { // buttons are made when a place opens, so arrive knowing them
+      await page.evaluate(() => { sessionStorage.setItem("keep", "1"); window.game.act.leave(); }); await load(); await page.evaluate((w) => { window.game.begin(); if (w === "powers") window.game.act.powers(); if (w === "menu powers") window.game.act.menu("Powers"); }, screen);
+    }
+    await tick(30); await page.evaluate(() => document.fonts.ready);
+    const wrongScreen = await page.evaluate((w) => { const g = window.game, n = g.state.unlocked.length, slots = [...document.querySelectorAll(".keys .slot:not([hidden])")].length; return { "nine powers": n !== 9 || slots < 2, "four powers": n !== 4 || slots < 3, choices: !document.querySelector(".choices button"), powers: g.cover !== "powers", fell: g.cover !== "fell", end: g.cover !== "end", talk: g.state.mode !== "talk" }[w] ?? false; }, screen); if (wrongScreen) problems.push("this isn't the screen it should be"); if (screen === "map") await page.waitForTimeout(50);
+    for (const p of [...(await page.evaluate(measure, !!touch)), ...problems.splice(0)]) { wrong++; console.log(`  ${width}x${height}${touch ? " touch" : ""}, ${screen}: ${p}`); }
+    if (shots) { await tick(1, true); await page.screenshot({ path: `${shots}/${width}x${height}-${screen.replace(" ", "-")}.png` }); }
+  }
+  await close();
+} };
+await Promise.all([work(), work(), work(), work()]); // a few browsers at once
+console.log(wrong ? `FAILED: ${wrong} things don't fit` : `PASSED: every screen fits at ${SIZES.length} sizes`); process.exit(wrong ? 1 : 0);

@@ -105,12 +105,16 @@
       ]
     }
   ],
+  "end": {
+    "title": "The gate is open",
+    "proved": "What iron is, how it's made, and how it fails."
+  },
   "lines": {
     "wake": "The Clinker is awake. Step aside when it rears back to charge.",
     "clang": "Its iron armour shrugs that off.",
     "clang_break": "Its iron armour shrugs that off. Use Break on it first.",
     "strip": "The armour is gone. Now swing your sword.",
-    "fell": "You wake up where you last proved something.",
+    "try": "Step aside when the Clinker rears back. Break its armour, then swing.",
     "enemy_down": "The Clinker falls apart."
   }
 }

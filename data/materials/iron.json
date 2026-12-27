@@ -2,6 +2,7 @@
   "schema_version": 1,
   "id": "iron",
   "name": "Iron",
+  "symbol": "Fe",
   "layers": [
     {
       "id": "iron.1",
@@ -237,6 +238,7 @@
       "id": "iron.3",
       "title": "How it fails",
       "study_object": "beam",
+      "label": "rusted beam",
       "model": "girder",
       "power": "break",
       "facts": [

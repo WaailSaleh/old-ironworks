@@ -8,6 +8,10 @@
   },
   "block": {
     "name": "Block",
+    "element": "Iron",
+    "symbol": "Fe",
+    "type": "Build",
+    "short": "Raises a half step of {material} at the foot of a ledge. Under an enemy, it hits.",
     "how": [
       "{Click} the ground near you to raise a half step of {material}.",
       "Walk up it to reach a ledge you couldn't climb.",
@@ -22,6 +26,10 @@
   },
   "shape": {
     "name": "Shape",
+    "element": "Iron",
+    "symbol": "Fe",
+    "type": "Build",
+    "short": "Bridges a canal, up to three squares wide.",
     "how": [
       "{Click} across a canal to bridge it with {material}.",
       "It reaches up to three squares, in a straight line."
@@ -32,6 +40,10 @@
   },
   "break": {
     "name": "Break",
+    "element": "Iron",
+    "symbol": "Fe",
+    "type": "Fight",
+    "short": "Strips armour. Opens a rusted gate.",
     "how": [
       "{Click} {material} to make it fail.",
       "It works on a rusted gate, and on an enemy's armour.",
@@ -46,36 +58,87 @@
   "bubble": {
     "name": "Bubble",
     "element": "Oxygen",
-    "how": ["In water, use it on yourself to breathe and stop sinking.", "Aim further off, in water or air, to leave a pocket of oxygen.", "A flame makes it burst. Plants wilt in it, because it pushes out the carbon dioxide they need."]
+    "symbol": "O",
+    "type": "Move",
+    "short": "Lets you breathe, or leaves a pocket of oxygen.",
+    "how": [
+      "In water, use it on yourself to breathe and stop sinking.",
+      "Aim further off, in water or air, to leave a pocket of oxygen.",
+      "A flame makes it burst. Plants wilt in it, because it pushes out the carbon dioxide they need."
+    ]
   },
   "stream": {
     "name": "Dash",
     "element": "Oxygen",
-    "how": ["In water, shoot forward on a jet of bubbles.", "Hold jump as you do it to shoot up and out."],
-    "fails": { "dry": "This is the water dash. On land, use the silicon one." }
+    "symbol": "O",
+    "type": "Move",
+    "short": "Shoots you through the water.",
+    "how": [
+      "In water, shoot forward on a jet of bubbles.",
+      "Hold jump as you do it to shoot up and out."
+    ],
+    "fails": {
+      "dry": "This is the water dash. On land, use the silicon one."
+    }
   },
   "drift": {
     "name": "Slow fall",
     "element": "Oxygen",
-    "how": ["Use it in the air to come down gently.", "It slows your sinking in water too."],
-    "fails": { "ground": "Jump first. It works while you're off the ground." }
+    "symbol": "O",
+    "type": "Move",
+    "short": "Brings you down gently.",
+    "how": [
+      "Use it in the air to come down gently.",
+      "It slows your sinking in water too."
+    ],
+    "fails": {
+      "ground": "Jump first. It works while you're off the ground."
+    }
   },
   "root": {
     "name": "Root",
     "element": "Silicon",
-    "how": ["{Click} an enemy to hold its feet to the ground.", "{Click} anywhere else to root yourself. A charging enemy bounces off you.", "Jump to let go."],
-    "fails": { "air": "You need your feet on the ground.", "wet": "This only works out of the water." }
+    "symbol": "Si",
+    "type": "Fight",
+    "short": "Holds an enemy's feet to the ground.",
+    "how": [
+      "{Click} an enemy to hold its feet to the ground.",
+      "{Click} anywhere else to root yourself. A charging enemy bounces off you.",
+      "Jump to let go."
+    ],
+    "fails": {
+      "air": "You need your feet on the ground.",
+      "wet": "This only works out of the water."
+    }
   },
   "dash": {
     "name": "Dash",
     "element": "Silicon",
-    "how": ["Slide fast along the ground, straight over a gap.", "It hits any enemy you pass through, and stuns it."],
-    "fails": { "air": "You need your feet on the ground.", "wet": "This is the ground dash. In water, use the oxygen one." }
+    "symbol": "Si",
+    "type": "Move",
+    "short": "Slides you along the ground.",
+    "how": [
+      "Slide fast along the ground, straight over a gap.",
+      "It hits any enemy you pass through, and stuns it."
+    ],
+    "fails": {
+      "air": "You need your feet on the ground.",
+      "wet": "This is the ground dash. In water, use the oxygen one."
+    }
   },
   "burst": {
     "name": "Burst",
     "element": "Silicon",
-    "how": ["{Click} an enemy to launch yourself at it.", "{Click} anywhere else to launch straight up."],
-    "fails": { "air": "You need your feet on the ground.", "wet": "This only works out of the water." }
+    "symbol": "Si",
+    "type": "Fight",
+    "short": "Launches you at an enemy.",
+    "how": [
+      "{Click} an enemy to launch yourself at it.",
+      "{Click} anywhere else to launch straight up."
+    ],
+    "fails": {
+      "air": "You need your feet on the ground.",
+      "wet": "This only works out of the water."
+    }
   }
 }

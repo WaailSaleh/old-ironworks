@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "id": "speech_room",
+  "title": "Speech room",
+  "intro": "Two people to talk to, to try the box everyone's words go in.",
+  "material": null,
+  "test_room": true,
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    ",": "moss",
+    "P": "player",
+    "X": "exit"
+  },
+  "ground": [
+    "##############",
+    "#............#",
+    "#..,......,..#",
+    "#............#",
+    "#.P.........X#",
+    "#............#",
+    "#....,.......#",
+    "##############"
+  ],
+  "height": [
+    "22222222222222",
+    "20000000000002",
+    "20000000000002",
+    "20000000000002",
+    "20000000000002",
+    "20000000000002",
+    "20000000000002",
+    "11111111111111"
+  ],
+  "goals": [
+    {
+      "until": "exit",
+      "text": "Walk to the light on the right to finish.",
+      "mark": [
+        12,
+        4
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "speech_room.smith",
+      "when": "arrive",
+      "skip": true,
+      "lines": [
+        {
+          "who": "smith",
+          "text": "You came out of the lake? Nobody comes out of the lake."
+        },
+        {
+          "who": "smith",
+          "text": "If you want to know how things hold together, go east. People used to study iron at the old ironworks."
+        },
+        {
+          "who": "smith",
+          "text": "Nobody has worked there since the Clinker moved in. Here, I'll mark it on your map."
+        }
+      ]
+    },
+    {
+      "id": "speech_room.figure",
+      "when": "column:6",
+      "lines": [
+        {
+          "who": "figure",
+          "text": "That thing you did with the water. Where did it come from?",
+          "choices": [
+            "From my own body. I moved, and it followed.",
+            "From all of us. I trusted, and it was given.",
+            "From the ground. I stood still, and it rose."
+          ]
+        },
+        {
+          "who": "figure",
+          "text": "Oh, that's how it works. Great."
+        }
+      ]
+    }
+  ],
+  "lines": {}
+}

@@ -1,5 +1,24 @@
 {
   "schema_version": 1,
+  "title": "Name to come",
+  "intro": "Learn what things are made of. Then ask them to change.",
   "first_level": "iron_01",
-  "test_rooms": [{ "level": "movement_room", "name": "Movement room" }, { "level": "power_room", "name": "Power room" }, { "level": "element_room", "name": "Element room" }]
+  "test_rooms": [
+    {
+      "level": "movement_room",
+      "name": "Movement room"
+    },
+    {
+      "level": "power_room",
+      "name": "Power room"
+    },
+    {
+      "level": "element_room",
+      "name": "Element room"
+    },
+    {
+      "level": "speech_room",
+      "name": "Speech room"
+    }
+  ]
 }

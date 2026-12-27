@@ -215,3 +215,99 @@ kEEEEEEEExk
 ....kxk....
 .....k.....
 """, 11, 10)
+
+# Pictures for the buttons around the screen, in whatever size suits them.
+LOCK = g("""
+...kkkkk...
+..kPpppok..
+.kPkkkkkok.
+.kpk...kok.
+kkkkkkkkkkk
+kYYyyyyyyuk
+kYyyykyyyuk
+kyyykkkyyuk
+kyyyykyyyuk
+kyyyyyyyuuk
+kkkkkkkkkkk
+""", 11, 11)
+JUMP = g("""
+......kk......
+.....kWWk.....
+....kWWWWk....
+...kWWWWWWk...
+..kWWWWWWWWk..
+.kWWWWWWWWWWk.
+kkkkkWWWWkkkkk
+....kWWWWk....
+....kwwwwk....
+....kkkkkk....
+""", 14, 10)
+TURN = g("""
+....kkkkkk..kk
+..kkWWWWWWkkWk
+.kWWWkkkkWWWWk
+.kWWk....kWWWk
+kWWk....kWWWWk
+kWWk....kkkkkk
+kWWk..........
+kWWk......kkkk
+kwWWk....kWWk.
+.kwWWkkkkWWwk.
+..kwwWWWWwwk..
+...kkwwwwkk...
+.....kkkk.....
+""", 14, 13)
+HELP = g("""
+..kkkkkk..
+.kWWWWWWk.
+kWWkkkkWWk
+kWWk..kWWk
+.kk..kWWWk
+....kWWwk.
+...kWWkk..
+...kWWk...
+...kkkk...
+...kWWk...
+...kwwk...
+...kkkk...
+""", 10, 12)
+CLOSE = g("""
+kkk....kkk
+kWWk..kWWk
+kWWWkkWWWk
+.kWWWWWWk.
+..kWWWWk..
+..kWWWWk..
+.kWWWWWWk.
+kWWWkkWWWk
+kWWk..kWWk
+kkk....kkk
+""", 10, 10)
+GRID = g("""
+kkkkk.kkkkk
+kWWWk.kWWWk
+kWWWk.kWWWk
+kWWWk.kWWWk
+kkkkk.kkkkk
+...........
+kkkkk.kkkkk
+kWWWk.kWWWk
+kWWWk.kWWWk
+kWWWk.kWWWk
+kkkkk.kkkkk
+""", 11, 11)
+LAMP = g("""
+..kkkkkk..
+.kBBBYYYk.
+kBBYYYYYyk
+kBYYYYYYyk
+kBYYYYYYyk
+kYYYYYYyyk
+.kYYYYyyk.
+..kYYyyk..
+..kkkkkk..
+..kwwwwk..
+..kkkkkk..
+...kwwk...
+....kk....
+""", 10, 13)

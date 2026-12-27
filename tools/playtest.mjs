@@ -9,7 +9,7 @@ import { resolve } from "node:path";
 import { openGame } from "./browser.mjs";
 
 const folder = resolve(process.argv[2] ?? "shots"), port = Number(process.argv[3] ?? 47811); mkdirSync(folder, { recursive: true });
-const { page, problems, load, tick } = await openGame({ width: 1120, height: 630 }), pass = (ms) => tick(Math.max(1, Math.round((ms * 60) / 1000))); let shots = 0;
+const { page, problems, load, tick } = await openGame({ width: 1120, height: 630 }), pass = async (ms) => { await page.evaluate(() => window.game.pause()); return tick(Math.max(1, Math.round((ms * 60) / 1000))); }; let shots = 0; // a place that has just opened runs its own clock, so stop that first
 await load();
 const commands = {
   press: async (key) => { await page.keyboard.press(key); await pass(50); },

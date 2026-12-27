@@ -8,7 +8,7 @@ A fresh AI thread needs only this file, `TOOLS.md` and the repo.
 
 One small level that proves one idea: understanding a material is what gives you power over it.
 
-**Out for now:** open world, crafting, multiplayer, image generators. The story, oxygen and silicon come next: see "Now" below.
+**Out for now:** open world, crafting, multiplayer, image generators. The story, and levels for oxygen and silicon, come next: see "Now" below.
 
 ## Decisions
 
@@ -33,11 +33,12 @@ One small level that proves one idea: understanding a material is what gives you
 | Bubble also leaves pockets of oxygen, made from water or air. Flames make them burst, which hurts enemies and brings down cracked walls. Plants wilt in them | You asked for it 27 December 2026. Built in the element room, waiting for your playtest. Oxygen feeds a flame but doesn't burn, and plants die because it pushes out carbon dioxide. Study facts on both need sources |
 | The player has a sword from the start. It never uses alchemy, does nothing to armour, and cuts a hedge in one swing | Agreed 27 December 2026. Built. It also works under water, which is a guess |
 | Shape only makes bridges | Agreed 27 December 2026. Built |
-| Screen layout: Handheld. A panel holds every button and word, with nothing written over the picture on a phone. Powers can be sorted by element, type, newest, most used or your own order | You picked it 27 December 2026 from mock-ups. The buttons work this way now. The panel, sorting and new look come next |
+| Screen layout: Handheld. A panel holds every button and word, with nothing written over the picture on a phone. Powers can be sorted by element, type, newest, most used or your own order | You picked it 27 December 2026 from mock-ups. Built, waiting for your playtest |
 | The main game runs lake, oasis, ironworks and back. The oasis is the hub, and replaces the town in the brief | Drafts approved 27 December 2026. Not built |
-| Pressing Start opens a map that shows only the places you know | Drafts approved 27 December 2026. Not built |
-| Everyone's words go in one shared box. Pausing has three tabs: Game, Map and Powers | Drafts approved 27 December 2026. Not built |
-| Oxygen is learned from water weed, a bubble vent and a rusted anchor. Silicon is learned from sand, lightning glass and sandstone | Drafts approved 27 December 2026. The facts aren't written |
+| Pressing Start opens a map that shows only the places you know | Drafts approved 27 December 2026. Built, waiting for your playtest. Only the ironworks can be visited so far |
+| Everyone's words go in one shared box. Pausing has three tabs: Game, Map and Powers | Drafts approved 27 December 2026. Built, waiting for your playtest. The box is in the speech room until the story needs it |
+| Progress is kept in the player's browser, and carries between places. The game asks the browser not to clear it, and the title says so when a browser refuses to save | You asked for it 27 December 2026. Built. It doesn't follow a player to another browser or device |
+| Oxygen is learned from water weed, a bubble vent and a rusted anchor. Silicon is learned from sand, lightning glass and sandstone | Drafts approved 27 December 2026. The 18 facts are written, and a second reader checked them. Waiting for your approval |
 | Power buttons light up when they'd do something from where you stand | Agreed 27 December 2026 for the normal game. Built. A later hard mode won't light them: players have to know |
 | The three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
@@ -72,13 +73,17 @@ jidka.json                 what the host serves
 data/game.json             which level loads, and which test rooms the title screen offers
 data/materials/iron.json   facts and questions
 data/levels/iron_01.json   the level
+data/materials/oxygen.json, silicon.json   written, but no level uses them yet
+data/map.json              the places, where they are, and which one you start at
+data/people.json           who can speak, and their pictures
+data/levels/speech_room.json     a room for the box everyone's words go in
 data/levels/movement_room.json   a room for trying jumps, swimming and camera angles
 data/levels/power_room.json      a room with every power from the start
 data/levels/element_room.json    a room for the oxygen and silicon moves
 data/powers.json           power names and instructions
 data/metrics.json          speeds, reaches, timings, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
-src/                       rules.js is the game without graphics, render.js draws it, touch.js is the thumb controls, turn.js keeps the controls matched to a turned view
+src/                       rules.js is the game without graphics, render.js draws it, journey.js carries progress between places, and CLAUDE.md lists the rest
 tests/                     checks, scripted player, local server
 tools/                     the build, the live check, screenshots, blind playtests, sprite drawing
 CLAUDE.md                  commands, rules and traps for a new thread
@@ -86,7 +91,7 @@ vendor/                    three.js and two fonts
 ```
 
 - Game code never names a material. `tests/content.test.mjs` splits names in `src/` into words, so `iron_spike`, `IronGate` and `IRON_COST` fail but `Environment` passes.
-- Every data file and save has a `schema_version`. Saves from other versions are ignored.
+- Every data file and save has a `schema_version`. Saves from version 1, before there was a map, are converted. Saves from any other version are ignored.
 
 A material, cut to one fact and question:
 
@@ -155,7 +160,8 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `powers` lists the powers you have from the start. Nothing in the level has to teach those. The level check knows the sword clears plants, and a pocket clears cracked walls. It ignores the other oxygen and silicon moves, so a level that gives them has to be possible without them. `enemy_armour` set to `false` starts enemies without armour.
 - `enemy_wakes_on` is the power whose unlock wakes the enemy. Coming close does too.
 - `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy`, `gate`, `vine`, `crack` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at. With `close`, a hint shows whenever you're that near its mark, ahead of earlier ones.
-- `lines` are messages for events such as `wake`.
+- `lines` are messages for events such as `wake`, and `try` is the advice after a fall. `end` is what the last screen says.
+- `scenes` are talks. `when` is `arrive`, or anything `until` takes. Each line has `text`, and may have `who` and up to three `choices`. `skip` allows skipping. Each scene plays once, and its `id` starts with the level's.
 
 A level passes if the exit can be reached with easy jumps, every power is needed even with perfect ones, and there's nowhere to get trapped.
 
@@ -203,6 +209,13 @@ You approve facts, art and tools, judge the fun, and merge.
 - The scripted player's choices must be steady, or it dithers forever.
 - [Cloud project threads](https://code.claude.com/docs/en/claude-projects) read `CLAUDE.md` and skills, but skip hooks and MCP settings. Unbreakable rules belong in CI.
 
+## Saves
+
+- One save holds the whole trip, under `save/game` in the browser's `localStorage`: what you know, the people you chose, and how you left each place. Each test room has its own.
+- What you carry (powers, facts, scenes you've seen) goes everywhere. What you built or beat stays where it was.
+- A lesson, a question and a talk are saved halfway, and come back at the same spot with the same answers in the same order.
+- Finishing a place keeps it. You can walk round it again.
+
 ## If we move to Godot
 
 - GDScript on 4.7.2 is proposed for this case only. C# can't be exported to the web in Godot 4.
@@ -226,7 +239,7 @@ One thread each, in order.
 
 **Now:** the main game, in four milestones, described in `briefs/main-game.md`. The owner keeps that file outside the repo. It's newer than this one, and wins where they disagree. In order: the frame (the new look, map, menus and saves that carry between places), the lake, the oasis, then the ironworks and home.
 
-**Next, agreed with the owner on 27 December 2026.** Steps 1 and 2 are done, and the owner has played step 2. Step 3 is part of the frame, the first milestone above.
+**Next, agreed with the owner on 27 December 2026.** Steps 1 and 2 are done, and the owner has played step 2. Step 3 is part of the frame, the first milestone above, which is built and waiting to be played.
 
 1. **Mock-ups** of the whole screen, in this order: phone upright in a fight, phone sideways, desktop, choosing between many powers, then the Help and powers screen.
 2. **Hands apart from alchemy**, built to the layout the owner picked:
@@ -235,7 +248,7 @@ One thread each, in order.
    - One swing cuts a hedge (`vine` cells). Pockets still smother them, and can do it from further off.
    - Shape only makes bridges. Done.
    - Leave room for an item button, but don't build items. Nothing in the game can be carried yet.
-3. **The new look**, from the mock-ups the owner picked:
+3. **The new look**, from the mock-ups the owner picked. Built, waiting for the owner's playtest:
    - Phone: a panel below the picture, or a grip on each side when it's sideways. The camera keeps characters the same size and shows less around them.
    - Hints show in the panel for a few seconds, then go. A lamp brings them back. Help can keep them on or turn them off.
    - Near something to study, the hint becomes the Study button. With no powers yet, there's no power row.
@@ -249,6 +262,7 @@ Also later, asked for by the owner on 26 December 2026:
 
 - AI-generated cutscene sprites in higher detail, to show emotion. The tool still needs approval.
 - Higher-level abilities, and ways to customize them.
+- Saves that follow a player to another device. That needs accounts or codes, and somewhere to keep them.
 - A hard mode where power buttons don't light up, so players have to know what works (asked for 27 December 2026).
 - Tools made with alchemy from several elements, once a player has mastered all of them.
 

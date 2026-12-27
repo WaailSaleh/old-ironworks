@@ -61,7 +61,7 @@ function climb(game, height) {
   const move = walkTo(game, { x: foot.x - (ledge.x - foot.x), z: foot.z - (ledge.z - foot.z) }); return move ? { move } : { use: "block", at: ledge };
 }
 
-// Returns one of: { move }, { use: power, at }, { swing: at }, { press: key }, { wait: true }, { stuck: why }
+// Returns one of: { talk: which answer, or null }, { move }, { use: power, at }, { swing: at }, { press: key }, { wait: true }, { stuck: why }
 export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = {} } = {}) {
   const { state, level } = game, p = state.player;
   if (state.mode === "study") {
@@ -70,6 +70,7 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
     if (s.phase === "quiz") { if (s.question.picked !== null) return { next: true }; const wrong = state.stats.wrong < missFirst; return { answer: wrong ? (s.question.right + 1) % 4 : s.question.right }; }
     return { next: true };
   }
+  if (state.mode === "talk") return { talk: game.lineNow().choices ? 1 : null };
   if (state.mode !== "play") return { wait: true };
   if (state.unlocked.includes("root")) return tryMoves(game, memo);
   if (!level.studies.length && !state.unlocked.length) return travel(game, level.exit, memo);
@@ -141,6 +142,7 @@ export function playThrough(game, { seconds = 400, dt = 1 / 60, react = 0, ...ho
     else if (want.test !== undefined) game.runTest(game.state.study.layer.facts[want.test].test);
     else if (want.answer !== undefined) game.answer(want.answer);
     else if (want.next) { const s = game.state.study; if (s.phase === "tests") game.startQuiz(); else if (s.phase === "quiz") game.next(); else game.closeStudy(); }
+    else if (want.talk !== undefined) game.talkOn(want.talk);
     else if (want.use) game.usePower(want.use, want.at);
     else if (want.swing) game.swing(want.swing);
     game.step(dt, want.move ?? { x: 0, z: 0 });

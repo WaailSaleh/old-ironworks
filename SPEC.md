@@ -8,7 +8,7 @@ A fresh AI thread needs only this file, `TOOLS.md` and the repo.
 
 One small level that proves one idea: understanding a material is what gives you power over it.
 
-**Out for now:** open world, other materials, story, crafting, multiplayer, image generators.
+**Out for now:** open world, crafting, multiplayer, image generators. The story, oxygen and silicon come next: see "Now" below.
 
 ## Decisions
 
@@ -31,9 +31,13 @@ One small level that proves one idea: understanding a material is what gives you
 | One tilted camera, 30 degrees by default. 45 and 60 are options in the Help menu | Agreed 27 December 2026 |
 | Oxygen gives Bubble, Dash and Slow fall. Silicon gives Root, Dash and Burst | You chose these 27 December 2026. They replace the oxygen and sand abilities in the brief. Built in the element room, waiting for your playtest |
 | Bubble also leaves pockets of oxygen, made from water or air. Flames make them burst, which hurts enemies and brings down cracked walls. Plants wilt in them | You asked for it 27 December 2026. Built in the element room, waiting for your playtest. Oxygen feeds a flame but doesn't burn, and plants die because it pushes out carbon dioxide. Study facts on both need sources |
-| The player has a sword from the start. It never uses alchemy, does nothing to armour, and cuts a hedge in one swing | Agreed 27 December 2026. Built, waiting for your playtest. It also works under water, which is a guess |
+| The player has a sword from the start. It never uses alchemy, does nothing to armour, and cuts a hedge in one swing | Agreed 27 December 2026. Built. It also works under water, which is a guess |
 | Shape only makes bridges | Agreed 27 December 2026. Built |
 | Screen layout: Handheld. A panel holds every button and word, with nothing written over the picture on a phone. Powers can be sorted by element, type, newest, most used or your own order | You picked it 27 December 2026 from mock-ups. The buttons work this way now. The panel, sorting and new look come next |
+| The main game runs lake, oasis, ironworks and back. The oasis is the hub, and replaces the town in the brief | Drafts approved 27 December 2026. Not built |
+| Pressing Start opens a map that shows only the places you know | Drafts approved 27 December 2026. Not built |
+| Everyone's words go in one shared box. Pausing has three tabs: Game, Map and Powers | Drafts approved 27 December 2026. Not built |
+| Oxygen is learned from water weed, a bubble vent and a rusted anchor. Silicon is learned from sand, lightning glass and sandstone | Drafts approved 27 December 2026. The facts aren't written |
 | Power buttons light up when they'd do something from where you stand | Agreed 27 December 2026 for the normal game. Built. A later hard mode won't light them: players have to know |
 | The three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
@@ -220,9 +224,9 @@ One thread each, in order.
 5. **Fight and pacing.** Tune `data/metrics.json` from your playtest, on desktop and on a phone. No real phone has run it yet, only a browser pretending to be one. *Done when* you say it feels right and the tests pass.
 6. **Second material.** Data only, plus models for its study objects in `src/render.js`. *Done when* you can play it to the end.
 
-**Now:** level 1, described in `briefs/level-1.md`. It's newer than this file, and wins where they disagree. Milestone 1, the movement room, is built on the `level-1` branch and waiting for your playtest: pick a camera angle, and say whether jumping feels right. Milestone 2 starts after that.
+**Now:** the main game, in four milestones, described in `briefs/main-game.md`. The owner keeps that file outside the repo. It's newer than this one, and wins where they disagree. In order: the frame (the new look, map, menus and saves that carry between places), the lake, the oasis, then the ironworks and home.
 
-**Next, agreed with the owner on 27 December 2026.** Step 1 is done and step 2 is built, waiting for the owner to play it. Step 3 starts after that.
+**Next, agreed with the owner on 27 December 2026.** Steps 1 and 2 are done, and the owner has played step 2. Step 3 is part of the frame, the first milestone above.
 
 1. **Mock-ups** of the whole screen, in this order: phone upright in a fight, phone sideways, desktop, choosing between many powers, then the Help and powers screen.
 2. **Hands apart from alchemy**, built to the layout the owner picked:
@@ -253,4 +257,5 @@ Also later, asked for by the owner on 26 December 2026:
 - **Engine:** any thread can run and test web-native, and it's already where players are. Godot brings an editor and easier desktop and console export, but every thread has to install it.
 - **Should powers use the facts?** A blind tester finished the level and liked the powers, but learned nothing from using them. For example, salt water could weaken the gate before Break works on it.
 - **Should a wrong answer cost something?** Today you can guess your way through.
+- **Powers in the ironworks:** players will arrive with Dash and Burst, which could skip the ledge or the canal. The plan is to redesign the level, not take powers away.
 - **Name:** none yet. "The old ironworks" is only the level's title.

@@ -36,10 +36,14 @@ try {
     use: async (power, now) => { if (now.selected !== power) await page.keyboard.press(`Digit${now.order.indexOf(power) + 1}`); if (await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id === "view", now.at)) await page.mouse.click(now.at.x, now.at.y); else await page.keyboard.press("KeyF"); }, // if a button is in the way, use it on whatever is closest
   };
   const cdp = phone && (await page.context().newCDPSession(page)), { height } = page.viewportSize(), rest = { x: 70, y: height - 90 }, on = new Map(); let down = false; // on: every finger touching the glass, by number
-  const finger = (type, at, id = 1) => { if (type === "touchEnd") on.delete(id); else on.set(id, { ...at, id }); return cdp.send("Input.dispatchTouchEvent", { type: type === "touchEnd" && on.size ? "touchMove" : type, touchPoints: [...on.values()] }); }; // to lift one finger of two, Chrome wants a move that leaves it out
+  const finger = (type, at, id = 1) => { // Chrome's touchEnd lifts the fingers it's given, and leaves the rest down
+    if (type === "touchEnd") { const up = on.get(id); on.delete(id); return cdp.send("Input.dispatchTouchEvent", { type, touchPoints: on.size ? [up] : [] }); }
+    on.set(id, { ...at, id }); return cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [...on.values()] });
+  };
+  const frames = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); // Chrome holds moves, and lifting one finger of two, until the next frame
   const thumb = {
     begin: () => page.locator("#play").tap(), study: () => page.locator(".prompt").tap(), test: (i) => page.locator(".tests > *").nth(i).tap(), answer: (i) => page.locator(".options button").nth(i).tap(), next: () => page.locator(".study .main").tap(),
-    walk: async (m) => { if (!m) { if (down) await finger("touchEnd"); down = false; return; } if (!down) await finger("touchStart", rest); down = true; const l = Math.hypot(m.x, m.z) || 1, to = { x: rest.x + (m.x / l) * 44, y: rest.y + (m.z / l) * 44 }, was = on.get(1); if (Math.hypot(was.x - to.x, was.y - to.y) < 2) return; await finger("touchMove", to); await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))); }, // Chrome only passes a move on with its next real frame
+    walk: async (m) => { if (!m) { if (down) await finger("touchEnd"); down = false; return; } if (!down) await finger("touchStart", rest); down = true; const l = Math.hypot(m.x, m.z) || 1, to = { x: rest.x + (m.x / l) * 44, y: rest.y + (m.z / l) * 44 }, was = on.get(1); if (Math.hypot(was.x - to.x, was.y - to.y) < 2) return; await finger("touchMove", to); await frames(); }, // Chrome only passes a move on with its next real frame
     jump: async (hold) => { if (hold === on.has(2)) return; if (!hold) return finger("touchEnd", null, 2); const b = await page.locator(".jump").boundingBox(); await finger("touchStart", { x: b.x + b.width / 2, y: b.y + b.height / 2 }, 2); },
     use: async (power, now) => { await thumb.walk(null); if (now.selected !== power && !now.fighting) await page.locator(".slot").nth(now.order.indexOf(power)).tap(); await page.locator(".action").tap(); },
   };
@@ -50,7 +54,10 @@ try {
   const turnWhileWalking = async () => { // the other thumb taps Turn, or a finger hits Q: you should keep going the same way in the world
     const at = () => page.evaluate(() => { const p = window.game.state.player; return { x: p.x, z: p.z, q: window.game.view.quarter }; }), a = await at();
     await walk({ x: 1, z: 0 }); await tick(4); const b = await at();
-    if (phone) { const r = await page.locator('.tools [aria-label="Turn the view"]').boundingBox(); await finger("touchStart", { x: r.x + r.width / 2, y: r.y + r.height / 2 }, 2); await finger("touchEnd", null, 2); } else await page.keyboard.press("KeyQ");
+    if (phone) { const r = await page.locator('.tools [aria-label="Turn the view"]').boundingBox(); await finger("touchStart", { x: r.x + r.width / 2, y: r.y + r.height / 2 }, 2); await finger("touchEnd", null, 2); await frames();
+      const other = await page.evaluate(() => { const s = window.game.state; return window.game.powers.findIndex((p) => p !== s.selected && s.unlocked.includes(p)); });
+      if (other >= 0) { const b = await page.locator(".slot").nth(other).boundingBox(); await finger("touchStart", { x: b.x + b.width / 2, y: b.y + b.height / 2 }, 2); await finger("touchEnd", null, 2); await frames(); if (!(await page.evaluate((i) => window.game.state.selected === window.game.powers[i], other))) problems.push("a power can't be picked while walking"); }
+    } else await page.keyboard.press("KeyQ");
     await tick(4); const c = await at(); await walk(null); if (c.q !== (a.q + 1) % 4) problems.push("couldn't turn the view while walking"); quarter = c.q;
     const s = { x: b.x - a.x, z: b.z - a.z }, t = { x: c.x - b.x, z: c.z - b.z }; if ((s.x * t.x + s.z * t.z) / (Math.hypot(s.x, s.z) * Math.hypot(t.x, t.z)) < 0.99) problems.push(`turning while walking changed direction from ${JSON.stringify(s)} to ${JSON.stringify(t)}`); await tick(90);
   };

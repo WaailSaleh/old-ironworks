@@ -23,9 +23,11 @@ export function createUI({ stage, game, view, powers, act }) {
 
   // ----- always on screen -----
   const goal = h("p", { class: "panel goal", role: "status" }), hearts = h("div", { class: "panel hearts", role: "img" });
-  const slots = ORDER.map((p, i) => h("button", { class: "slot", "aria-pressed": "false", disabled: true, onclick: (e) => { act.select(p); e.currentTarget.blur(); } }, h("kbd", {}, String(i + 1)), pixels(`icon_${p}`), h("span", {}, "Locked")));
-  let touched = false; // a second finger never makes a click, so with a thumb on the stick, Turn has to act on the touch itself
-  const turnButton = h("button", { "aria-label": "Turn the view", onpointerdown: (e) => { touched = e.pointerType !== "mouse"; if (touched) act.turn(); }, onclick: (e) => { if (!touched || !e.detail) act.turn(); touched = false; e.currentTarget.blur(); } }, "Turn"), soundButton = h("button", { class: "sound", onclick: (e) => { act.sound(); e.currentTarget.blur(); } }, "Sound on"), dim = h("div", { class: "dim", "aria-hidden": "true" });
+  // A second finger never makes a click, so with a thumb on the stick these have to act on the touch itself
+  const onTap = (run) => { let touched = false; return { onpointerdown: (e) => { touched = e.pointerType !== "mouse"; if (touched) run(); }, onclick: (e) => { if (!touched || !e.detail) run(); touched = false; e.currentTarget.blur(); } }; };
+  for (const k of document.querySelectorAll(".last-power")) k.textContent = ORDER.length;
+  const slots = ORDER.map((p, i) => h("button", { class: "slot", "aria-pressed": "false", disabled: true, ...onTap(() => act.select(p)) }, h("kbd", {}, String(i + 1)), pixels(`icon_${p}`), h("span", {}, "Locked")));
+  const turnButton = h("button", { "aria-label": "Turn the view", ...onTap(() => act.turn()) }, "Turn"), soundButton = h("button", { class: "sound", onclick: (e) => { act.sound(); e.currentTarget.blur(); } }, "Sound on"), dim = h("div", { class: "dim", "aria-hidden": "true" });
   const prompt = h("button", { class: "panel prompt", hidden: true, onclick: () => act.openStudy() }), action = h("button", { class: "action", "aria-label": "Use your power", hidden: true, onpointerdown: (e) => { e.preventDefault(); act.auto(); } }), jump = h("button", { class: "jump", "aria-label": "Jump" }, "Jump"), say = h("p", { class: "panel say off", role: "status" });
   jump.addEventListener("pointerdown", (e) => { e.preventDefault(); try { jump.setPointerCapture(e.pointerId); } catch { /* a made-up pointer in a test */ } jump.classList.add("held"); act.jump(true); }); // hold it to go higher
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) jump.addEventListener(type, () => { jump.classList.remove("held"); act.jump(false); });

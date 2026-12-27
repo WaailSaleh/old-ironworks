@@ -295,8 +295,14 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
 
   const grounded = (p) => !p.air && !p.swim;
   const stun = (e, t) => { wake(e); e.t = Math.max(t, e.phase === "stagger" ? e.t : 0); e.phase = "stagger"; };
+  function dashAlong(p, d, along, r) { // graze a wall and you slide on at full speed. Straight into one stops you
+    const x = p.x, z = p.z; if (slide(p, d.x * along, d.z * along, r, d.wet ? climbNow(p) : M.world.climb)) return;
+    const movedX = Math.abs(p.x - x) > 1e-6, axis = movedX ? "x" : "z", other = movedX ? "z" : "x";
+    if ((movedX || Math.abs(p.z - z) > 1e-6) && Math.abs(d[axis]) >= 0.35) { d[axis] = Math.sign(d[axis]); d[other] = 0; } else if (!d.up) { p.x = x; p.z = z; settle(p); }
+  }
   function dashOn(p, dt) {
-    const d = p.dash, spec = M.powers[d.wet ? "stream" : "dash"], r = M.player.radius, along = spec.speed * dt * (d.up ? 0.6 : 1), free = slide(p, d.x * along, d.z * along, r, d.wet ? climbNow(p) : M.world.climb);
+    const d = p.dash, spec = M.powers[d.wet ? "stream" : "dash"], r = M.player.radius, along = spec.speed * dt * (d.up ? 0.6 : 1);
+    const x = p.x, z = p.z; dashAlong(p, d, along, r);
     p.moving = true; p.vy = 0; d.t -= dt;
     if (d.wet) {
       if (cellAt(p.x, p.z).kind !== "water") { p.dash = null; return; }
@@ -304,7 +310,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
       if (d.up && y >= skin) { Object.assign(p, { dash: null, lift: skin - p.ground, air: true, swim: false, leaping: true, boost: true, vy: Math.sqrt(2 * J.rise_gravity * spec.leap), away: Infinity }); emit("splash", { x: p.x, z: p.z }); return; } // straight up and out
       p.lift = Math.max(0, Math.min(skin, y) - p.ground); p.air = p.lift > 0; p.swim = true;
     } else for (const e of state.enemies) if (e.alive && !d.hit.includes(e) && gap2(e, p) < enemyStats.radius + r + 0.15 && Math.abs(feet(p) - e.ground) < enemyStats.height) { d.hit.push(e); strike(e, spec.damage); if (e.alive) stun(e, spec.stun); }
-    if (d.t <= 0 || !free) { p.dash = null; if (p.air) p.away = Infinity; } // no jumping off thin air afterwards
+    if (d.t <= 0 || (!d.up && p.x === x && p.z === z)) { p.dash = null; if (p.air) p.away = Infinity; } // no jumping off thin air afterwards
   }
   function leapOn(p, dt) {
     const l = p.leap, k = (l.t = Math.min(1, l.t + dt / l.time)), y = l.from.y + (l.to.y - l.from.y) * k + 4 * M.powers.burst.arc * k * (1 - k);
@@ -335,7 +341,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     if (power === "stream") return p.swim ? here("stream", { cells: path(M.powers.stream.speed * M.powers.stream.time) }) : no("dry");
     if (power === "drift") return p.air || p.swim ? here("drift") : no("ground");
     if (power === "root" && at) return here("root", { cells: [cellAt(at.x, at.z)], foe: at });
-    if (!grounded(p)) return no("air"); // the rest push off from the ground, or hold on to it
+    if (!grounded(p)) return no(p.swim ? "wet" : "air"); // the rest push off from the ground, or hold on to it
     if (power === "root") return here(p.rooted ? "loose" : "anchor");
     if (power === "dash") return here("dash", { cells: path(M.powers.dash.speed * M.powers.dash.time) });
     const land = at && landingBy(at); return land ? here("pounce", { cells: [cellAt(land.x, land.z)], foe: at, land }) : here("burst");

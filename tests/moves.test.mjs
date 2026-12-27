@@ -20,7 +20,7 @@ test("the room can be finished on foot, and by using every move", () => {
 test("water moves need water, and ground moves need ground", () => {
   const land = start(3.5, 3.5), water = deep();
   for (const m of ["bubble", "stream", "drift"]) { assert.equal(use(land, m).ok, false, m); steps(land, 60); }
-  for (const m of ["root", "dash", "burst"]) { assert.equal(use(water, m).why, "air", m); steps(water, 60); }
+  for (const m of ["root", "dash", "burst"]) { assert.equal(use(water, m).why, "wet", m); steps(water, 60); }
   assert.ok(!land.state.player.bubble && !land.state.player.dash && !water.state.player.dash && !water.state.player.rooted);
 });
 
@@ -47,6 +47,12 @@ test("a slow fall catches you even at full speed, and ends when you land", () =>
 test("the dash crosses the pit from its hint, and a jump in mid-dash can't be added", () => {
   const [c, r] = room.goals.find((g) => g.until === "used:dash").mark, game = start(c + 0.5, r + 0.5), p = game.state.player; assert.equal(game.cellAt(c + 1.5, r + 0.5).kind, "pit"); use(game, "dash"); const log = steps(game, 60); assert.ok(!log.includes("lost")); assert.equal(game.cellAt(p.x, p.z).kind, "floor"); assert.ok(p.x > c + 3);
   const short = start(c - 0.6, r + 0.5); use(short, "dash"); assert.ok(!steps(short, 40, { jump: true }).includes("jump")); // from too far back you fall, and jumping off thin air doesn't help
+});
+
+test("a dash that grazes a wall slides along it, and one straight into it stops", () => {
+  for (const [z, dz] of [[1.3, -1], [1.3, -0.02]]) { const game = start(20.4, z), p = game.state.player; use(game, "dash", 1, dz); const log = steps(game, 60); assert.ok(!log.includes("lost") && p.x > 23.9, `${dz}: ${p.x}`); }
+  const head = start(20.4, 1.3), q = head.state.player; use(head, "dash", 0.05, -1); steps(head, 30); assert.ok(Math.abs(q.x - 20.4) < 0.1 && !q.dash);
+  for (const [dx, dz] of [[0, -1], [1, -1], [1, -0.1]]) { const wet = start(10, 1.28), s = wet.state.player; let top = 0; steps(wet, 5); steps(wet, 5, { jump: true }); use(wet, "stream", dx, dz); for (let i = 0; i < 90; i++) { steps(wet, 1, { jump: true }); top = Math.max(top, wet.feet(s)); } assert.ok(top > room.water_level + 1.2, `${dx},${dz}: ${top}`); }
 });
 
 test("the dash hits each enemy once, and nothing can hurt you during it", () => {

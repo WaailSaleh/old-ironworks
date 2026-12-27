@@ -135,13 +135,14 @@ textarea { width: 100%; font: 15px/1.4 var(--body); color: var(--cream); backgro
 .touch .playing .stick.held { background: rgb(58 31 36 / .45); border-color: rgb(255 244 226 / .75); } .stick.held i { background: var(--hot); }
 .touch .action:not([hidden]) { display: grid; place-items: center; right: 34px; bottom: 148px; width: 72px; height: 72px; padding: 0; background: var(--hot); box-shadow: 4px 0 var(--hot), -4px 0 var(--hot), 0 4px var(--hot), 0 -4px var(--hot), 8px 0 var(--edge), -8px 0 var(--edge), 0 8px var(--edge), 0 -8px var(--edge); touch-action: none; }
 .touch .jump { display: grid; place-items: center; right: 24px; bottom: 28px; width: 92px; height: 92px; padding: 0; font-size: 28px; background: var(--panel); box-shadow: 4px 0 var(--panel), -4px 0 var(--panel), 0 4px var(--panel), 0 -4px var(--panel), 8px 0 var(--edge), -8px 0 var(--edge), 0 8px var(--edge), 0 -8px var(--edge); touch-action: none; }
+.touch .hud button { touch-action: none; } /* or a thumb that slides off one starts a scroll, and the other thumb stops working */
 .touch .jump.held { background: var(--line); }
 .touch .action:active { background: #ffd98a; } .action canvas { width: 48px; height: 48px; image-rendering: pixelated; }
 .touch .powers { left: auto; translate: none; right: 142px; bottom: 28px; gap: 18px; }
 .touch .slot { width: 60px; min-height: 60px; padding: 5px 2px 3px; font-size: 18px; gap: 0; } .touch .slot canvas { width: 32px; height: 32px; }
 .touch .slot kbd, .touch .prompt kbd { display: none; }
 .touch .prompt:not(.again) { padding: 10px 14px; background: var(--hot); color: var(--ink); box-shadow: 0 4px #a86a12, 4px 0 var(--hot), -4px 0 var(--hot); }
-.touch .tools { top: 24px; bottom: auto; right: 178px; flex-direction: row; } .touch .tools button { min-height: 38px; padding: 6px 10px; font-size: 19px; }
+.touch .tools { top: 24px; bottom: auto; right: 178px; flex-direction: row; } .touch .tools button { min-width: 44px; min-height: 44px; text-align: center; padding: 6px 10px; font-size: 19px; }
 .touch .goal { max-width: calc(100% - 420px); font-size: 16px; } .touch .hearts canvas { width: 22px; height: 20px; }
 .touch .say { top: 92px; bottom: auto; }
 .touch .title, .touch .over, .touch .middle { touch-action: pan-y; }
@@ -159,9 +160,13 @@ textarea { width: 100%; font: 15px/1.4 var(--body); color: var(--cream); backgro
 @media (max-height: 740px) and (min-aspect-ratio: 5/4) { .title, .study, .over { zoom: .88; } }
 @media (max-height: 640px) and (min-aspect-ratio: 5/4) { .title, .hud, .study, .over { zoom: .78; } }
 @media (max-height: 420px) and (min-aspect-ratio: 5/4) { .title { zoom: .68; } .study, .over { zoom: .74; } }
+/* Zoomed-out panels still need buttons a thumb can hit. */
+@media (max-height: 640px) and (min-aspect-ratio: 5/4) { .touch .tools button, .touch .over button { min-width: 57px; min-height: 57px; } }
+@media (max-height: 420px) and (min-aspect-ratio: 5/4) { .touch .over button { min-height: 60px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 /* Turn, Sound and Help have to fit beside the hearts on a narrow phone. */
 @media (max-width: 420px) and (orientation: portrait) { .touch .tools { gap: 11px; } .touch .tools button { font-size: 16px; padding: 6px 5px; } }
+@media (max-width: 385px) and (orientation: portrait) { .touch .hearts { zoom: .8; } }
 @media (max-width: 359px) and (orientation: portrait) { .touch .hearts { zoom: .72; } .touch .tools { gap: 9px; } .touch .tools button { font-size: 15px; padding: 6px 3px; } }
 .dim { inset: 0; opacity: 0; transition: opacity .3s; background: radial-gradient(ellipse at 50% 50%, rgb(6 22 34 / .5), rgb(4 12 22 / .96) 62%); }
 .angles { align-items: center; } .angles button[aria-pressed=true] { background: var(--hot); color: var(--ink); }

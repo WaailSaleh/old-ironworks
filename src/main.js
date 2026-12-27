@@ -16,11 +16,13 @@ let touching = matchMedia("(hover: none) and (pointer: coarse)").matches;
 const FREEZE = { clang: 0.04, hit: 0.07, strip: 0.09, crash: 0.09, hurt: 0.08, crumble: 0.06, enemy_down: 0.12 };
 const sound = createSound(store.get("sound") !== "off");
 
-function run(content, save, open) {
+function run(content, save, open, angle = null) {
   const { level: levelData, material, metrics, powers, sprites } = content, saveKey = `save/${levelData.id}`;
   const stop = new AbortController(), listen = (on, type, fn) => on.addEventListener(type, fn, { signal: stop.signal });
   const canvas = document.createElement("canvas"); canvas.id = "view"; canvas.setAttribute("aria-label", "The game"); stage.prepend(canvas);
   const game = createGame({ levelData, material, metrics, save }), { state } = game, view = createView(canvas, game, sprites);
+  const lessons = game.level.studies.filter((s) => !game.level.given.includes(s.layer.power)).map((s) => s.layer); // what there is to learn here
+  if (angle !== null) while (view.angle !== angle) view.nextAngle();
   const keys = new Set(), steer = createSteering(), pointer = { x: 0, y: 0, used: false };
   let paused = !open, helping = false, wanted = 0, aimWith = "pointer", freeze = 0, now = 0, last = 0, frame = 0, saveIn = 3, aim = null;
   const jump = { keys: false, thumb: false, pressed: false }; // pressed stays on until a step has seen it, so a very quick tap still counts
@@ -44,10 +46,10 @@ function run(content, save, open) {
     turn: () => { if (paused || state.mode !== "play") return; sound.wake(); view.turn(); },
     leave: () => { keep(); end(); title.hidden = false; boot(); },
     sound: () => { sound.wake(); const on = sound.toggle(); store.set("sound", on ? "on" : "off"); ui.setSound(on); },
-    restart: () => { store.set(saveKey, null); end(); current = run(content, null, true); },
+    restart: () => { store.set(saveKey, null); end(); current = run(content, null, true, game.level.testRoom ? view.angle : null); },
     summary: () => {
       const s = state.stats, marks = Object.entries(s.marks).map(([k, t]) => `  ${clock(t)} ${k.replace(":", " ")}`);
-      return [`${levelData.title}: ${state.mode === "won" ? `finished in ${clock(s.time)}` : `not finished yet, ${clock(s.time)} so far`}`, ...(material.layers.length ? [`Right first try: ${s.firstTry} of ${material.layers.flatMap((l) => l.facts).length}`, `Missed: ${s.missed.join(", ") || "none"}`] : [`Camera view: ${view.angle + 1}`]), `Falls: ${s.falls}`, "Reached:", ...marks].join("\n");
+      return [`${levelData.title}: ${state.mode === "won" ? `finished in ${clock(s.time)}` : `not finished yet, ${clock(s.time)} so far`}`, ...(lessons.length ? [`Right first try: ${s.firstTry} of ${lessons.flatMap((l) => l.facts).length}`, `Missed: ${s.missed.join(", ") || "none"}`] : [`Camera view: ${view.angle + 1}`]), `Falls: ${s.falls}`, "Reached:", ...marks].join("\n");
     },
   };
   const ui = createUI({ stage, game, view, powers, act });
@@ -81,6 +83,7 @@ function run(content, save, open) {
     else if (e.code === "KeyF") act.auto();
     else if (e.code === "KeyQ") act.turn();
     else if (e.code === "KeyC" && game.level.testRoom) act.angle();
+    else if (e.code === "KeyR" && game.level.testRoom) act.restart();
     else if (digit >= 0 && digit < 3) act.select(["block", "shape", "break"][digit]);
   });
   listen(window, "keyup", (e) => { keys.delete(e.code); if (e.code === "Space") jump.keys = false; });
@@ -144,7 +147,7 @@ async function boot(carried = {}, wanted = null) { // wanted: which level to ope
     const save = readSave(JSON.stringify(carried?.save ?? null), level.id) ?? readSave(store.get(`save/${level.id}`), level.id);
     const content = { level, material, metrics, powers, sprites };
     document.title = document.getElementById("game-name").textContent = level.title; document.getElementById("intro").textContent = level.intro ?? "";
-    document.body.classList.toggle("no-powers", !material.layers.length);
+    document.body.classList.toggle("no-powers", !material.layers.length); document.body.classList.toggle("test-room", !!level.test_room);
     current = run(content, save, !!carried?.open && !!save);
     playButton.disabled = false; playButton.textContent = save ? "Continue" : "Play"; playButton.onclick = () => current.begin();
     const more = []; // the other buttons on the title screen

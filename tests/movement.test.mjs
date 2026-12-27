@@ -187,3 +187,12 @@ test("turning the view while walking doesn't change where you're going until you
   assert.deepEqual(way({ x: 0, z: 1 }, 2), [0, -1]); assert.deepEqual(way(right, 2), [-1, 0]); // steering, then back
   assert.deepEqual(way(right, 3), [-1, 0]); assert.deepEqual(way({ x: 0, z: 0 }, 3), [0, 0]); assert.deepEqual(way(right, 3), [0, 1]); // letting go
 });
+
+test("the power room starts with every power, can be finished, and starts afresh with them too", () => {
+  const levelData = read("levels/power_room"), level = parseLevel(levelData, material), check = checkLevel(level, metrics); assert.deepEqual([check.ok, check.order, check.traps], [true, [], []]);
+  for (let i = 0; i < 20; i++) {
+    const game = createGame({ levelData, material, metrics }); assert.deepEqual(game.state.unlocked, ["block", "shape", "break"]); if (i % 2) game.lighten(true);
+    const run = playThrough(game, { seconds: 120, react: (i % 5) * 0.05 }); assert.equal(run.won, true, run.why); assert.equal(game.state.stats.asked, 0); for (const does of ["block", "bridge", "strip", "gate"]) assert.ok(run.log.some((e) => e.type === does), does);
+  }
+  const back = createGame({ levelData, material, metrics }); place(back, 7.5, 4.6); steps(back, 1); assert.ok(back.usePower("break", { x: 7.5, z: 3.5 }).does === "crumble"); assert.equal(createGame({ levelData, material, metrics, save: readSave(JSON.stringify(back.toSave()), "power_room") }).state.unlocked.length, 3);
+});

@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "id": "power_room",
+  "title": "Power room",
+  "intro": "All three powers, ready to use. Nothing to unlock first.",
+  "material": "iron",
+  "powers": [
+    "block",
+    "shape",
+    "break"
+  ],
+  "enemy_wakes_on": "break",
+  "test_room": true,
+  "low_jump": true,
+  "view": 0,
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    ",": "moss",
+    "~": "gap",
+    "G": "gate",
+    "R": "beam",
+    "P": "player",
+    "E": "enemy",
+    "X": "exit"
+  },
+  "ground": [
+    "########################",
+    "#########XX#############",
+    "#########..#############",
+    "#######R#GG####~~#######",
+    "#..,.....,.....~~..,...#",
+    "#..............~~......#",
+    "#......P.......~~...E..#",
+    "#..............~~......#",
+    "#.,......,.....~~.,....#",
+    "#..........,...~~......#",
+    "########################"
+  ],
+  "height": [
+    "333333333333333333333333",
+    "333333333113333333333333",
+    "333333333113333333333333",
+    "333333313113333113333333",
+    "322221111111111111111113",
+    "322221111111111111111113",
+    "322221111111111111111113",
+    "322221111111111111111113",
+    "322221111111111111111113",
+    "322221111111111111111113",
+    "333333333333333333333333"
+  ],
+  "goals": [
+    {
+      "until": "height:2",
+      "text": "Block: raise one at the foot of the ledge, then walk up.",
+      "mark": [4, 4]
+    },
+    {
+      "until": "bridge",
+      "text": "Shape: bridge the canal.",
+      "mark": [15, 6]
+    },
+    {
+      "until": "enemy",
+      "text": "Break the Clinker's armour, then hit it with a blade or a block."
+    },
+    {
+      "until": "gate",
+      "text": "Break: open the gate, or crumble the rusted beam beside it.",
+      "mark": [9, 3]
+    },
+    {
+      "until": "exit",
+      "text": "Try anything you like. The light is the way out.",
+      "mark": [9, 1]
+    }
+  ],
+  "lines": {
+    "wake": "The Clinker is awake. Step aside when it rears back to charge.",
+    "clang": "Its iron armour shrugs that off. Use Break on it first.",
+    "strip": "The armour is gone. Now hit it with a blade.",
+    "enemy_down": "The Clinker falls apart. Start over to bring it back."
+  }
+}

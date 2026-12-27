@@ -62,6 +62,7 @@ data/game.json             which level loads, and which test rooms the title scr
 data/materials/iron.json   facts and questions
 data/levels/iron_01.json   the level
 data/levels/movement_room.json   a room for trying jumps, swimming and camera angles
+data/levels/power_room.json      a room with every power from the start
 data/powers.json           power names and instructions
 data/metrics.json          speeds, reaches, timings, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
@@ -138,6 +139,7 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `low_jump` gives a level the lower jump, which can't get up one step. Levels from before there was jumping need it, or Block can be skipped.
 - `pit` cells put you back on the last solid ground. `water` cells need `water_level`, in steps, and their height is the bed.
 - `material` can be `null` in a level with nothing to study. `view` is the camera angle it starts with: 0, 1 or 2.
+- `powers` lists the powers you have from the start. Nothing in the level has to teach those.
 - `enemy_wakes_on` is the power whose unlock wakes the enemy. Coming close does too.
 - `goals` are hints, in order. `until` takes `power:`, `height:` or `column:` plus a value, `bridge`, `enemy`, `gate` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at.
 - `lines` are messages for events such as `wake`.

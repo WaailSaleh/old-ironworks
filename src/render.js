@@ -398,7 +398,7 @@ export function createView(canvas, game, art) {
   }
 
   // ----- one frame -----
-  let walk = 0, studyCast = 0, footing = state.player.ground, ahead = 0; // footing: the height you last stood at, so the camera doesn't bob with each jump
+  let walk = 0, studyCast = 0, footing = state.player.ground, ahead = 0, below = 0; // footing: the height you last stood at, so the camera doesn't bob with each jump
   const stand = { x: state.player.x, z: state.player.z, away: false };
   function draw(dt, time, aim, title = false, show = true) {
     const p = state.player, studying = state.mode === "study" ? state.study : null;
@@ -435,8 +435,8 @@ export function createView(canvas, game, art) {
     hero.mesh.position.set(stand.x, hero.y + (fallen ? 0.12 : 0), stand.z); hero.mesh.rotation.z = fallen ? 1.35 : p.swim && p.moving && side ? (flip ? 0.5 : -0.5) : 0; hero.mesh.scale.y = tall();
     hero.mesh.visible = !p.lost && (calm || !!studying || !(p.hurt > 0 && !fallen && Math.floor(time * 14) % 2 === 0));
     hero.mat.color.set(fallen ? "#8f7f8a" : calm && p.hurt > 0 ? "#ff9f8f" : "#ffffff"); hero.blob.position.set(stand.x, hero.y + 0.02, stand.z + 0.03); hero.blob.visible = !p.air && !p.lost;
-    const below = game.shadow(), nothing = below.over === "pit"; landing.visible = p.air && !p.lost && !studying; landing.position.set(below.x, yOf(below.y) + 0.03, below.z); landing.rotation.z = yaw;
-    landing.material.map = nothing ? ringMap : dropMap; landing.material.color.set(nothing ? "#ff9f8f" : "#1f0f13"); landing.material.opacity = nothing ? 0.9 : 0.55; landing.scale.setScalar(clamp(1.1 - (feet - below.y) * 0.12, 0.7, 1.1));
+    const drop = game.shadow(), nothing = drop.over === "pit"; landing.visible = p.air && !p.lost && !studying; landing.position.set(drop.x, yOf(drop.y) + 0.03, drop.z); landing.rotation.z = yaw;
+    landing.material.map = nothing ? ringMap : dropMap; landing.material.color.set(nothing ? "#ff9f8f" : "#1f0f13"); landing.material.opacity = nothing ? 0.9 : 0.55; landing.scale.setScalar(clamp(1.1 - (feet - drop.y) * 0.12, 0.7, 1.1));
 
     // enemies
     state.enemies.forEach((e, i) => {
@@ -488,7 +488,10 @@ export function createView(canvas, game, art) {
     const fight = state.enemies.some((e) => e.alive && !["sleep", "return"].includes(e.phase)), aimAt = radians(fight ? Math.max(CAMERA.fight, CAMERA.angles[angle]) : CAMERA.angles[angle]);
     tilt += (aimAt - tilt) * (Math.abs(aimAt - tilt) < 1e-4 ? 1 : Math.min(1, dt * 4));
     if (state.mode === "play" && p.moving && !p.push) ahead += ((side ? (flip ? -1 : 1) : 0) * CAMERA.ahead * clamp(camera.aspect / 1.5, 0.45, 1) - ahead) * Math.min(1, dt * 1.8);
-    const to = title ? { x: level.start.x + 3.4, y: 0.6, z: level.rows / 2 - 0.6, zoom: 1.22, side: wide ? -1 : 0, lift: wide ? 0 : 1 } : s ? { x: s.x, y: ground + 0.6, z: s.z + 0.2, zoom: 0.55, side: wide ? 1 : 0, lift: wide ? 0 : 1 } : { x: p.x + right.x * (calm || fight ? 0 : ahead) - near.x * 0.4, y: ground + 0.5, z: p.z + right.z * (calm || fight ? 0 : ahead) - near.z * 0.4, zoom: 1, side: 0, lift: wide ? 0 : 0.2 };
+    // From the side, a level's long way runs down the screen, under the buttons. So look further down: at an enemy that's there, or the way you're walking.
+    const lower = state.enemies.filter((e) => e.alive).map((e) => toScreen({ x: e.x - p.x, z: e.z - p.z }, quarter)).filter((v) => v.z > 0 && Math.hypot(v.x, v.z) < 5.5).map((v) => v.z)[0];
+    if (state.mode === "play") below += ((quarter % 2 ? (lower ? Math.min(2.6, lower * 0.8) : facing === "down" ? CAMERA.ahead : 0) : 0) - below) * Math.min(1, dt * 1.8);
+    const to = title ? { x: level.start.x + 3.4, y: 0.6, z: level.rows / 2 - 0.6, zoom: 1.22, side: wide ? -1 : 0, lift: wide ? 0 : 1 } : s ? { x: s.x, y: ground + 0.6, z: s.z + 0.2, zoom: 0.55, side: wide ? 1 : 0, lift: wide ? 0 : 1 } : { x: p.x + right.x * (calm || fight ? 0 : ahead) + near.x * (below - 0.4), y: ground + 0.5, z: p.z + right.z * (calm || fight ? 0 : ahead) + near.z * (below - 0.4), zoom: 1, side: 0, lift: wide ? 0 : 0.2 };
     const f = eye.set ? 1 - Math.exp(-dt * (s ? 5 : 6)) : 1; eye.set = true;
     for (const k of Object.keys(to)) eye[k] += (to[k] - eye[k]) * f;
     const dist = 20.5 * clamp(1.5 / camera.aspect, 1, 1.75) * eye.zoom; shake = Math.max(0, shake - dt * 0.9);

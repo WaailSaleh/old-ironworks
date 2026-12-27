@@ -17,7 +17,7 @@ export function parseLevel(data, from) {
   const layers = new Map(material.layers.map((l) => [l.study_object, l]));
   const rows = data.ground.length, cols = data.ground[0].length;
   if (data.height.length !== rows) throw new Error("ground and height need the same number of rows");
-  const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, view: data.view ?? 0, testRoom: !!data.test_room, rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
+  const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, view: data.view ?? 0, testRoom: !!data.test_room, given: data.powers ?? [], rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
   for (let r = 0; r < rows; r++) {
     if (data.ground[r].length !== cols || data.height[r].length !== cols) throw new Error(`row ${r} is the wrong width`);
     for (let c = 0; c < cols; c++) {
@@ -40,7 +40,8 @@ export function parseLevel(data, from) {
     }
   }
   if (!level.start || !level.exit) throw new Error("a level needs a player and an exit");
-  for (const l of material.layers) if (!level.studies.some((s) => s.layer === l)) throw new Error(`nothing in the level teaches ${l.id}`);
+  for (const p of level.given) if (!layerFor(material, p)) throw new Error(`the level gives "${p}", but ${material.id} has no such power`);
+  for (const l of material.layers) if (!level.given.includes(l.power) && !level.studies.some((s) => s.layer === l)) throw new Error(`nothing in the level teaches ${l.id}`);
   for (const cell of level.cells) if (cell.kind === "water") {
     const where = `row ${cell.r}, column ${cell.c}`;
     if (!(cell.height < level.water)) throw new Error(`${where}: the bed has to be lower than water_level`);
@@ -49,6 +50,7 @@ export function parseLevel(data, from) {
   return level;
 }
 
+const layerFor = (material, power) => material.layers.find((l) => l.power === power);
 const cellIn = (level, x, z) => {
   const c = Math.floor(x), r = Math.floor(z);
   return r < 0 || c < 0 || r >= level.rows || c >= level.cols ? null : level.cells[r * level.cols + c];
@@ -111,7 +113,7 @@ function reachable(level, metrics, has, best) {
 // Can the level be finished? Start with no powers, go everywhere, add the power of each
 // study object in reach, and repeat. Then check that no power could have been skipped.
 export function solveLevel(level, metrics, without = null, best = false) {
-  const has = new Set(), order = [];
+  const has = new Set(level.given), order = []; // given: powers you have from the start
   for (;;) {
     const seen = reachable(level, metrics, has, best);
     const found = level.studies.find((s) => !has.has(s.layer.power) && s.layer.power !== without && around(level, s.cell).some((c) => seen.has(c)));
@@ -128,8 +130,8 @@ function trapsIn(level, metrics, has) {
 }
 export function checkLevel(level, metrics) {
   const run = solveLevel(level, metrics);
-  const skippable = run.order.filter((p) => solveLevel(level, metrics, p, true).exit), traps = run.exit ? trapsIn(level, metrics, new Set(run.order)) : [];
-  return { ok: run.exit && !skippable.length && !traps.length && run.order.length === level.studies.length, ...run, skippable, traps };
+  const skippable = run.order.filter((p) => solveLevel(level, metrics, p, true).exit), lessons = level.studies.filter((s) => !level.given.includes(s.layer.power)), traps = run.exit ? trapsIn(level, metrics, new Set([...level.given, ...run.order])) : [];
+  return { ok: run.exit && !skippable.length && !traps.length && run.order.length === lessons.length, ...run, skippable, traps };
 }
 
 // ---------- content ----------
@@ -177,7 +179,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     mode: "play", time: 0,
     player: { ...level.start, ground: top(cellAt(level.start.x, level.start.z)), facing: "down", flip: false, look: { x: 0, z: 1 }, moving: false, hearts: M.player.hearts, hurt: 0, safe: 0, cast: 0, push: null, ...LANDED(), holding: false, firm: { ...level.start } },
     enemies: level.enemies.map(newEnemy),
-    unlocked: [], learned: [], selected: null, cool: 0, blocks: [], highest: 0, furthest: 0, near: null, study: null, dead: 0,
+    unlocked: [...level.given], learned: level.given.flatMap((p) => layerFor(material, p).facts.map((f) => f.id)), selected: level.given[0] ?? null, cool: 0, blocks: [], highest: 0, furthest: 0, near: null, study: null, dead: 0,
     checkpoint: { ...level.start },
     stats: { time: 0, asked: 0, wrong: 0, firstTry: 0, falls: 0, missed: [], marks: {} },
   };

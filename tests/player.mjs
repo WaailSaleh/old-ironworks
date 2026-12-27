@@ -71,7 +71,7 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
     return { next: true };
   }
   if (state.mode !== "play") return { wait: true };
-  if (!level.studies.length) return travel(game, level.exit, memo);
+  if (!level.studies.length && !state.unlocked.length) return travel(game, level.exit, memo);
   const go = (to, then, close) => { const move = walkTo(game, to, close); return move === undefined ? (p.ground < 1 && state.unlocked.includes("block") ? climb(game, 1) : { stuck: `can't get to ${to.x}, ${to.z}` }) : move ? { move } : then; };
   const goal = level.goals.find((g) => g.text === game.goal())?.until ?? "exit", [kind, value] = goal.split(":");
   const foe = state.enemies.find((e) => e.alive), awake = foe && foe.phase !== "sleep" && foe.phase !== "return";

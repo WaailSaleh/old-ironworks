@@ -25,11 +25,11 @@ export function createUI({ stage, game, view, powers, act }) {
   const goal = h("p", { class: "panel goal", role: "status" }), hearts = h("div", { class: "panel hearts", role: "img" });
   const slots = ORDER.map((p, i) => h("button", { class: "slot", "aria-pressed": "false", disabled: true, onclick: (e) => { act.select(p); e.currentTarget.blur(); } }, h("kbd", {}, String(i + 1)), pixels(`icon_${p}`), h("span", {}, "Locked")));
   let touched = false; // a second finger never makes a click, so with a thumb on the stick, Turn has to act on the touch itself
-  const turnButton = h("button", { "aria-label": "Turn the view", onpointerdown: (e) => { touched = e.pointerType !== "mouse"; if (touched) act.turn(); }, onclick: (e) => { if (!touched || !e.detail) act.turn(); touched = false; e.currentTarget.blur(); } }, "Turn"), soundButton = h("button", { onclick: (e) => { act.sound(); e.currentTarget.blur(); } }, "Sound on"), angleButton = h("button", { hidden: !game.level.testRoom, "aria-label": "Change the camera angle", onclick: (e) => { act.angle(); e.currentTarget.blur(); } });
+  const turnButton = h("button", { "aria-label": "Turn the view", onpointerdown: (e) => { touched = e.pointerType !== "mouse"; if (touched) act.turn(); }, onclick: (e) => { if (!touched || !e.detail) act.turn(); touched = false; e.currentTarget.blur(); } }, "Turn"), soundButton = h("button", { class: "sound", onclick: (e) => { act.sound(); e.currentTarget.blur(); } }, "Sound on"), angleButton = h("button", { hidden: !game.level.testRoom, "aria-label": "Change the camera angle", onclick: (e) => { act.angle(); e.currentTarget.blur(); } });
   const prompt = h("button", { class: "panel prompt", hidden: true, onclick: () => act.openStudy() }), action = h("button", { class: "action", "aria-label": "Use your power", hidden: true, onpointerdown: (e) => { e.preventDefault(); act.auto(); } }), jump = h("button", { class: "jump", "aria-label": "Jump" }, "Jump"), say = h("p", { class: "panel say off", role: "status" });
   jump.addEventListener("pointerdown", (e) => { e.preventDefault(); try { jump.setPointerCapture(e.pointerId); } catch { /* a made-up pointer in a test */ } jump.classList.add("held"); act.jump(true); }); // hold it to go higher
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) jump.addEventListener(type, () => { jump.classList.remove("held"); act.jump(false); });
-  const hud = h("div", { class: "hud", hidden: true }, goal, hearts, h("div", { class: "powers", hidden: !material.layers.length, role: "group", "aria-label": "Powers" }, slots), h("div", { class: "tools" }, turnButton, angleButton, soundButton, h("button", { onclick: () => act.help(true) }, "Help")), prompt, action, jump, say);
+  const hud = h("div", { class: `hud${game.level.testRoom && state.enemies.length ? " crowded" : ""}`, hidden: true }, goal, hearts, h("div", { class: "powers", hidden: !material.layers.length, role: "group", "aria-label": "Powers" }, slots), h("div", { class: "tools" }, turnButton, angleButton, soundButton, h("button", { onclick: () => act.help(true) }, "Help")), prompt, action, jump, say);
   hearts.hidden = !state.enemies.length;
   const study = h("section", { class: "panel study", role: "dialog", "aria-labelledby": "study-name", hidden: true });
   const over = h("div", { class: "over", hidden: true });
@@ -111,21 +111,21 @@ export function createUI({ stage, game, view, powers, act }) {
     over.hidden = !open;
     if (!open) return over.replaceChildren();
     let sure = false;
-    const again = h("button", { onclick: () => { if (sure) return act.restart(); sure = true; again.textContent = "Lose your progress and start over?"; } }, "Start over");
+    const again = h("button", { onclick: () => { if (sure || game.level.testRoom) return act.restart(); sure = true; again.textContent = "Lose your progress and start over?"; } }, "Start over");
     over.replaceChildren(h("section", { class: "panel sheet pause", role: "dialog", "aria-labelledby": "help-name" }, h("h2", { id: "help-name" }, "Paused"),
       [...document.querySelectorAll("#title .keys")].map((k) => k.cloneNode(true)),
       state.unlocked.length ? h("ul", { class: "how" }, state.unlocked.map((p) => h("li", { class: "note" }, h("h3", {}, powers[p].name), h("p", {}, powers[p].how.map(fill).join(" "))))) : null,
-      h("div", { class: "row" }, go("Back to the game", () => act.help(false)), copyButton(), again, leave()),
+      h("div", { class: "row" }, go("Back to the game", () => act.help(false)), copyButton(), h("button", { onclick: (e) => { act.sound(); e.currentTarget.textContent = soundButton.textContent; } }, soundButton.textContent), again, leave()),
       material.layers.some((l) => l.facts.some((f) => !f.approved)) && h("p", { class: "small" }, "The facts in this version are drafts, still waiting for approval.")));
     over.querySelector(".main").focus({ preventScroll: true });
   }
   function drawEnd() {
-    const s = state.stats, facts = material.layers.flatMap((l) => l.facts);
+    const s = state.stats, lessons = game.level.studies.filter((o) => !game.level.given.includes(o.layer.power)).map((o) => o.layer), facts = lessons.flatMap((l) => l.facts);
     over.hidden = false;
     over.replaceChildren(h("section", { class: "panel sheet end", role: "dialog", "aria-labelledby": "end-name" }, h("h2", { id: "end-name" }, "You made it out"),
       h("dl", { class: "score" }, [["Time", clock(s.time)], ...(facts.length ? [["Right first try", `${s.firstTry} of ${facts.length}`], ["Times you fell", String(s.falls)]] : [])].map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v)))),
       h("div", { class: "row" }, go("Play again", act.restart), copyButton(), leave(), facts.length > 0 && h("p", { class: "small" }, "Copies your times and missed questions.")),
-      h("div", { class: "proved" }, material.layers.map((l) => h("div", {}, h("h3", {}, l.title), h("ul", {}, l.facts.map((f) => h("li", {}, f.text))))))));
+      h("div", { class: "proved" }, lessons.map((l) => h("div", {}, h("h3", {}, l.title), h("ul", {}, l.facts.map((f) => h("li", {}, f.text))))))));
     over.querySelector(".main").focus({ preventScroll: true });
   }
 

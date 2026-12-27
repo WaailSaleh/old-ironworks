@@ -107,7 +107,7 @@ test("break: crumbles the thing that taught it, not the others, and that doesn't
 test("a power that can't work says why", () => {
   const game = start(); give(game, "block", "shape", "break"); const why = (power, x, z) => { const t = game.target(power, { x, z }); return [t.does, t.why ?? null]; };
   place(game, 11.5, 5.5); assert.deepEqual(why("block", 13.5, 5.5), ["nothing", "water"]); assert.deepEqual(why("break", 11.5, 6.5), ["nothing", "other"]); place(game, 9.5, 4.5); assert.deepEqual(why("block", 9.5, 2.5), ["nothing", "wall"]);
-  place(game, 22.5, 3.6); assert.deepEqual(why("block", 22.5, 2.5), ["nothing", "gate"]); assert.deepEqual(why("shape", 22.5, 2.5), ["blade", "gate"]);
+  place(game, 22.5, 3.6); assert.deepEqual(why("block", 22.5, 2.5), ["nothing", "gate"]); assert.deepEqual(why("shape", 22.5, 2.5), ["nothing", "other"]);
   game.state.enemies[0].armoured = false; assert.deepEqual(why("break", 22.5, 5.5), ["nothing", "bare"]);
 });
 
@@ -124,10 +124,10 @@ test("break: opens the whole gate", () => {
   assert.ok(game.level.cells.filter((c) => c.kind === "gate").every((c) => c.broken)); game.state.enemies = []; wait(game, 1.5, { x: 0, z: -1 }); assert.equal(game.state.mode, "won");
 });
 
-test("armour stops blades and spikes until break strips it", () => {
+test("armour stops swords and spikes until break strips it", () => {
   const game = start(), foe = game.state.enemies[0]; place(game, foe.x - 1.3, foe.z); give(game, "shape", "block", "break");
-  game.usePower("shape", foe); assert.equal(foe.hp, metrics.enemy.health); game.state.cool = 0; game.usePower("block", foe); assert.equal(foe.hp, metrics.enemy.health);
-  game.state.cool = 0; assert.equal(game.usePower("break", foe).does, "strip"); game.state.cool = 0; game.usePower("shape", foe); assert.equal(foe.hp, metrics.enemy.health - 1);
+  game.swing(foe); assert.equal(foe.hp, metrics.enemy.health); assert.equal(foe.armoured, true); game.state.cool = 0; game.usePower("block", foe); assert.equal(foe.hp, metrics.enemy.health);
+  game.state.cool = 0; assert.equal(game.usePower("break", foe).does, "strip"); game.state.swung = 0; game.swing(foe); assert.equal(foe.hp, metrics.enemy.health - 1);
   game.state.cool = 0; game.usePower("block", foe); assert.equal(foe.hp, metrics.enemy.health - 2);
 });
 
@@ -167,6 +167,7 @@ test("no amount of button mashing can leave you stuck", () => {
     for (let t = 0; t < 25 && state.mode !== "won"; t += 1 / 60) {
       if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) };
       if (state.mode === "play" && state.unlocked.length && random() < 0.06) { const p = state.player; game.usePower(state.unlocked[Math.floor(random() * state.unlocked.length)], { x: p.x + random() * 8 - 4, z: p.z + random() * 8 - 4 }); }
+      if (random() < 0.05) game.swing({ x: state.player.x + random() * 4 - 2, z: state.player.z + random() * 4 - 2 });
       if (random() < 0.004) game.openStudy(); if (state.mode === "study" && random() < 0.05) { if (state.study.phase === "quiz" && state.study.question.picked === null) game.answer(Math.floor(random() * 4)); else game.closeStudy(); }
       if (random() < 0.08) jump = !jump;
       game.step(1 / 60, { ...move, jump });

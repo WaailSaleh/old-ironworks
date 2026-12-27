@@ -20,7 +20,7 @@ k66677k666k6777k
 .kkkkkkkkkkkkkk.
 """, 16, 16)
 
-SHAPE = g("""
+SWORD = g("""
 .............kkk
 ...........kkPPk
 ..........kPPPpk
@@ -37,6 +37,25 @@ SHAPE = g("""
 .kFfkkbvbk......
 kBfk..kkkk......
 kkk.............
+""", 16, 16)
+
+SHAPE = g("""
+................
+................
+....kkkkkkkk....
+..kkPPPPPPPPkk..
+.kPPppppppppPPk.
+kPpppppppppppppk
+kpoooooooooooopk
+kokkokkokkokkook
+kok..k..k..k.kok
+kokkkkkkkkkkkkok
+koooooooooooooOk
+kkOOkkkkkkkkOOkk
+77kOk......kOk77
+6677k......k7766
+56667......76665
+kkkkk......kkkkk
 """, 16, 16)
 
 BREAK = g("""

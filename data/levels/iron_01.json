@@ -86,7 +86,7 @@
     },
     {
       "until": "enemy",
-      "text": "Break the Clinker's armour, then hit it with a blade or a block."
+      "text": "Break the Clinker's armour, then swing your sword."
     },
     {
       "until": "gate",
@@ -109,7 +109,7 @@
     "wake": "The Clinker is awake. Step aside when it rears back to charge.",
     "clang": "Its iron armour shrugs that off.",
     "clang_break": "Its iron armour shrugs that off. Use Break on it first.",
-    "strip": "The armour is gone. Now hit it with a blade.",
+    "strip": "The armour is gone. Now swing your sword.",
     "fell": "You wake up where you last proved something.",
     "enemy_down": "The Clinker falls apart."
   }

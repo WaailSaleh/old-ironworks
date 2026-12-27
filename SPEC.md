@@ -31,6 +31,10 @@ One small level that proves one idea: understanding a material is what gives you
 | One tilted camera, 30 degrees by default. 45 and 60 are options in the Help menu | Agreed 27 December 2026 |
 | Oxygen gives Bubble, Dash and Slow fall. Silicon gives Root, Dash and Burst | You chose these 27 December 2026. They replace the oxygen and sand abilities in the brief. Built in the element room, waiting for your playtest |
 | Bubble also leaves pockets of oxygen, made from water or air. Flames make them burst, which hurts enemies and brings down cracked walls. Plants wilt in them | You asked for it 27 December 2026. Built in the element room, waiting for your playtest. Oxygen feeds a flame but doesn't burn, and plants die because it pushes out carbon dioxide. Study facts on both need sources |
+| The player has a sword from the start. It never uses alchemy, does nothing to armour, and cuts a hedge in one swing | Agreed 27 December 2026. Built, waiting for your playtest. It also works under water, which is a guess |
+| Shape only makes bridges | Agreed 27 December 2026. Built |
+| Screen layout: Handheld. A panel holds every button and word, with nothing written over the picture on a phone. Powers can be sorted by element, type, newest, most used or your own order | You picked it 27 December 2026 from mock-ups. The buttons work this way now. The panel, sorting and new look come next |
+| Power buttons light up when they'd do something from where you stand | Agreed 27 December 2026 for the normal game. Built. A later hard mode won't light them: players have to know |
 | The three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
 | An original world, with no names or characters from Fullmetal Alchemist | Proposed |
@@ -44,7 +48,7 @@ One small level that proves one idea: understanding a material is what gives you
 | Layer | Study | Power | In a fight | Exploring |
 |---|---|---|---|---|
 | What is it? | Ore | Block | Spike under the enemy, or shield that its charge smashes | Step up a ledge |
-| How is it made? | Forge | Shape | Blade (the wall was dropped) | Bridge a gap |
+| How is it made? | Forge | Shape | Nothing. The sword does the hitting | Bridge a gap |
 | How does it fail? | Rusted beam | Break | Strips armour | Crumble a gate |
 
 ## World and look
@@ -142,9 +146,9 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `height` is in steps, or in parts of a step if `height_unit` is set. An easy jump gets up 1.3 steps, or crosses 2 cells.
 - `low_jump` gives a level the lower jump, which can't get up one step. Levels from before there was jumping need it, or Block can be skipped.
 - `pit` cells put you back on the last solid ground. `water` cells need `water_level`, in steps, and their height is the bed.
-- `vine` cells are plants that block the way until a pocket smothers them. `crack` cells are walls that a burst brings down, and need a `fire` cell beside them.
+- `vine` cells are plants that block the way until the sword cuts them or a pocket smothers them. They never need a power. `crack` cells are walls that a burst brings down, and need a `fire` cell beside them.
 - `material` can be `null` in a level with nothing to study. The camera's angles, and which one it starts with, are in `data/metrics.json`.
-- `powers` lists the powers you have from the start. Nothing in the level has to teach those. The level check knows a pocket can clear plants and cracked walls. It ignores the other oxygen and silicon moves, so a level that gives them has to be possible without them. `enemy_armour` set to `false` starts enemies without armour.
+- `powers` lists the powers you have from the start. Nothing in the level has to teach those. The level check knows the sword clears plants, and a pocket clears cracked walls. It ignores the other oxygen and silicon moves, so a level that gives them has to be possible without them. `enemy_armour` set to `false` starts enemies without armour.
 - `enemy_wakes_on` is the power whose unlock wakes the enemy. Coming close does too.
 - `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy`, `gate`, `vine`, `crack` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at. With `close`, a hint shows whenever you're that near its mark, ahead of earlier ones.
 - `lines` are messages for events such as `wake`.
@@ -218,16 +222,22 @@ One thread each, in order.
 
 **Now:** level 1, described in `briefs/level-1.md`. It's newer than this file, and wins where they disagree. Milestone 1, the movement room, is built on the `level-1` branch and waiting for your playtest: pick a camera angle, and say whether jumping feels right. Milestone 2 starts after that.
 
-**Next, agreed with the owner on 27 December 2026.** Not started. Mock-ups come first, and nothing gets built until the owner picks one.
+**Next, agreed with the owner on 27 December 2026.** Step 1 is done and step 2 is built, waiting for the owner to play it. Step 3 starts after that.
 
 1. **Mock-ups** of the whole screen, in this order: phone upright in a fight, phone sideways, desktop, choosing between many powers, then the Help and powers screen.
 2. **Hands apart from alchemy**, built to the layout the owner picked:
    - The player has a sword from the start. Swinging it is its own action, needs no powers and never uses alchemy.
    - It hurts enemies but does nothing to armour, so Break is still needed.
    - One swing cuts a hedge (`vine` cells). Pockets still smother them, and can do it from further off.
-   - Shape only makes bridges. Today it also swings a blade, and picks one by what you aim at.
+   - Shape only makes bridges. Done.
    - Leave room for an item button, but don't build items. Nothing in the game can be carried yet.
-3. **The new look** for the powers and the rest of the screen, from the same mock-ups.
+3. **The new look**, from the mock-ups the owner picked:
+   - Phone: a panel below the picture, or a grip on each side when it's sideways. The camera keeps characters the same size and shows less around them.
+   - Hints show in the panel for a few seconds, then go. A lamp brings them back. Help can keep them on or turn them off.
+   - Near something to study, the hint becomes the Study button. With no powers yet, there's no power row.
+   - Up to five powers stay put and dim. Past that, the row shows the first five that work here, in the player's order, and always the chosen one.
+   - All opens every power, with the game paused: sort by element, type, newest, most used, or your own order. Help has the same list.
+   - The stick, Swing, Jump and the empty item slot never move.
 
 Later: ten materials, plus combinations such as bronze.
 
@@ -235,6 +245,7 @@ Also later, asked for by the owner on 26 December 2026:
 
 - AI-generated cutscene sprites in higher detail, to show emotion. The tool still needs approval.
 - Higher-level abilities, and ways to customize them.
+- A hard mode where power buttons don't light up, so players have to know what works (asked for 27 December 2026).
 - Tools made with alchemy from several elements, once a player has mastered all of them.
 
 ## Still open

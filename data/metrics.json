@@ -7,9 +7,10 @@
   "swim": { "speed": 3.0, "up": 3.2, "sink": 1.3, "ease": 9, "plunge": 4, "deep": 0.7, "reach": 0.6, "leap": 0.35, "breath": 12, "tired": 0.6 },
   "camera": { "angles": [60, 45, 30], "start": 2, "fight": 45, "ahead": 1.6 },
   "study_reach": 1.75,
+  "sword": { "reach": 1.75, "cooldown": 0.5, "damage": 1, "height": 1.3 },
   "powers": {
     "block": { "reach": 3.2, "cooldown": 0.45, "damage": 1, "max_blocks": 4 },
-    "shape": { "reach": 4.6, "cooldown": 0.5, "damage": 1, "blade_reach": 1.75, "span": 3 },
+    "shape": { "reach": 4.6, "cooldown": 0.5, "span": 3 },
     "break": { "reach": 3.4, "cooldown": 0.6 },
     "bubble": { "reach": 4.6, "cooldown": 0.5, "time": 8, "self": 1.2 },
     "pocket": { "cooldown": 1.4, "over": 1.3, "time": 6, "most": 3, "set": 0.35, "touch": 1, "rise": 0.5, "wilt": 1.6, "spread": 0.25, "blast": 2.2, "damage": 2, "stun": 0.5, "shove_range": 1.7, "shove": 6 },

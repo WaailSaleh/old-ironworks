@@ -61,7 +61,7 @@ function climb(game, height) {
   const move = walkTo(game, { x: foot.x - (ledge.x - foot.x), z: foot.z - (ledge.z - foot.z) }); return move ? { move } : { use: "block", at: ledge };
 }
 
-// Returns one of: { move }, { use: power, at }, { press: key }, { wait: true }, { stuck: why }
+// Returns one of: { move }, { use: power, at }, { swing: at }, { press: key }, { wait: true }, { stuck: why }
 export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = {} } = {}) {
   const { state, level } = game, p = state.player;
   if (state.mode === "study") {
@@ -90,7 +90,7 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
   if (foe && state.unlocked.includes("break") && (awake || kind === "enemy")) { // fight
     const d = near(p, foe);
     if (foe.armoured) return d < 4 ? (state.cool <= 0 ? { use: "break", at: foe } : { wait: true }) : go(foe, { wait: true }, 3.5);
-    if (d < 1.7) return state.cool <= 0 ? { use: "shape", at: foe } : { wait: true };
+    if (d < 1.7) return state.swung <= 0 ? { swing: { x: foe.x, z: foe.z } } : { wait: true };
     return go(foe, { move: { x: foe.x - p.x, z: foe.z - p.z } }, 1.4);
   }
   if (kind === "power") {
@@ -142,6 +142,7 @@ export function playThrough(game, { seconds = 400, dt = 1 / 60, react = 0, ...ho
     else if (want.answer !== undefined) game.answer(want.answer);
     else if (want.next) { const s = game.state.study; if (s.phase === "tests") game.startQuiz(); else if (s.phase === "quiz") game.next(); else game.closeStudy(); }
     else if (want.use) game.usePower(want.use, want.at);
+    else if (want.swing) game.swing(want.swing);
     game.step(dt, want.move ?? { x: 0, z: 0 });
     for (const e of game.takeEvents()) log.push({ t: +t.toFixed(2), ...e });
     if (game.state.mode === "won") return { won: true, t, log };

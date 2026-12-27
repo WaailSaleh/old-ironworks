@@ -10,10 +10,10 @@ const stage = document.getElementById("stage"), title = document.getElementById(
 const load = async (name) => { const r = await fetch(new URL(`../data/${name}.json`, import.meta.url)); if (!r.ok) throw new Error(`data/${name}.json didn't load (${r.status})`); return r.json(); };
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private windows can refuse; the game still works */ } } };
 const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const SAVES_ON = new Set(["test", "unlock", "block", "lowered", "bridge", "strip", "gate", "crumble", "breach", "wilt", "withered", "enemy_down", "respawn"]);
+const SAVES_ON = new Set(["test", "unlock", "block", "lowered", "bridge", "strip", "gate", "crumble", "breach", "wilt", "withered", "cut", "enemy_down", "respawn"]);
 const QUALITY = [[0.75, 512], [1, 1024], [1.5, 1024], [2, 1024], [2, 2048]]; // how sharp, and how fine the shadows are: steps down by itself on a slow device
 let touching = matchMedia("(hover: none) and (pointer: coarse)").matches;
-const FREEZE = { clang: 0.04, hit: 0.07, strip: 0.09, crash: 0.09, hurt: 0.08, crumble: 0.06, enemy_down: 0.12, flare: 0.07 };
+const FREEZE = { clang: 0.04, hit: 0.07, strip: 0.09, crash: 0.09, hurt: 0.08, crumble: 0.06, cut: 0.05, enemy_down: 0.12, flare: 0.07 };
 const sound = createSound(store.get("sound") !== "off");
 
 function run(content, save, open) {
@@ -23,7 +23,7 @@ function run(content, save, open) {
   const game = createGame({ levelData, material, metrics, save }), { state } = game, view = createView(canvas, game, sprites, Number(store.get("camera") ?? NaN));
   const lessons = game.level.studies.filter((s) => !game.level.given.includes(s.layer.power)).map((s) => s.layer); // what there is to learn here
   const keys = new Set(), steer = createSteering(), pointer = { x: 0, y: 0, used: false };
-  let paused = !open, helping = false, wanted = 0, aimWith = "pointer", freeze = 0, now = 0, last = 0, frame = 0, saveIn = 3, aim = null;
+  let paused = !open, helping = false, wanted = 0, slash = 0, slashWith = "pointer", lastUsed = null, aimWith = "pointer", freeze = 0, now = 0, last = 0, frame = 0, saveIn = 3, aim = null;
   const jump = { keys: false, thumb: false, pressed: false }; // pressed stays on until a step has seen it, so a very quick tap still counts
 
   const keep = () => { if (state.mode !== "won") store.set(saveKey, JSON.stringify(game.toSave())); };
@@ -31,8 +31,10 @@ function run(content, save, open) {
   const act = {
     touch: () => touching,
     paused: () => paused,
-    auto: () => { if (paused || state.mode !== "play") return; sound.wake(); const pick = touching && game.fightWith(); if (pick) game.select(pick); use("closest"); }, // on a touch screen, one button is enough for a fight
-    select: (p) => { if (game.select(p)) sound.wake(); },
+    auto: () => { if (paused || state.mode !== "play") return; sound.wake(); use("closest"); },
+    slot: (p) => { if (act.select(p) && touching) act.auto(); }, // a thumb picks a power and uses it in one tap. With a mouse you still have to point
+    swing: () => { if (paused || state.mode !== "play") return; sound.wake(); swing("closest"); },
+    select: (p) => { const did = game.select(p); if (did) sound.wake(); return did; },
     openStudy: () => { if (game.openStudy()) ui.drawStudy(); },
     runTest: (t) => { game.runTest(t); ui.drawStudy(); },
     startQuiz: () => { if (game.startQuiz()) ui.drawStudy(); },
@@ -57,8 +59,9 @@ function run(content, save, open) {
   canvas.tabIndex = -1;
 
   // ----- keyboard and mouse -----
-  const use = (how) => { wanted = state.selected === "block" ? 0.2 : 0.6; aimWith = how; }; // a click during the pause between uses waits its turn, except that a double click shouldn't raise a block and lower it again
-  const aimPoint = () => { const p = state.player, at = pointer.used && (view.thingAt(pointer.x, pointer.y, game.aimable(state.selected)) ?? view.groundAt(pointer.x, pointer.y)); return at || { x: p.x + p.look.x * 1.5, z: p.z + p.look.z * 1.5 }; };
+  const use = (how) => { wanted = state.selected === "block" && lastUsed === "block" ? 0.2 : Math.min(0.9, Math.max(0.6, state.cool + 0.2)); aimWith = how; }; // a click during the pause between uses waits its turn, except that a double click shouldn't raise a block and lower it again
+  const swing = (how) => { slash = Math.max(0.3, state.swung + 0.2); slashWith = how; };
+  const aimPoint = (what = state.selected) => { const p = state.player, at = pointer.used && (view.thingAt(pointer.x, pointer.y, game.aimable(what)) ?? view.groundAt(pointer.x, pointer.y)); return at || { x: p.x + p.look.x * 1.5, z: p.z + p.look.z * 1.5 }; };
   listen(window, "keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (KEYS[e.code]) keys.add(e.code); // always track what's held, so walking carries on after a panel closes
@@ -80,6 +83,7 @@ function run(content, save, open) {
     else if (e.code === "KeyM") act.sound();
     else if (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) { sound.wake(); jump.keys = jump.pressed = true; e.preventDefault(); }
     else if (e.code === "KeyF") act.auto();
+    else if (e.code === "KeyV") act.swing();
     else if (e.code === "KeyQ") act.turn();
     else if (e.code === "KeyR" && game.level.testRoom) act.restart();
     else if (digit >= 0 && game.powers[digit]) act.select(game.powers[digit]);
@@ -90,11 +94,17 @@ function run(content, save, open) {
   const track = (e) => { const r = canvas.getBoundingClientRect(); Object.assign(pointer, { x: e.clientX - r.left, y: e.clientY - r.top, used: true }); };
   const setTouch = (on) => { if (touching === on && document.body.classList.contains("touch") === on) return; touching = on; document.body.classList.toggle("touch", on); game.lighten(on); if (!on) thumb.rest(); };
   const thumb = createTouch({ stage, canvas, listen, tap: (at) => { if (paused || state.mode !== "play" || !state.selected) return; const spot = view.groundAt(at.x, at.y), e = spot && state.enemies.filter((o) => o.alive).find((o) => Math.hypot(o.x - spot.x, o.z - spot.z) < 1.1); Object.assign(pointer, e ? view.screenAt(e.x, e.z) : at, { used: true }); sound.wake(); use("pointer"); } });
-  listen(window, "pointerdown", (e) => { if (e.pointerType !== "mouse") setTouch(true); });
+  window.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") setTouch(true); }, { signal: stop.signal, capture: true }); // before any button hears it, so the first tap already counts as one
   listen(window, "pointermove", (e) => { if (e.pointerType === "mouse") { if (e.movementX || e.movementY) setTouch(false); track(e); } });
   setTouch(touching);
-  listen(canvas, "pointerdown", (e) => { if (e.pointerType !== "mouse") return; track(e); if (e.button === 0 && !paused && state.mode === "play") { sound.wake(); use("pointer"); canvas.focus(); } });
-  listen(canvas, "contextmenu", (e) => e.preventDefault());
+  // Left button: the sword. Right button: the chosen power. Pressing one while the other is held arrives as a move, not a press.
+  const press = (e) => {
+    if (e.pointerType !== "mouse" || ![0, 2].includes(e.button) || !(e.buttons & (e.button ? 2 : 1))) return;
+    track(e); if (paused || state.mode !== "play") return;
+    sound.wake(); canvas.focus(); if (e.button === 0 && !e.ctrlKey) swing("pointer"); else use("pointer"); // on a Mac, holding Control makes it a right click
+  };
+  listen(canvas, "pointerdown", press); listen(canvas, "pointermove", press);
+  listen(stage, "contextmenu", (e) => { if (!e.target.closest(".study, .over, .title")) e.preventDefault(); });
   listen(document, "visibilitychange", () => { if (document.hidden) { letGo(); keep(); } });
   listen(canvas, "webglcontextlost", (e) => { e.preventDefault(); keep(); fault("The graphics stopped. Reload the page to carry on from your last save."); });
 
@@ -109,7 +119,8 @@ function run(content, save, open) {
       else for (let left = dt; left > 1e-6; left -= 1 / 60) { game.step(Math.min(left, 1 / 60), { ...move, jump: jump.keys || jump.thumb || jump.pressed, press: jump.pressed }); jump.pressed = false; }
     }
     const playing = !paused && state.mode === "play" && state.selected;
-    if (wanted > 0) { if (playing && state.cool <= 0) { game.usePower(state.selected, aimWith === "closest" ? game.autoAim(state.selected) : aimPoint()); wanted = 0; } else wanted -= dt; }
+    if (wanted > 0) { if (playing && state.cool <= 0 && game.usePower(state.selected, aimWith === "closest" ? game.autoAim(state.selected) : aimPoint())) { lastUsed = state.selected; wanted = 0; } else wanted -= dt; } // refused in the middle of a dash or a knock: keep trying until it runs out
+    if (slash > 0) { if (!paused && state.mode === "play" && game.swing(slashWith === "closest" ? game.swingAim() : aimPoint("sword"))) slash = 0; else slash -= dt; }
     aim = playing ? game.target(state.selected, touching ? game.autoAim(state.selected) : aimPoint()) : null;
     let save = false;
     for (const e of game.takeEvents()) {

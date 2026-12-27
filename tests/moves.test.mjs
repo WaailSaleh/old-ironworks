@@ -136,6 +136,7 @@ test("no amount of mashing the moves can break the room or leave you stuck", () 
     let n = seed * 7919, move = {}, jump = false; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start(), p = game.state.player; playThrough(game, { seconds: random() * 34 });
     for (let t = 0; t < 20 && game.state.mode !== "won"; t += DT) {
       if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) }; if (random() < 0.08) jump = !jump; if (random() < 0.08) use(game, game.powers[Math.floor(random() * 6)], random() * 10 - 5, random() * 10 - 5);
+      if (random() < 0.05) game.swing({ x: p.x + random() * 4 - 2, z: p.z + random() * 4 - 2 });
       steps(game, 1, { ...move, jump }); const where = `seed ${seed} at ${t.toFixed(2)}s`;
       assert.ok([p.x, p.z, p.lift, p.vy, p.ground, p.breath].every(Number.isFinite) && p.lift >= 0, where); assert.ok(!game.solid(game.cellAt(p.x, p.z)), where);
     }

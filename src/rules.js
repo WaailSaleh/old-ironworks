@@ -85,7 +85,7 @@ const EASY = 0.9, SPARE = 0.1; // a jump anyone can make uses at most this much 
 // Normally it only counts straight jumps with room to spare. With best on, it counts anything a perfect player might manage.
 export function waysFrom(level, metrics, from, has = new Set(), best = false) {
   const J = jumpOn(level, metrics), W = metrics.swim, speed = metrics.player.walk_speed, out = new Set();
-  const open = (c) => c.kind === "floor" || c.kind === "water" || (c.kind === "gap" && has.has("shape") && !!bridgeRun(level, c, metrics.powers.shape.span)) || (c.kind === "gate" && has.has("break")) || ((c.kind === "vine" || c.kind === "crack") && has.has("bubble"));
+  const open = (c) => c.kind === "floor" || c.kind === "water" || (c.kind === "gap" && has.has("shape") && !!bridgeRun(level, c, metrics.powers.shape.span)) || (c.kind === "gate" && has.has("break")) || c.kind === "vine" || (c.kind === "crack" && has.has("bubble")); // the sword cuts plants, and everyone has that from the start
   const wet = (c) => c.kind === "water", stand = (c) => (wet(c) ? Math.max(c.height, level.water - W.deep) : c.height); // in water, you can be at the surface
   const base = stand(from), lift = has.has("block") && !wet(from) ? HALF_BLOCK : 0;
   for (const to of around(level, from)) if (open(to) && stand(to) - base <= (wet(from) ? W.deep + W.reach : metrics.world.climb + lift) + 1e-6) out.add(to);
@@ -183,7 +183,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     mode: "play", time: 0,
     player: { ...level.start, ground: top(cellAt(level.start.x, level.start.z)), facing: "down", flip: false, look: { x: 0, z: 1 }, moving: false, hearts: M.player.hearts, hurt: 0, safe: 0, cast: 0, push: null, bubble: 0, breath: 1, beat: 0, ...LANDED(), holding: false, firm: { ...level.start } },
     enemies: level.enemies.map(newEnemy), pockets: [],
-    unlocked: [...level.given], learned: level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), selected: level.given[0] ?? null, cool: 0, blocks: [], highest: 0, furthest: 0, near: null, study: null, dead: 0,
+    unlocked: [...level.given], learned: level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), selected: level.given[0] ?? null, cool: 0, swung: 0, blocks: [], highest: 0, furthest: 0, near: null, study: null, dead: 0,
     checkpoint: { ...level.start },
     stats: { time: 0, asked: 0, wrong: 0, firstTry: 0, falls: 0, missed: [], marks: {}, used: [] },
   };
@@ -421,7 +421,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     if (state.mode === "study") return;
     state.time += dt;
     const p = state.player;
-    p.hurt = Math.max(0, p.hurt - dt); p.safe = Math.max(0, p.safe - dt); p.cast = Math.max(0, p.cast - dt); state.cool = Math.max(0, state.cool - dt);
+    p.hurt = Math.max(0, p.hurt - dt); p.safe = Math.max(0, p.safe - dt); p.cast = Math.max(0, p.cast - dt); state.cool = Math.max(0, state.cool - dt); state.swung = Math.max(0, state.swung - dt);
     if (state.mode === "dead") { if (!p.lost) rise(p, dt, false); state.dead -= dt; if (state.dead <= 0) respawn(); return; }
 
     const n = Math.hypot(move.x, move.z), r = M.player.radius;
@@ -521,7 +521,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     state.enemies = state.enemies.map((e) => (e.alive ? newEnemy(e.home) : e));
     state.mode = "play"; emit("respawn", { x: state.player.x, z: state.player.z });
   }
-  function strike(e, amount) { // a blade or a block hits an enemy
+  function strike(e, amount) { // the sword, a block or a move hits an enemy
     const at = { x: e.x, z: e.z };
     wake(e);
     if (e.armoured) { emit("clang", at); return; }
@@ -548,10 +548,8 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
       return at.kind === "floor" ? { ok: true, does: at.block ? "lower" : "block", cells: [at], dir } : none("other");
     }
     if (power === "shape") {
-      const inArc = state.enemies.some((e) => e.alive && canCut(e, dir));
-      const edge = !inArc && along((c) => c.kind === "gap" && !c.bridge), run = edge && bridgeRun(level, edge, spec.span);
-      const bars = !inArc && along((c) => c.kind === "gate" && !c.broken && gap2(c, p) < spec.blade_reach + 0.4);
-      return run ? { ok: true, does: "bridge", cells: run, dir } : { ok: true, does: "blade", cells: [], dir, why: bars ? "gate" : null };
+      const edge = along((c) => c.kind === "gap" && !c.bridge), run = edge && bridgeRun(level, edge, spec.span);
+      return run ? { ok: true, does: "bridge", cells: run, dir } : none("other");
     }
     if (foe && foe.d < 1.15 && foe.e.armoured) return { ok: true, does: "strip", cells: [cellAt(foe.e.x, foe.e.z)], foe: foe.e, dir };
     const gate = along((c) => c.kind === "gate" && !c.broken);
@@ -573,11 +571,31 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     }
     return null;
   }
-  const canCut = (e, dir) => {
-    const d = gap2(e, state.player);
-    if (d > M.powers.shape.blade_reach + enemyStats.radius) return false;
-    return d < 0.7 || ((e.x - state.player.x) * dir.x + (e.z - state.player.z) * dir.z) / d > 0.42;
-  };
+
+  // ----- the sword: it's in your hands from the start, uses no alchemy, and has a pause of its own -----
+
+  const STOPS = new Set(["wall", "gate", "study", "vine", "crack"]); // what a blade can't pass through. Water and gaps are open air
+  const clearTo = (to, but) => { const p = state.player, d = gap2(p, to); for (let s = 0.1; s < d; s += 0.1) { const c = cellAt(p.x + ((to.x - p.x) / d) * s, p.z + ((to.z - p.z) / d) * s); if (!c || (c !== but && ((STOPS.has(c.kind) && !c.broken) || top(c) - feet(p) > M.sword.height))) return false; } return true; };
+  const nearest = (c) => { const p = state.player; return { x: Math.min(c.x + 0.5, Math.max(c.x - 0.5, p.x)), z: Math.min(c.z + 0.5, Math.max(c.z - 0.5, p.z)) }; }; // the closest point of a cell
+  const levelWith = (y) => Math.abs(y - feet(state.player)) < M.sword.height;
+  const foesInReach = (more = 0) => state.enemies.filter((e) => e.alive && gap2(e, state.player) <= M.sword.reach + enemyStats.radius + more && levelWith(e.ground) && clearTo(e));
+  const thingsInReach = (kind) => level.cells.filter((c) => c.kind === kind && !c.broken && gap2(nearest(c), state.player) <= M.sword.reach - 0.4 && levelWith(c.height) && clearTo(nearest(c), c)).sort((a, b) => gap2(nearest(a), state.player) - gap2(nearest(b), state.player));
+  const infront = (at, dir, close) => { const p = state.player, d = gap2(at, p); return d < close || ((at.x - p.x) * dir.x + (at.z - p.z) * dir.z) / d > 0.42; };
+  function swing(point) {
+    const p = state.player; if (state.mode !== "play" || state.swung > 0 || p.lost || p.grab || p.dash || p.leap) return null;
+    const dx = point.x - p.x, dz = point.z - p.z, d = Math.hypot(dx, dz), dir = d < 0.01 ? { ...p.look } : { x: dx / d, z: dz / d };
+    const foes = foesInReach().filter((e) => infront(e, dir, 0.7)), hedge = thingsInReach("vine").find((c) => infront(nearest(c), dir, 0.3)), bars = !foes.length && !hedge && thingsInReach("gate").some((c) => infront(nearest(c), dir, 0.3));
+    face(dir); p.cast = 0.28; state.swung = M.sword.cooldown;
+    emit("swing", { power: "sword", why: bars ? "gate" : null, x: p.x, z: p.z, dir });
+    for (const e of foes) strike(e, M.sword.damage);
+    if (hedge) { const all = clump(level, hedge).filter((c) => !c.broken); for (const c of all) c.broken = true; emit("cut", { cells: all.map((c) => c.i), x: hedge.x, z: hedge.z }); } // one swing brings the whole hedge down
+    return { foes, hedge: hedge ?? null };
+  }
+  // For a thumb: swing at whoever is after you, then a hedge, then someone asleep, then straight ahead.
+  function swingAim() {
+    const p = state.player, up = (e) => !["sleep", "return"].includes(e.phase), foes = foesInReach(1).sort((a, b) => up(b) - up(a) || gap2(a, p) - gap2(b, p)), hedge = thingsInReach("vine")[0];
+    const at = foes.find(up) ?? (hedge && nearest(hedge)) ?? foes[0]; return at && gap2(at, p) > 0.01 ? { x: at.x, z: at.z } : { x: p.x + p.look.x, z: p.z + p.look.z };
+  }
 
   function usePower(power, point) {
     if (state.mode !== "play" || state.cool > 0 || !state.unlocked.includes(power)) return null;
@@ -595,7 +613,6 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     } else if (t.does === "lower") lower(t.cells[0]);
     else if (t.does === "spike") strike(t.foe, M.powers.block.damage);
     else if (t.does === "bridge") for (const c of t.cells) c.bridge = true;
-    else if (t.does === "blade") { for (const e of state.enemies) if (e.alive && canCut(e, t.dir)) strike(e, M.powers.shape.damage); }
     else if (t.does === "strip") { t.foe.armoured = false; wake(t.foe); t.foe.phase = "stagger"; t.foe.t = enemyStats.stripped; }
     else if (t.does === "gate") openGate(t.cells[0]);
     else if (t.does === "crumble") t.cells[0].broken = true;
@@ -607,12 +624,13 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
 
   // Tall things a pointer can be on, for the powers that care which one it is.
   function aimable(power) {
-    if (!["bubble", "root", "burst"].includes(power)) return [];
+    if (!["bubble", "root", "burst", "sword"].includes(power)) return [];
     const p = state.player, thing = (o, low, height, half) => ({ x: o.x, z: o.z, low, high: low + height, half }), out = state.enemies.filter((e) => e.alive).map((e) => thing(e, e.ground, 1.1, 0.6));
+    if (power === "sword") for (const c of level.cells) if (c.kind === "vine" && !c.broken) out.push(thing(c, c.height, 1.5, 0.5));
     if (power === "bubble") { if (p.swim) out.push(thing(p, feet(p), 1.2, 0.5)); for (const c of level.cells) if (c.kind === "fire" || (["vine", "crack"].includes(c.kind) && !c.broken)) out.push(thing(c, c.height, 1.5, 0.5)); }
     return out;
   }
-  // For a thumb or the space bar: use a power on whatever it makes most sense to use it on.
+  // For a thumb or the F key: use a power on whatever it makes most sense to use it on.
   function autoAim(power) {
     const p = state.player, spot = goalNow()?.mark && level.cells[goalNow().mark[1] * level.cols + goalNow().mark[0]];
     const reach = (at) => gap2(at, p) <= M.powers[power].reach + 0.6;
@@ -623,17 +641,14 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
       return p.swim ? { x: p.x, z: p.z } : use ? { x: use.x, z: use.z } : { x: p.x + p.look.x * 2, z: p.z + p.look.z * 2 };
     }
     if (MOVES.has(power)) return ["root", "burst"].includes(power) ? (near ? { x: near.x, z: near.z } : { x: p.x, z: p.z }) : { x: p.x + p.look.x * 1.4, z: p.z + p.look.z * 1.4 };
-    if (near && { block: true, shape: gap2(near, p) < M.powers.shape.blade_reach + enemyStats.radius, break: near.armoured }[power]) return { x: near.x, z: near.z };
+    if (near && { block: !near.armoured, break: near.armoured }[power]) return { x: near.x, z: near.z };
     if (spot && reach(spot) && ["block", "bridge", "gate"].includes(target(power, spot).does)) return { x: spot.x, z: spot.z };
+    const suits = { shape: (c) => c.kind === "gap" && !c.bridge, break: (c) => !c.broken && (c.kind === "gate" || c.kind === "study") }[power]; // the closest thing it would work on, whichever way you face
+    const best = suits && level.cells.filter((c) => suits(c) && reach(c)).sort((a, b) => gap2(a, p) - gap2(b, p)).find((c) => ["bridge", "gate", "crumble"].includes(target(power, c).does)); if (best) return { x: best.x, z: best.z };
     return { x: p.x + p.look.x * 1.4, z: p.z + p.look.z * 1.4 };
   }
-  // In a fight on a touch screen, one button picks the power too: strip the armour, then blade up close or spike from further off.
-  function fightWith() {
-    const p = state.player, e = state.enemies.filter((o) => o.alive && !["sleep", "return"].includes(o.phase)).sort((a, b) => gap2(a, p) - gap2(b, p))[0], has = (power) => state.unlocked.includes(power), within = (power) => gap2(e, p) <= M.powers[power].reach + 0.5;
-    if (!e) return null;
-    if (e.armoured) return has("break") && within("break") ? "break" : null;
-    return has("shape") && gap2(e, p) < M.powers.shape.blade_reach + enemyStats.radius ? "shape" : has("block") && within("block") ? "block" : null;
-  }
+  // Would it do something from here, on whatever it would pick? The buttons light up when it would.
+  const ready = (power) => { if (!state.unlocked.includes(power)) return false; const t = target(power, autoAim(power)); return t.ok && !(t.does === "spike" && t.foe.armoured); }; // a spike only clangs off armour
 
   // ----- study and quiz -----
 
@@ -686,7 +701,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   }
   function closeStudy() {
     const got = state.study?.phase === "unlocked" ? state.study.layer.power : null;
-    state.study = null; state.mode = "play"; state.cool = 0.25;
+    state.study = null; state.mode = "play"; state.cool = state.swung = 0.25;
     state.player.safe = 0.7; // a moment to get your bearings
     if (got && got === level.wakesOn) for (const e of state.enemies) wake(e);
   }
@@ -722,7 +737,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked)),
     select(power) { if (state.unlocked.includes(power)) { state.selected = power; return true; } return false; },
     takeEvents() { const e = events; events = []; return e; },
-    layerOf, autoAim, aimable, fightWith,
+    layerOf, autoAim, aimable, swing, swingAim, ready,
     get enemyStats() { return enemyStats; },
     lighten(on) { enemyStats = on ? { ...M.enemy, ...M.enemy_light } : M.enemy; for (const e of state.enemies) e.hp = Math.min(e.hp, enemyStats.health); },
   };

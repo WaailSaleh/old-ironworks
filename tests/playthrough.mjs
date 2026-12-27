@@ -21,8 +21,8 @@ const open = async (label) => {
 // Ask the scripted player what it wants, and where that is on the screen.
 const ask = () => page.evaluate(() => {
   const g = window.game, s = g.state, want = scripted.decide(g, { memo, missFirst: 1 });
-  const at = want.at && g.view.screenAt(want.at.x, want.at.z);
-  return { want, at, spot: [s.player.x.toFixed(1), s.player.z.toFixed(1), s.enemies[0]?.hp, s.unlocked.length, s.learned.length, s.stats.asked, s.mode].join(" "), order: g.powers, used: s.stats.used?.length ?? 0, angle: g.view.angle, mode: s.mode, selected: s.selected, fighting: !!g.fightWith(), unlocked: s.unlocked.length, bridge: g.level.cells.some((c) => c.bridge), gate: g.level.cells.some((c) => c.kind === "gate" && c.broken), foe: s.enemies.every((e) => !e.alive), armoured: s.enemies[0]?.armoured ?? true, air: s.player.air, swim: s.player.swim, lost: s.player.lost > 0, col: Math.floor(s.player.x), blocks: s.blocks.length, stats: s.stats };
+  const to = want.at ?? want.swing, at = to && g.view.screenAt(to.x, to.z);
+  return { want, at, spot: [s.player.x.toFixed(1), s.player.z.toFixed(1), s.enemies[0]?.hp, s.unlocked.length, s.learned.length, s.stats.asked, s.mode].join(" "), order: g.powers, used: s.stats.used?.length ?? 0, angle: g.view.angle, mode: s.mode, selected: s.selected, unlocked: s.unlocked.length, bridge: g.level.cells.some((c) => c.bridge), gate: g.level.cells.some((c) => c.kind === "gate" && c.broken), foe: s.enemies.every((e) => !e.alive), armoured: s.enemies[0]?.armoured ?? true, air: s.player.air, swim: s.player.swim, lost: s.player.lost > 0, col: Math.floor(s.player.x), blocks: s.blocks.length, stats: s.stats };
 });
 
 let failed = null;
@@ -33,7 +33,8 @@ try {
     begin: () => page.keyboard.press("Enter"), study: () => page.keyboard.press("KeyE"), test: (i) => page.keyboard.press(`Digit${i + 1}`), answer: (i) => page.keyboard.press(`Digit${i + 1}`), next: () => page.keyboard.press("Enter"),
     walk: async (m) => { const want = m ? [m.x > 0.05 && "KeyD", m.x < -0.05 && "KeyA", m.z > 0.05 && "KeyS", m.z < -0.05 && "KeyW"].filter(Boolean) : []; for (const k of [...held]) if (k !== "Space" && !want.includes(k)) { held.delete(k); await page.keyboard.up(k); } for (const k of want) if (!held.has(k)) { held.add(k); await page.keyboard.down(k); } },
     jump: async (on) => { if (on === held.has("Space")) return; if (on) { held.add("Space"); await page.keyboard.down("Space"); } else { held.delete("Space"); await page.keyboard.up("Space"); } },
-    use: async (power, now) => { if (now.selected !== power) await page.keyboard.press(`Digit${now.order.indexOf(power) + 1}`); if (await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id === "view", now.at)) await page.mouse.click(now.at.x, now.at.y); else await page.keyboard.press("KeyF"); }, // if a button is in the way, use it on whatever is closest
+    use: async (power, now) => { if (now.selected !== power) await page.keyboard.press(`Digit${now.order.indexOf(power) + 1}`); if (await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id === "view", now.at)) await page.mouse.click(now.at.x, now.at.y, { button: "right" }); else await page.keyboard.press("KeyF"); }, // if a button is in the way, use it on whatever is closest
+    swing: async (now) => { if (await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id === "view", now.at)) await page.mouse.click(now.at.x, now.at.y); else await page.keyboard.press("KeyV"); },
   };
   const cdp = phone && (await page.context().newCDPSession(page)), { height } = page.viewportSize(), rest = { x: 70, y: height - 90 }, on = new Map(); let down = false; // on: every finger touching the glass, by number
   const finger = (type, at, id = 1) => { // Chrome's touchEnd lifts the fingers it's given, and leaves the rest down
@@ -45,7 +46,8 @@ try {
     begin: () => page.locator("#play").tap(), study: () => page.locator(".prompt").tap(), test: (i) => page.locator(".tests > *").nth(i).tap(), answer: (i) => page.locator(".options button").nth(i).tap(), next: () => page.locator(".study .main").tap(),
     walk: async (m) => { if (!m) { if (down) await finger("touchEnd"); down = false; return; } if (!down) await finger("touchStart", rest); down = true; const l = Math.hypot(m.x, m.z) || 1, to = { x: rest.x + (m.x / l) * 44, y: rest.y + (m.z / l) * 44 }, was = on.get(1); if (Math.hypot(was.x - to.x, was.y - to.y) < 2) return; await finger("touchMove", to); await frames(); }, // Chrome only passes a move on with its next real frame
     jump: async (hold) => { if (hold === on.has(2)) return; if (!hold) return finger("touchEnd", null, 2); const b = await page.locator(".jump").boundingBox(); await finger("touchStart", { x: b.x + b.width / 2, y: b.y + b.height / 2 }, 2); },
-    use: async (power, now) => { await thumb.walk(null); if (now.selected !== power && !now.fighting) await page.locator(".slot").nth(now.order.indexOf(power)).tap(); await page.locator(".action").tap(); },
+    use: async (power, now) => { await thumb.walk(null); await page.locator(".slot").nth(now.order.indexOf(power)).tap(); }, // one tap picks it and uses it
+    swing: async () => { await thumb.walk(null); await page.locator(".swing").tap(); },
   };
   const play = phone ? thumb : keys, jumpy = level === "movement_room", moves = level === "element_room", given = level && !jumpy; // given: a room where you have every power from the start
   // Turning the view: the player keeps thinking in north and east, so work out what to press from here.
@@ -68,6 +70,14 @@ try {
       await page.evaluate(() => { window.from = null; }); const [at] = await where(); if (at.x < 0 || at.y < 0 || at.x > page.viewportSize().width || at.y > page.viewportSize().height) problems.push(`the player is off the screen at quarter ${quarter}`);
       for (const [name, m, ok] of [["right", { x: 1, z: 0 }, (a, b) => a.x - b.x > 3], ["left", { x: -1, z: 0 }, (a, b) => b.x - a.x > 3]]) { await page.evaluate(() => { window.from = null; }); await where(); await walk(m); await tick(9); await walk(null); const [a, b] = await where(); if (!ok(a, b)) problems.push(`at quarter ${quarter}, walking ${name} went from ${JSON.stringify(b)} to ${JSON.stringify(a)}`); }
     }
+  };
+  const quickTaps = async () => { // a locked power does nothing at all, and a second tap soon after a first still counts. Puts the level back afterwards
+    const cool = () => page.evaluate(() => window.game.state.cool), tap = async (i) => { const b = await page.locator(".slot").nth(i).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
+    await tick(60); await page.evaluate(() => { const g = window.game; window.kept = { blocks: [...g.state.blocks], cells: g.level.cells.map((c) => [c.block, c.bridge]) }; });
+    const locked = await page.evaluate(() => window.game.powers.findIndex((p) => !window.game.state.unlocked.includes(p))), open = await page.evaluate(() => window.game.state.unlocked.map((p) => window.game.powers.indexOf(p)));
+    await tap(locked); await tick(3); if ((await cool()) > 0) problems.push("tapping a locked power used another one");
+    await tap(open[1]); await tick(6); const before = await cool(); await tap(open[0]); await tick(Math.ceil(before * 60) + 3); if (!(before > 0) || !((await cool()) > 0)) problems.push("a power tapped soon after another was lost");
+    await page.evaluate(() => { const g = window.game; g.state.blocks = window.kept.blocks; g.level.cells.forEach((c, i) => { [c.block, c.bridge] = window.kept.cells[i]; }); }); await tick(60);
   };
   await open("Play"); await note("title");
   const code = await page.locator("script[src]").getAttribute("src"); if (code.startsWith("assets/") !== dist) problems.push(`this run should play the ${dist ? "build" : "source"}, but the page loaded ${code}`);
@@ -104,11 +114,11 @@ try {
     if (Date.now() - began > 90000) throw new Error(`took longer than 90 seconds, at ${spot}, wanting ${JSON.stringify(want)}`);
     if (want.stuck) throw new Error(want.stuck);
     if (!level && now.unlocked === 2 && now.mode === "play" && !reloaded) { // walk away and come back
-      reloaded = true; await play.walk(null); await tick(20); await open("Continue"); await play.begin(); quarter = 0; await tick(30);
+      reloaded = true; await play.walk(null); await tick(20); if (phone) await quickTaps(); await open("Continue"); await play.begin(); quarter = 0; await tick(30);
       const back = await ask(); if (back.unlocked !== 2 || !back.blocks) problems.push(`reloading lost progress: ${JSON.stringify(back)}`); await note("reloaded and continued"); await lookRound(); await turn(); await turn(); continue; // then from behind
     }
     await play.walk(want.move && (want.move.x || want.move.z) ? want.move : null); await play.jump(!!want.move?.jump);
-    if (want.study) await play.study(); else if (want.test !== undefined) await play.test(want.test); else if (want.answer !== undefined) await play.answer(want.answer); else if (want.next) await play.next(); else if (want.use) await play.use(want.use, now);
+    if (want.study) await play.study(); else if (want.test !== undefined) await play.test(want.test); else if (want.answer !== undefined) await play.answer(want.answer); else if (want.next) await play.next(); else if (want.use) await play.use(want.use, now); else if (want.swing) await play.swing(now);
     await tick();
   }
   await play.jump(false); await play.walk(null); await tick(20); await note("the end");

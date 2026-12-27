@@ -1,6 +1,6 @@
 # The old ironworks
 
-A short browser game for desktop and phone. You study iron by striking it, heating it and looking closely, then answer questions to prove you understand it. Each proof unlocks a power: raise blocks, shape bridges and blades, or break rusted gates and armour.
+A short browser game for desktop and phone. You study iron by striking it, heating it and looking closely, then answer questions to prove you understand it. Each proof unlocks a power: raise blocks, shape bridges, or break rusted gates and armour.
 
 **Play it:** https://ironworks.jidka.org (coming soon)
 

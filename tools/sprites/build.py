@@ -17,6 +17,7 @@ SPRITES = {
     "player": (20, 28, player.FRAMES),
     "enemy_armoured": (30, 24, enemy.FRAMES_A),
     "enemy_bare": (30, 24, enemy.FRAMES_B),
+    "icon_sword": (16, 16, {"0": icons.SWORD}),
     "icon_block": (16, 16, {"0": icons.BLOCK}),
     "icon_shape": (16, 16, {"0": icons.SHAPE}),
     "icon_break": (16, 16, {"0": icons.BREAK}),

@@ -333,7 +333,7 @@ export function createView(canvas, game, art, startAngle) {
     smoke: { colours: ["#efe6da", "#ded3c6", "#cfc3b7"], speed: 0.35, up: 1.3, size: 0.34, life: 3.2, gravity: -0.15, n: 1, spread: 0.4 },
   };
 
-  // ----- short-lived shapes: spikes and blade sweeps -----
+  // ----- short-lived shapes: spikes and sword swings -----
   const brief = [];
   function spikes(x, y, z) {
     const material = lambert(METAL), g = new THREE.Group(); heat(material, 0.6);
@@ -341,10 +341,10 @@ export function createView(canvas, game, art, startAngle) {
     g.position.set(x, y, z); scene.add(g); brief.push({ o: g, t: 0, all: 0.55, at: (k) => { g.scale.y = Math.max(0.01, k < 0.2 ? k / 0.2 : 1 - Math.max(0, k - 0.55) / 0.45); } });
   }
   function sweep(x, y, z, dir) {
-    const r = game.metrics.powers.shape.blade_reach, a = Math.atan2(-dir.z, dir.x), geo = new THREE.RingGeometry(r * 0.42, r + 0.15, 28, 1, a - 1.05, 2.1); geo.rotateX(-Math.PI / 2);
+    const r = game.metrics.sword.reach, a = Math.atan2(-dir.z, dir.x), geo = new THREE.RingGeometry(r * 0.42, r + 0.15, 28, 1, a - 1.05, 2.1); geo.rotateX(-Math.PI / 2);
     const material = new THREE.MeshBasicMaterial({ color: "#fff0c9", transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), m = new THREE.Mesh(geo, material);
     m.position.set(x, y + 0.55, z); scene.add(m); brief.push({ o: m, t: 0, all: 0.22, at: (k) => { material.opacity = 0.6 * (1 - k); m.scale.setScalar(0.82 + k * 0.22); m.rotation.y = 0.55 - k * 1.1; material.color.lerpColors(new THREE.Color("#fff0c9"), HOT, k); } });
-    const blade = new THREE.Group(), edge = lambert("#c9d4de"), grip = lambert("#8d5a20"); heat(edge, 0.45); // drawn out of the air, still hot
+    const blade = new THREE.Group(), edge = lambert("#c9d4de"), grip = lambert("#8d5a20");
     part(blade, r - 0.62, 0.08, 0.2, 0.62 + (r - 0.62) / 2, 0, 0, edge); part(blade, 0.15, 0.08, 0.15, r, 0, 0, edge).rotation.y = Math.PI / 4; part(blade, 0.09, 0.12, 0.5, 0.62, 0, 0, grip); part(blade, 0.24, 0.09, 0.11, 0.46, 0, 0, grip);
     blade.position.set(x, y + 0.6, z); scene.add(blade); brief.push({ o: blade, t: 0, all: 0.27, at: (k) => { blade.rotation.y = a + 1.2 - 2.4 * Math.min(1, k * 1.3); blade.scale.setScalar(k > 0.8 ? Math.max(0.01, (1 - k) / 0.2) : 1); } });
   }
@@ -420,7 +420,7 @@ export function createView(canvas, game, art, startAngle) {
     if (e.type === "lowered") { const m = made.get("block" + cells[0].i); if (m) { m.gone = true; burst(e.x, yOf(cells[0].height), e.z, FX.dust); } }
     if (e.type === "bridge") { const near = [...cells].sort((a, b) => Math.abs(a.x - state.player.x) + Math.abs(a.z - state.player.z) - Math.abs(b.x - state.player.x) - Math.abs(b.z - state.player.z)); near.forEach((c, i) => makeBridge(c, false, i * 0.9)); for (const c of cells) burst(c.x, yOf(c.height), c.z, { ...FX.spark, n: 10 }); shake = 0.1; }
     if (e.type === "spike") spikes(e.x, y(e.x, e.z), e.z);
-    if (e.type === "blade") sweep(state.player.x, yOf(state.player.ground), state.player.z, e.dir);
+    if (e.type === "swing") sweep(state.player.x, yOf(game.feet(state.player)), state.player.z, e.dir);
     if (e.type === "clang") { burst(e.x, y(e.x, e.z) + 0.9, e.z, FX.spark); shake = 0.08; }
     if (e.type === "strip") { burst(e.x, y(e.x, e.z) + 0.8, e.z, FX.rust); shake = 0.18; }
     if (e.type === "hit") { burst(e.x, y(e.x, e.z) + 0.7, e.z, { ...FX.spark, n: 22 }); shake = 0.14; }
@@ -436,6 +436,7 @@ export function createView(canvas, game, art, startAngle) {
       for (const [size, colour, all] of [[2.1, "#ff8a2b", 0.34], [1.4, "#ffd27a", 0.26], [0.8, "#fffbe8", 0.18]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: colour, transparent: true, depthWrite: false })); o.renderOrder = 7; o.position.set(e.x, yOf(e.y), e.z); scene.add(o); brief.push({ o, t: 0, all, at: (k) => { o.scale.setScalar(size * (0.3 + 0.7 * Math.sqrt(k))); o.material.opacity = 0.75 * (1 - k); } }); }
     }
     if (e.type === "breach") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.8, c.z, { ...FX.rust, n: 26, spread: 1.1, life: 1.1, size: 0.15 }); shake = 0.36; }
+    if (e.type === "cut") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.6, c.z, { ...FX.dust, colours: ["#5f8a3a", "#86ad4d", "#3f6430"], n: 18, up: 3 }); shake = 0.1; }
     if (e.type === "withered") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.3, c.z, { ...FX.dust, colours: ["#8a6a3c", "#a98a52", "#6d5430"], n: 14 }); }
     if (["bubble", "drift", "stream", "pop"].includes(e.type)) burst(e.x, feet + 0.4, e.z, FX.air);
     if (["root", "anchor", "dash", "loose"].includes(e.type)) burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.sand, n: e.type === "loose" ? 8 : 18, up: 2 });

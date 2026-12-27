@@ -1,5 +1,11 @@
 {
   "schema_version": 1,
+  "sword": {
+    "name": "Swing",
+    "fails": {
+      "gate": "The bars ring. A sword won't cut them."
+    }
+  },
   "block": {
     "name": "Block",
     "how": [
@@ -18,10 +24,10 @@
     "name": "Shape",
     "how": [
       "{Click} across a canal to bridge it with {material}.",
-      "{Click} anywhere else to swing a blade of {material}."
+      "It reaches up to three squares, in a straight line."
     ],
     "fails": {
-      "gate": "The bars ring. A blade won't cut them."
+      "other": "There's nothing here to bridge."
     }
   },
   "break": {
@@ -33,7 +39,7 @@
     ],
     "fails": {
       "object": "Break needs worked {material}, like a gate or armour.",
-      "bare": "Its armour is already gone. Use a blade or a block.",
+      "bare": "Its armour is already gone. Use your sword or a block.",
       "other": "There's no {material} there to break."
     }
   },

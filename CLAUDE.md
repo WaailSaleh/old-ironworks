@@ -49,7 +49,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 - After writing facts, have a thread that didn't write them check each one against its source.
 - Tune numbers in `data/metrics.json`, not in code.
 - A new tool, library or action needs a row in `TOOLS.md` and the owner's yes first.
-- Text in `data/` can use `{material}` and `{Click}`, which becomes "Tap" on touch screens. Never write "a {material}".
+- Text in `data/` can use `{material}` and `{Click}`, which becomes "Right click", or "Tap" on touch screens. Never write "a {material}".
 - Never commit a key or password, and never use `--no-verify`. `npm install` turns on hooks that check each commit and push. If one is wrong, tell the owner.
 - Words on screen: plain, short, Canadian spelling, no long dashes, no exclamation marks. Length limits are in `tests/content.test.mjs`.
 - Nothing from Fullmetal Alchemist: no names, characters, symbols or lines.
@@ -90,6 +90,7 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 
 - Heights in `src/rules.js` are in steps, and one step is 0.9 across. A player's feet are at `ground + lift`: `ground` is what's straight below, even in mid-air.
 - `waysFrom` works out jumps from the numbers in `data/metrics.json`. Normally it counts easy jumps, which prove a level can be finished. With `best` on it counts perfect ones, which prove no power can be skipped. If you change how jumping works, change both and run `tests/movement.test.mjs`.
+- The sword (`swing` in `src/rules.js`) isn't a power: it has its own pause, and works with nothing learned. `ready` decides which power buttons are lit, by asking what a tap would do. Keep it that way, or a lit button will do nothing.
 - `gap` stops you at the edge, `pit` is one you fall into, and `water` is for swimming.
 - After changing movement or powers, run `SEEDS=5000 npm test`. It mashes buttons at random and then checks the level can still be finished. It has already found three ways to get stuck.
 - With no graphics card the browser draws a few frames a second. Tests stop the loop and step time with `game.advance(1 / 60, draw)`, drawing only the frames they need.

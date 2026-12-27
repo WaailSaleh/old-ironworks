@@ -100,11 +100,11 @@
     "element": "Silicon",
     "symbol": "Si",
     "type": "Fight",
-    "short": "Holds an enemy's feet to the ground.",
+    "short": "Holds feet to the ground: yours, or an enemy's.",
     "how": [
+      "Root yourself, and no wind can move you. Jump to let go.",
       "{Click} an enemy to hold its feet to the ground.",
-      "{Click} anywhere else to root yourself. A charging enemy bounces off you.",
-      "Jump to let go."
+      "While you're rooted, a charging enemy bounces off you."
     ],
     "fails": {
       "air": "You need your feet on the ground.",
@@ -118,7 +118,7 @@
     "type": "Move",
     "short": "Slides you along the ground.",
     "how": [
-      "Slide fast along the ground, straight over a gap.",
+      "Slide fast along the ground, straight over a gap or quicksand.",
       "It hits any enemy you pass through, and stuns it."
     ],
     "fails": {
@@ -131,10 +131,10 @@
     "element": "Silicon",
     "symbol": "Si",
     "type": "Fight",
-    "short": "Launches you at an enemy.",
+    "short": "Launches you straight up, or at an enemy.",
     "how": [
-      "{Click} an enemy to launch yourself at it.",
-      "{Click} anywhere else to launch straight up."
+      "Launch straight up, then steer to where you want to land.",
+      "{Click} an enemy to launch yourself at it."
     ],
     "fails": {
       "air": "You need your feet on the ground.",

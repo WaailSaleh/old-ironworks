@@ -19,7 +19,7 @@ export function readJourney(text, start, places = null, powers = null) {
   try {
     const j = JSON.parse(text); if (j?.schema_version !== SAVE_VERSION || !object(j.carried) || !object(j.places)) return null;
     const real = (id) => !places || places.includes(id), known = [...new Set([...start.known, ...(Array.isArray(j.known) ? j.known : [])])].filter(real);
-    return { ...newJourney(start), ...j, known, here: known.includes(j.here) ? j.here : start.here, carried: clean(j.carried, powers), places: Object.fromEntries(Object.entries(j.places).filter(([, p]) => object(p))) };
+    return { ...newJourney(start), ...j, people: typeof j.people === "string" ? j.people : null, known, here: known.includes(j.here) ? j.here : start.here, carried: clean(j.carried, powers), places: Object.fromEntries(Object.entries(j.places).filter(([, p]) => object(p))) };
   } catch { return null; }
 }
 // A save from before there was a map held one level and nothing else. here: that level's place on the map, so you carry on where you were.
@@ -28,12 +28,14 @@ export function fromOldSave(text, levelId, start, powers = null, here = start.he
 // chart: the map. Finishing a place can show you the way to others.
 export function keepPlace(journey, save, chart = null) {
   const carried = { ...journey.carried }, place = { ...save }; for (const k of CARRIED) { carried[k] = save[k]; delete place[k]; }
-  const opens = save.done ? chart?.places.find((p) => p.level === save.level)?.opens ?? [] : [];
-  return { ...journey, carried, known: [...new Set([...journey.known, ...opens])], places: { ...journey.places, [save.level]: place } };
+  delete place.people; const next = { ...journey, carried, people: save.people ?? journey.people, places: { ...journey.places, [save.level]: place } }; return chart ? showPlaces(next, chart) : next;
 }
+// What a place has shown you the way to: some once it's finished, and some as soon as you've had a certain talk there.
+export function opened(place, journey) { return !place ? [] : [...(journey.places[place.level]?.done ? place.opens ?? [] : []), ...Object.entries(place.opens_after ?? {}).filter(([scene]) => journey.carried.seen.includes(scene)).flatMap(([, ids]) => ids)]; }
+export const showPlaces = (journey, chart) => ({ ...journey, known: [...new Set([...journey.known, ...chart.places.flatMap((p) => opened(p, journey))])] });
 // What createGame needs to open a level: the save it left behind, if any, and what you bring with you.
 export function openPlace(journey, levelId) {
-  const place = journey.places[levelId]; return { save: place ? readSave(JSON.stringify({ ...place, ...journey.carried }), levelId) : null, carried: journey.carried };
+  const place = journey.places[levelId]; return { save: place ? readSave(JSON.stringify({ ...place, ...journey.carried, people: journey.people }), levelId) : null, carried: { ...journey.carried, people: journey.people } };
 }
 // Do a place over: it's as if you'd just arrived, so you lose what you learned there and keep what you brought.
 export function startOver(journey, levelId) {

@@ -12,7 +12,7 @@ export function createUI({ stage, game, powers, people, art, settings, layout, a
     next: () => { const left = level.studies.map((s) => s.layer.power).filter((p) => !state.unlocked.includes(p)), goal = level.goals.map((g) => g.until.split(":")).find(([k, p]) => k === "power" && left.includes(p)); return goal?.[1] ?? left[0] ?? null; },
     locked: (p) => { const s = level.studies.find((o) => o.layer.power === p); return `${powers[p].name} is locked. Study the ${s.layer.label ?? s.name}.`; },
   };
-  const fillFor = (text, p) => words(text).replaceAll("{material}", (p ? book.element(p) : material.name).toLowerCase());
+  const fillFor = (text, p) => words(text).replaceAll("{people}", game.people()).replaceAll("{material}", (p ? book.element(p) : material.name).toLowerCase());
   const fill = (text) => fillFor(text, null);
   const told = Object.fromEntries(Object.entries(powers).filter(([, o]) => o?.name).map(([p, o]) => [p, { ...o, short: o.short && fillFor(o.short, o.element ? p : null), get how() { return o.how?.map((t) => fillFor(t, p)); }, fails: o.fails && Object.fromEntries(Object.entries(o.fails).map(([k, t]) => [k, fillFor(t, o.element ? p : null)])) }]));
   const hud = createHud({ stage, game, art, book, settings, layout, act }), screens = createScreens({ stage, game, powers: told, people, art, book, settings, layout, act, fill, hud });

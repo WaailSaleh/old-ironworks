@@ -71,6 +71,9 @@ export function createSound(on = true) {
     undertow: () => { noise(900, 160, 0.8, 0.6, 0, 0.7, "bandpass", 0.1); tone(150, 60, 0.8, 0.3); },
     gasp: () => { noise(900, 400, 0.35, 0.4, 0, 1.2, "bandpass", 0.1); tone(240, 150, 0.4, 0.2); },
     heartbeat: () => { tone(62, 44, 0.12, 0.7); tone(56, 40, 0.12, 0.5, 0.17); },
+    gust: () => { noise(260, 900, 1.9, 0.55, 0, 0.7, "bandpass", 0.5); noise(700, 1500, 1.4, 0.2, 0.2, 1.6, "bandpass", 0.5); },
+    sinking: () => { noise(300, 120, 0.7, 0.4, 0, 0.8, "bandpass", 0.1); },
+    swallowed: () => { noise(420, 90, 0.5, 0.8, 0, 0.8); tone(130, 50, 0.45, 0.4); },
     fizzle: () => noise(500, 200, 0.12, 0.8),
     won: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 1.1, 0.14, i * 0.13, "triangle")); ring(392, 2.4, 0.18, 0.6); },
   };

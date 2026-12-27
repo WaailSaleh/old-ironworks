@@ -17,6 +17,7 @@ node tools/smoke.mjs https://ironworks.jidka.org                 # checks the li
 node tools/look.mjs out.png --at 20,5 --give block,shape,break   # a picture of any spot
 node tools/look.mjs out.png --level movement_room --at 5,3 --jump 18 --phone upright   # in another level, in mid-air, on a phone
 node tools/look.mjs out.png --show menu --phone sideways           # or title, map, rooms, settings, talk, study, quiz, unlock, menumap, menupowers, powers, fell, end
+node tools/look.mjs out.png --place oasis --at 20,8                # at a place on the map, with what you'd carry there
 node tools/playtest.mjs shots/                                   # lets a fresh thread play blind
 python3 tools/sprites/build.py sheet.png                         # redraws every sprite
 ```
@@ -103,6 +104,9 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - `waysFrom` works out jumps from the numbers in `data/metrics.json`. Normally it counts easy jumps, which prove a level can be finished. With `best` on it counts perfect ones, which prove no power can be skipped. If you change how jumping works, change both and run `tests/movement.test.mjs`.
 - The sword (`swing` in `src/rules.js`) isn't a power: it has its own pause, and works with nothing learned. `ready` decides which power buttons are lit, by asking what a tap would do. Keep it that way, or a lit button will do nothing.
 - `stale`, `current` and `undertow` water each need one power (`FLOWS` in `src/rules.js`). `waysFrom` knows them too, so change both. `tests/lake.test.mjs` checks each one with and without its power.
+- `gust` and `quicksand` floors need Root and Dash (`HAZARDS` in `src/rules.js`). `waysFrom` knows them, and Burst, so change both. `tests/oasis.test.mjs` checks each one with and without its power.
+- `solveLevel` also proves that a talk named in `exit_needs` can happen. A scene with `needs` waits until they're all true.
+- `data/levels/oasis.json` is the hub: every trip comes back to it, so a finished oasis has to work as a place to walk round.
 - Saves keep a swimming spot only in levels where you start in water. Elsewhere they keep the last solid ground.
 - A memory is drawn by a second view, `window.game.away`, over the first. Give the fade time before taking a picture.
 - `gap` stops you at the edge, `pit` is one you fall into, and `water` is for swimming.

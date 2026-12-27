@@ -7,7 +7,10 @@ export const SAVE_VERSION = 2; // 2: powers carry between places, and a lesson o
 const OPEN = new Set(["floor", "moss", "player", "enemy", "exit"]);
 // Water with a will of its own, and the power that beats each kind. Stale water turns you back unless you bring your own air, a current is faster than you can swim, and an undertow drags you to the bed.
 const FLOWS = { stale: "bubble", current: "stream", undertow: "drift" };
+// Ground that won't let you by, and the power that beats each kind. A gust throws you back unless you hold on, and quicksand swallows you unless you're too quick for it.
+const HAZARDS = { gust: "root", quicksand: "dash" };
 const STRUCTURE = new Set(["wall", "gap", "gate", "pit", "water", "fire", "vine", "crack", ...Object.keys(FLOWS)]); // a gap stops you at its edge. You can fall into a pit, and swim in water
+const clampTo = (v) => Math.min(1, Math.max(0, v));
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const HALF_BLOCK = 0.5;
 // Powers that move bodies about instead of making things. A level can hand these out without anything teaching them.
@@ -21,7 +24,7 @@ export function parseLevel(data, from) {
   const layers = new Map(material.layers.map((l) => [l.study_object, l]));
   const rows = data.ground.length, cols = data.ground[0].length;
   if (data.height.length !== rows) throw new Error("ground and height need the same number of rows");
-  const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, end: data.end ?? null, scenes: data.scenes ?? [], wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, dark: !!data.dark_until_breath, pull: data.current ?? [-1, 0], armour: data.enemy_armour ?? true, look: data.look ?? null, props: data.props ?? [], people: data.people ?? [], camera: data.camera ?? null, testRoom: !!data.test_room, given: data.powers ?? [], rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
+  const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, end: data.end ?? null, scenes: data.scenes ?? [], wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, dark: !!data.dark_until_breath, pull: data.current ?? [-1, 0], armour: data.enemy_armour ?? true, look: data.look ?? null, props: data.props ?? [], people: data.people ?? [], camera: data.camera ?? null, testRoom: !!data.test_room, given: data.powers ?? [], brings: data.brings ?? [], wind: data.wind ?? [-1, 0], exitNeeds: data.exit_needs ?? null, back: data.back_at ? { x: data.back_at[0], z: data.back_at[1] } : null, choosing: data.choosing ?? null, rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
   for (let r = 0; r < rows; r++) {
     if (data.ground[r].length !== cols || data.height[r].length !== cols) throw new Error(`row ${r} is the wrong width`);
     for (let c = 0; c < cols; c++) {
@@ -29,9 +32,10 @@ export function parseLevel(data, from) {
       if (!name) throw new Error(`row ${r}, column ${c}: "${mark}" isn't in the legend`);
       if (!/^\d$/.test(data.height[r][c])) throw new Error(`row ${r}, column ${c}: height must be a digit`);
       const at = { x: c + 0.5, z: r + 0.5 };
-      const cell = { i: level.cells.length, r, c, ...at, height, kind: name, moss: name === "moss", exit: name === "exit", block: false, bridge: false, broken: false, flow: FLOWS[name] ? name : null, wet: false };
+      const cell = { i: level.cells.length, r, c, ...at, height, kind: name, moss: name === "moss", exit: name === "exit", block: false, bridge: false, broken: false, flow: FLOWS[name] ? name : null, hazard: HAZARDS[name] ? name : null, wet: false };
       const below = level.water !== null && height < level.water;
-      if (OPEN.has(name)) cell.kind = name === "player" && below ? "water" : "floor"; // you can wake up under water
+      if (cell.hazard) cell.kind = "floor";
+      else if (OPEN.has(name)) cell.kind = name === "player" && below ? "water" : "floor"; // you can wake up under water
       else if (cell.flow) cell.kind = "water";
       else if (!STRUCTURE.has(name)) {
         const layer = layers.get(name);
@@ -48,6 +52,7 @@ export function parseLevel(data, from) {
   }
   if (!level.start || !level.exit) throw new Error("a level needs a player and an exit");
   for (const p of level.given) if (!MOVES.has(p) && !layerFor(material, p)) throw new Error(`the level gives "${p}", but ${material.id} has no such power`);
+  for (const s of level.scenes) for (const w of [s.when, ...(s.needs ?? [])]) if (/^!?seen:/.test(w) && !level.scenes.some((o) => o.id === w.split(":")[1])) throw new Error(`${s.id} waits for a scene that isn't there: ${w}`);
   for (const l of material.layers) if (!level.given.includes(l.power) && !level.studies.some((s) => s.layer === l)) throw new Error(`nothing in the level teaches ${l.id}`);
   for (const cell of level.cells) if (cell.wet) {
     const where = `row ${cell.r}, column ${cell.c}`;
@@ -90,11 +95,13 @@ const EASY = 0.9, SPARE = 0.1; // a jump anyone can make uses at most this much 
 // Normally it only counts straight jumps with room to spare. With best on, it counts anything a perfect player might manage.
 export function waysFrom(level, metrics, from, has = new Set(), best = false) {
   const J = jumpOn(level, metrics), W = metrics.swim, speed = metrics.player.walk_speed, out = new Set();
-  const open = (c) => c.kind === "floor" || (c.kind === "water" && (!c.flow || c.flow === "undertow" || has.has(FLOWS[c.flow]))) || (c.kind === "gap" && has.has("shape") && !!bridgeRun(level, c, metrics.powers.shape.span)) || (c.kind === "gate" && has.has("break")) || c.kind === "vine" || (c.kind === "crack" && has.has("bubble")); // the sword cuts plants, and everyone has that from the start
+  const open = (c) => (c.kind === "floor" && (!c.hazard || has.has(HAZARDS[c.hazard]))) || (c.kind === "water" && (!c.flow || c.flow === "undertow" || has.has(FLOWS[c.flow]))) || (c.kind === "gap" && has.has("shape") && !!bridgeRun(level, c, metrics.powers.shape.span)) || (c.kind === "gate" && has.has("break")) || c.kind === "vine" || (c.kind === "crack" && has.has("bubble")); // the sword cuts plants, and everyone has that from the start
   const wet = (c) => c.wet, sunk = (c) => c.flow === "undertow" && !has.has("drift"), stand = (c) => (wet(c) && !sunk(c) ? Math.max(c.height, level.water - W.deep) : c.height); // in water you can be at the surface, unless something holds you at the bottom
   const base = stand(from), lift = has.has("block") && !wet(from) ? HALF_BLOCK : 0;
   for (const to of around(level, from)) if (open(to) && (sunk(from) ? to.height - base <= metrics.world.climb + 1e-6 : stand(to) - base <= (wet(from) ? W.deep + W.reach : metrics.world.climb + lift) + 1e-6)) out.add(to);
+  const { burst, dash: slide } = metrics.powers, launch = has.has("burst") && !wet(from) ? burst.height : 0; // straight up, then over the edge
   if (!best) {
+    if (launch) for (const to of around(level, from)) if (open(to) && stand(to) - base <= launch * EASY) out.add(to);
     if (!wet(from)) for (const [dc, dr] of SIDES) for (let n = 1; ; n++) {
       const to = cellIn(level, from.x + dc * n, from.z + dr * n); if (!to || !(open(to) || to.kind === "pit")) break;
       const rise = stand(to) - base;
@@ -104,14 +111,14 @@ export function waysFrom(level, metrics, from, has = new Set(), best = false) {
     return out;
   }
   if (sunk(from)) return out;
-  const { stream, drift } = metrics.powers, dash = has.has("stream") && wet(from), high = dash ? Math.max(J.height, stream.leap) : J.height; // a dash can throw you out of the water, and carry you on where you come down
-  const fly = (rise) => { const up = Math.max(carry({ ...J, height: high }, speed, rise), has.has("drift") && rise <= high ? speed * (Math.sqrt((2 * high) / J.rise_gravity) + (high - rise) / drift.fall) : -1); return up < 0 ? up : up + (dash ? stream.speed * stream.time : 0); };
-  const extra = J.grab + lift, seen = new Set([from]), todo = [from];
+  const { stream, drift } = metrics.powers, dash = has.has("stream") && wet(from), high = Math.max(J.height, launch, dash ? stream.leap : 0), skim = has.has("dash") && !wet(from) ? slide.speed * slide.time : 0; // a dash can throw you out of the water, and carry you on where you come down
+  const fly = (rise) => { const up = Math.max(carry({ ...J, height: high }, speed, rise), has.has("drift") && rise <= high ? speed * (Math.sqrt((2 * high) / J.rise_gravity) + (high - rise) / drift.fall) : -1); return up < 0 ? up : Math.max(skim, up + (dash ? stream.speed * stream.time : 0)); };
+  const extra = J.grab + lift, seen = new Map([[from, 0]]), todo = [from]; // seen: how many cells it takes to get round to each, since you can't fly through walls
   for (const cell of todo) for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-    const to = cellIn(level, cell.x + dc, cell.z + dr); if (!to || seen.has(to) || !(open(to) || to.kind === "pit" || to.kind === "water")) continue; // you can fly over water you can't swim in
+    const to = cellIn(level, cell.x + dc, cell.z + dr); if (!to || seen.has(to) || !(open(to) || to.hazard || to.kind === "pit" || to.kind === "water")) continue; // you can fly over water you can't swim in, and ground you can't cross
     const rise = to.kind === "pit" ? -Infinity : stand(to) - base; if (rise > high + extra) continue;
-    const far = Math.hypot(Math.max(0, Math.abs(to.c - from.c) - 1), Math.max(0, Math.abs(to.r - from.r) - 1)); if (far > 12) continue;
-    seen.add(to); todo.push(to);
+    const steps = seen.get(cell) + 1, far = Math.max(steps - 1, Math.hypot(Math.max(0, Math.abs(to.c - from.c) - 1), Math.max(0, Math.abs(to.r - from.r) - 1))); if (far > 12) continue;
+    seen.set(to, steps); todo.push(to);
     if (open(to) && fly(rise - extra) + speed * J.grace + metrics.player.radius + SPARE >= far) out.add(to);
   }
   return out;
@@ -125,13 +132,22 @@ function reachable(level, metrics, has, best) {
 // Can the level be finished? Start with no powers, go everywhere, add the power of each
 // study object in reach, and repeat. Then check that no power could have been skipped.
 export function solveLevel(level, metrics, without = null, best = false) {
-  const has = new Set(level.given), order = []; // given: powers you have from the start
+  const has = new Set([...level.given, ...level.brings]), order = []; // given: powers you have from the start
   for (;;) {
     const seen = reachable(level, metrics, has, best);
     const found = level.studies.find((s) => !has.has(s.layer.power) && s.layer.power !== without && around(level, s.cell).some((c) => seen.has(c)));
-    if (!found) return { exit: seen.has(cellIn(level, level.exit.x, level.exit.z)), order };
+    if (!found) return { exit: seen.has(cellIn(level, level.exit.x, level.exit.z)) && canHappen(level, level.exitNeeds, seen), order };
     has.add(found.layer.power); order.push(found.layer.power);
   }
+}
+// Could this come about, if you can only get to these cells? Only talks and places are worked out. Anything else is taken as done.
+const within = (v, x, z) => { const [c0, r0, c1, r1] = v.split(",").map(Number); return x >= c0 && x < c1 + 1 && z >= r0 && z < r1 + 1; };
+const nearby = (v, x, z) => { const [px, pz, d] = v.split(",").map(Number); return Math.hypot(px - x, pz - z) < d; };
+function canHappen(level, what, seen, asked = new Set()) {
+  if (!what || what.startsWith("!") || asked.has(what)) return !asked.has(what);
+  const [k, v] = what.split(":"), scene = k === "seen" && level.scenes.find((s) => s.id === v);
+  if (k === "in" || k === "by") return [...seen].some((c) => (k === "in" ? within : nearby)(v, c.x, c.z));
+  return !scene || [scene.when, ...(scene.needs ?? [])].every((w) => canHappen(level, w, seen, new Set([...asked, what])));
 }
 // Places a very good jump could put you that an ordinary one can't get you out of.
 function trapsIn(level, metrics, has) {
@@ -142,7 +158,7 @@ function trapsIn(level, metrics, has) {
 }
 export function checkLevel(level, metrics) {
   const run = solveLevel(level, metrics);
-  const skippable = run.order.filter((p) => solveLevel(level, metrics, p, true).exit), lessons = level.studies.filter((s) => !level.given.includes(s.layer.power)), traps = run.exit ? trapsIn(level, metrics, new Set([...level.given, ...run.order])) : [];
+  const skippable = run.order.filter((p) => solveLevel(level, metrics, p, true).exit), lessons = level.studies.filter((s) => !level.given.includes(s.layer.power)), traps = run.exit ? trapsIn(level, metrics, new Set([...level.given, ...level.brings, ...run.order])) : [];
   return { ok: run.exit && !skippable.length && !traps.length && run.order.length === lessons.length, ...run, skippable, traps };
 }
 
@@ -174,9 +190,9 @@ export function checkMaterial(material) {
 // ---------- the game ----------
 
 // Standing still on the ground: not falling, swimming, holding a ledge or waiting to be put back.
-const LANDED = () => ({ lift: 0, vy: 0, air: false, swim: false, leaping: false, away: 0, asked: Infinity, grab: null, lost: 0, dash: null, leap: null, drift: 0, boost: false, rooted: 0 });
+const LANDED = () => ({ lift: 0, vy: 0, air: false, swim: false, leaping: false, away: 0, asked: Infinity, grab: null, lost: 0, dash: null, leap: null, drift: 0, boost: false, rooted: 0, sunk: 0 });
 
-// carried: what you bring from other places, as { unlocked, learned, selected, uses, seen }. A save already holds its own copy.
+// carried: what you bring from other places, as { unlocked, learned, selected, uses, seen, people }. A save already holds its own copy.
 export function createGame({ levelData, material: studied, metrics: M, save = null, carried = null, random = Math.random }) {
   const material = studied ?? NO_MATERIAL, level = parseLevel(levelData, material), J = jumpOn(level, M), W = M.swim;
   const cellAt = (x, z) => cellIn(level, x, z);
@@ -190,11 +206,12 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   const newEnemy = (home) => ({ ...home, home, ground: top(cellAt(home.x, home.z)), hp: enemyStats.health, armoured: level.armour, rooted: 0, alive: true, phase: "sleep", t: 0, flash: 0, dir: { x: -1, z: 0 }, flip: true });
   const state = {
     mode: "play", time: 0,
-    player: { ...level.start, ground: top(cellAt(level.start.x, level.start.z)), facing: "down", flip: false, look: { x: 0, z: 1 }, moving: false, hearts: M.player.hearts, hurt: 0, safe: 0, cast: 0, push: null, bubble: 0, breath: 1, beat: 0, ...LANDED(), swim: cellAt(level.start.x, level.start.z).wet, holding: false, firm: { ...level.start }, caught: null },
+    player: { ...level.start, ground: top(cellAt(level.start.x, level.start.z)), facing: "down", flip: false, look: { x: 0, z: 1 }, moving: false, hearts: M.player.hearts, hurt: 0, safe: 0, cast: 0, push: null, bubble: 0, breath: 1, beat: 0, ...LANDED(), swim: cellAt(level.start.x, level.start.z).wet, holding: false, firm: { ...level.start }, caught: null, blown: false, shut: false },
     enemies: level.enemies.map(newEnemy), pockets: [],
     ...arriveWith(carried), cool: 0, swung: 0, blocks: [], highest: 0, furthest: 0, near: null, study: null, talk: null, dead: 0, done: false,
     checkpoint: { ...level.start },
     due: 0,
+    people: carried?.people ?? null, picks: [], // who you turned out to be: null until you've been asked, and "none" if you walked off first
     stats: { time: 0, asked: 0, wrong: 0, firstTry: 0, falls: 0, missed: [], tried: [], marks: {}, used: [] },
   };
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
@@ -268,7 +285,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   }
   function jump(p) {
     if (p.asked > J.early + 1e-6) return; // a press just before landing still counts
-    if (held(p)) return; // no jumping out of water that has hold of you
+    if (held(p) || inSand(p)) return; // no jumping out of water or ground that has hold of you
     const ready = p.swim ? feet(p) >= level.water - W.deep - W.leap : !p.air || p.away <= J.grace + 1e-6; // and so does one just after leaving an edge
     if (!ready) return;
     Object.assign(p, { air: true, swim: false, leaping: true, vy: Math.sqrt(2 * J.rise_gravity * J.height), away: Infinity, asked: Infinity });
@@ -314,6 +331,16 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   // ----- moves: a dash, a leap at someone, being rooted, and breathing underwater -----
 
   const grounded = (p) => !p.air && !p.swim;
+  const inSand = (p) => grounded(p) && cellAt(p.x, p.z).hazard === "quicksand";
+  function sink(p, dt) { // it takes you down a little at a time, and lets go the moment you're on firm ground or sliding over it
+    if (p.dash || (grounded(p) && !inSand(p))) p.sunk = 0;
+    if (p.lost || p.dash || !inSand(p)) return;
+    if (!p.sunk) emit("sinking", { x: p.x, z: p.z });
+    if ((p.sunk += dt / M.world.quicksand.time) >= 1) { p.lost = M.world.lost; p.rooted = 0; emit("swallowed", { x: p.x, z: p.z }); }
+  }
+  // The wind comes and goes by the clock: calm for a while, then a gust.
+  const gusty = level.cells.filter((c) => c.hazard === "gust"), G = M.world.gust;
+  const wind = () => { if (!gusty.length) return { blowing: false, soon: 0 }; const t = state.time % (G.calm + G.blow); return { blowing: t >= G.calm, soon: clampTo((t - G.calm + G.warn) / G.warn) }; };
   const stun = (e, t) => { wake(e); e.t = Math.max(t, e.phase === "stagger" ? e.t : 0); e.phase = "stagger"; };
   function dashAlong(p, d, along, r) { // graze a wall and you slide on at full speed. Straight into one stops you
     const x = p.x, z = p.z; if (slide(p, d.x * along, d.z * along, r, d.wet ? climbNow(p) : M.world.climb)) return;
@@ -429,7 +456,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     Object.assign(p, p.firm, LANDED(), { ground: top(cellAt(p.firm.x, p.firm.z)), push: null, safe: 0.7 });
     emit("rescued", { x: p.x, z: p.z });
   }
-  const swims = cellAt(level.start.x, level.start.z).wet, calm = (c) => c.kind !== "pit" && !c.flow && (swims || !c.wet); // where you woke in the water, it's fine to come back to water
+  const swims = cellAt(level.start.x, level.start.z).wet, calm = (c) => c.kind !== "pit" && !c.flow && (swims || !c.wet) && !c.hazard; // where you woke in the water, it's fine to come back to water
   const spot = () => { const p = state.player; return (p.air && !(swims && p.swim)) || p.lost || !calm(cellAt(p.x, p.z)) ? { ...p.firm } : { x: p.x, z: p.z }; }; // somewhere it's fine to come back to
   // Where your landing shadow falls. Over a pit there's nothing to land on, so it sits level with the rim and says so.
   function shadow() {
@@ -437,18 +464,19 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     return { x: p.x, z: p.z, over, y: { pit: cell.height, water: level.water, ground: p.ground }[over] };
   }
 
+  const closed = () => !!level.exitNeeds && !isMet({ until: level.exitNeeds });
   function step(dt, move = { x: 0, z: 0 }) {
     if (state.mode === "won") return;
     state.stats.time += dt;
     for (const g of level.goals) if (!(g.until in state.stats.marks) && isMet(g)) state.stats.marks[g.until] = Math.round(state.stats.time);
     if (state.mode === "study" || state.mode === "talk") return;
-    state.time += dt;
+    const still = !wind().blowing; state.time += dt; if (still && wind().blowing && gusty.some((c) => gap2(c, state.player) < 7)) emit("gust");
     const p = state.player;
     p.hurt = Math.max(0, p.hurt - dt); p.safe = Math.max(0, p.safe - dt); p.cast = Math.max(0, p.cast - dt); state.cool = Math.max(0, state.cool - dt); state.swung = Math.max(0, state.swung - dt);
     if (state.mode === "dead") { if (!p.lost) rise(p, dt, false); state.dead -= dt; if (state.dead <= 0) respawn(); return; }
 
     const n = Math.hypot(move.x, move.z), r = M.player.radius;
-    p.moving = false; settle(p); if (!p.air && !p.lost && cellAt(p.x, p.z).wet && feet(p) <= level.water - W.deep + 1e-6) p.swim = true; listenForJump(p, dt, move); breathe(p, dt);
+    p.moving = false; settle(p); if (!p.air && !p.lost && cellAt(p.x, p.z).wet && feet(p) <= level.water - W.deep + 1e-6) p.swim = true; listenForJump(p, dt, move); breathe(p, dt); sink(p, dt);
     if (p.lost > 0) { if ((p.lost -= dt) <= 0) { p.lost = 0; putBack(p); } }
     else if (p.grab) pullUp(p, dt);
     else walk();
@@ -460,6 +488,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
         if (!p.rooted) emit("loose", { x: p.x, z: p.z });
         clear(p, r, climbNow(p), Infinity, 4 * dt); return;
       }
+      const blown = wind().blowing && cellAt(p.x, p.z).hazard === "gust"; if (blown) slide(p, level.wind[0] * G.speed * dt, level.wind[1] * G.speed * dt, r, climbNow(p)); if (blown && !p.blown) emit("blown", { x: p.x, z: p.z }); p.blown = blown;
       const grip = held(p); if (grip !== p.caught) { p.caught = grip; if (grip) emit(grip, { x: p.x, z: p.z }); }
       if (grip === "stale") { // back the way you came
         const d = gap2(p, p.firm) || 1, by = Math.min(d, W.turned * dt); slide(p, ((p.firm.x - p.x) / d) * by, ((p.firm.z - p.z) / d) * by, r, climbNow(p)); p.moving = true; clear(p, r, climbNow(p), Infinity, 4 * dt); return rise(p, dt, true);
@@ -473,7 +502,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
         const dir = { x: move.x / n, z: move.z / n };
         if (!p.cast) face(dir);
         const before = { x: p.x, z: p.z };
-        const stride = (p.swim ? W.speed * (p.breath ? 1 : W.tired) : M.player.walk_speed) * dt, free = slide(p, dir.x * stride, dir.z * stride, r, climbNow(p));
+        const stride = (p.swim ? W.speed * (p.breath ? 1 : W.tired) : M.player.walk_speed * (inSand(p) ? M.world.quicksand.slow : 1)) * dt, free = slide(p, dir.x * stride, dir.z * stride, r, climbNow(p));
         if (gap2(before, p) < stride * 0.1 && (!move.x || !move.z)) roundCorner(p, dir.x * stride, dir.z * stride, r, climbNow(p));
         p.moving = gap2(before, p) > 1e-5;
         if (!free) reachUp(p, dir);
@@ -483,17 +512,19 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
       rise(p, dt, !!move.jump);
       if (!p.air && !p.lost) {
         state.highest = Math.max(state.highest, Math.floor(p.ground));
-        if (touching(p.x, p.z, r).every((c) => c && !hole(c) && !solid(c) && Math.abs(top(c) - p.ground) <= M.world.climb)) p.firm = { x: p.x, z: p.z };
+        if (touching(p.x, p.z, r).every((c) => c && !hole(c) && !solid(c) && !c.hazard && Math.abs(top(c) - p.ground) <= M.world.climb)) p.firm = { x: p.x, z: p.z };
       } else if (swims && p.swim && !cellAt(p.x, p.z).flow && touching(p.x, p.z, r).every((c) => c && !solid(c))) p.firm = { x: p.x, z: p.z };
       if (!p.air || p.swim) state.furthest = Math.max(state.furthest, Math.floor(p.x));
     }
     state.near = level.studies.filter((s) => !s.cell.broken).map((s) => ({ s, d: gap2(s, p) })).filter((o) => o.d <= M.study_reach).sort((a, b) => a.d - b.d)[0]?.s ?? null;
     for (const e of state.enemies) if (e.alive) moveEnemy(e, dt);
     movePockets(dt);
-    const scene = state.mode === "play" && (!p.air || p.swim) && !p.dash && !p.lost && level.scenes.find((s) => !state.seen.includes(s.id) && (s.when === "arrive" || isMet({ until: s.when })));
-    state.due = scene ? state.due + dt : 0;
+    if (state.mode === "play" && level.choosing && state.people === null && gap2({ x: level.choosing.area[0], z: level.choosing.area[1] }, p) > level.choosing.area[2]) state.people = "none"; // you walked off, and nobody says a word about it
+    const scene = state.mode === "play" && (!p.air || p.swim) && !p.dash && !p.lost && level.scenes.find((s) => !state.seen.includes(s.id) && (s.when === "arrive" || isMet({ until: s.when })) && !(s.still && p.moving) && (s.needs ?? []).every((w) => isMet({ until: w })));
+    state.due = scene && scene === state.next ? state.due + dt : scene ? dt : 0; state.next = scene || null;
     if (scene && state.due >= (scene.after ?? 0)) { state.due = 0; state.mode = "talk"; state.talk = { scene, line: 0, picked: [] }; emit("talk", { scene: scene.id }); return; }
-    if (state.mode === "play" && cellAt(p.x, p.z).exit && !p.air) { state.mode = "won"; state.stats.marks.exit = Math.round(state.stats.time); emit("won"); }
+    const shut = cellAt(p.x, p.z).exit && closed(); if (shut && !p.shut) emit("closed", { x: p.x, z: p.z }); p.shut = shut;
+    if (state.mode === "play" && cellAt(p.x, p.z).exit && !p.air && !shut) { state.mode = "won"; state.stats.marks.exit = Math.round(state.stats.time); emit("won"); }
   }
 
   // ----- the enemy -----
@@ -575,7 +606,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     if (MOVES.has(power)) return aimMove(power, { p, dir, foe, d });
     if (power === "block") {
       if (foe && foe.d < 0.85) return { ok: true, does: "spike", cells: [cellAt(foe.e.x, foe.e.z)], foe: foe.e, dir };
-      if (!cell || solid(cell) || cell.exit) return none({ gap: "water", wall: "wall", study: "wall", gate: "gate" }[(solid(aimed) ? aimed : cell)?.kind] ?? "other");
+      if (!cell || solid(cell) || cell.exit || cell.hazard) return none({ gap: "water", wall: "wall", study: "wall", gate: "gate" }[(solid(aimed) ? aimed : cell)?.kind] ?? "other");
       const at = cell.block ? cell : footOfLedge(dir, far) ?? cell;
       return at.kind === "floor" ? { ok: true, does: at.block ? "lower" : "block", cells: [at], dir } : none("other");
     }
@@ -691,9 +722,14 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   const lineNow = () => state.talk?.scene.lines[state.talk.line] ?? null;
   function talkOn(pick = null) {
     const line = lineNow(); if (!line || (line.choices ? !Number.isInteger(pick) || !line.choices[pick] : pick !== null)) return false;
-    if (pick !== null) state.talk.picked.push(pick);
+    if (pick !== null) { state.talk.picked.push(pick); if (state.talk.scene.counts) count(pick); }
     state.talk.line += 1; if (!lineNow()) endTalk(); else emit("line");
     return true;
+  }
+  // Nobody is told, but these answers choose your people: most of one kind wins, and the last breaks a tie. This has nothing to do with the quizzes.
+  function count(pick) {
+    const { peoples, questions } = level.choosing; state.picks.push(pick); if (state.picks.length < questions) return;
+    const votes = peoples.map((_, i) => state.picks.filter((k) => k === i).length), most = Math.max(...votes); state.people = peoples[votes.filter((v) => v === most).length > 1 ? state.picks.at(-1) : votes.indexOf(most)].id;
   }
   const skipTalk = () => (state.talk?.scene.skip ? (endTalk(), true) : false);
   function endTalk() { const { scene, picked } = state.talk; state.seen.push(scene.id); state.talk = null; state.mode = "play"; state.cool = state.swung = 0.25; state.player.safe = 0.7; emit("talked", { scene: scene.id, picked }); }
@@ -762,19 +798,21 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     power: (v) => state.unlocked.includes(v), height: (v) => state.highest >= Number(v), column: (v) => state.furthest >= Number(v) || `column:${v}` in state.stats.marks,
     used: (v) => !!state.stats.used?.includes(v),
     bridge: () => level.cells.some((c) => c.bridge), gate: () => level.cells.some((c) => c.kind === "gate" && c.broken), vine: () => level.cells.some((c) => c.kind === "vine" && c.broken), crack: () => level.cells.some((c) => c.kind === "crack" && c.broken),
+    in: (v) => within(v, state.player.x, state.player.z), by: (v) => nearby(v, state.player.x, state.player.z), been: (v) => within(v, state.player.x, state.player.z) || `been:${v}` in state.stats.marks,
+    seen: (v) => state.seen.includes(v), chosen: () => state.people !== null,
     enemy: () => state.enemies.every((e) => !e.alive), exit: () => state.mode === "won",
   };
-  const isMet = (g) => { const [k, v] = g.until.split(":"); return met[k](v); };
+  const isMet = (g) => { const no = g.until[0] === "!", [k, v] = g.until.slice(no ? 1 : 0).split(":"); return !!met[k](v) !== no; };
   const goalNow = () => { const p = state.player, open = level.goals.filter((g) => !isMet(g)); return open.find((g) => g.close && Math.hypot(g.mark[0] + 0.5 - p.x, g.mark[1] + 0.5 - p.z) < g.close) ?? open[0]; }, // something close by can jump the queue
     goal = () => goalNow()?.text ?? "";
 
   function toSave() {
     const list = (key) => level.cells.filter((c) => c[key]).map((c) => c.i);
-    const back = { hearts: M.player.hearts }, at = state.mode === "won" ? { ...level.start, ...back } : state.mode === "dead" ? { ...state.checkpoint, ...back } : { ...spot(), hearts: state.player.hearts }; // finished: next time, you walk in at the start
+    const back = { hearts: M.player.hearts }, at = state.mode === "won" ? { ...(level.back ?? level.start), ...back } : state.mode === "dead" ? { ...state.checkpoint, ...back } : { ...spot(), hearts: state.player.hearts }; // finished: next time, you walk in at the start
     const t = state.study, q = t?.question;
     return structuredClone({
-      schema_version: SAVE_VERSION, level: level.id, done: state.done || state.mode === "won", unlocked: state.unlocked, learned: state.learned, selected: state.selected, uses: state.uses, seen: state.seen, arrived: state.arrived, taught: level.studies.flatMap((o) => [o.layer.power, ...o.layer.facts.map((f) => f.id)]), scenes: level.scenes.map((o) => o.id),
-      highest: state.highest, blocks: state.blocks, bridges: list("bridge"), broken: level.cells.filter((c) => c.broken || c.wilt !== undefined).map((c) => c.i), enemies: state.enemies.map((e) => ({ alive: e.alive, armoured: e.armoured, hp: e.hp })), player: at, checkpoint: state.mode === "won" ? { ...level.start } : state.checkpoint, stats: state.stats,
+      schema_version: SAVE_VERSION, level: level.id, done: state.done || state.mode === "won", unlocked: state.unlocked, learned: state.learned, selected: state.selected, uses: state.uses, seen: state.seen, people: state.people, picks: state.picks, arrived: state.arrived, taught: level.studies.flatMap((o) => [o.layer.power, ...o.layer.facts.map((f) => f.id)]), scenes: level.scenes.map((o) => o.id),
+      highest: state.highest, blocks: state.blocks, bridges: list("bridge"), broken: level.cells.filter((c) => c.broken || c.wilt !== undefined).map((c) => c.i), enemies: state.enemies.map((e) => ({ alive: e.alive, armoured: e.armoured, hp: e.hp })), player: at, checkpoint: state.mode === "won" ? { ...(level.back ?? level.start) } : state.checkpoint, stats: state.stats,
       study: t && { name: t.name, phase: t.phase, queue: t.queue, asked: t.asked, question: q && { id: q.id, order: q.order, picked: q.picked } }, talk: state.talk && { scene: state.talk.scene.id, line: state.talk.line, picked: state.talk.picked },
     });
   }
@@ -793,6 +831,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     for (const i of s.bridges) level.cells[i].bridge = true;
     for (const i of s.broken) level.cells[i].broken = true;
     Object.assign(state, { unlocked: s.unlocked, learned: s.learned, selected: s.selected, uses: s.uses, seen: s.seen, arrived: s.arrived ?? state.arrived, done: s.done, highest: s.highest, blocks: s.blocks, checkpoint: s.checkpoint, stats: { ...state.stats, ...s.stats } });
+    state.people = typeof s.people === "string" ? s.people : null; state.picks = Array.isArray(s.picks) ? s.picks.filter((k) => level.choosing?.peoples[k]) : [];
     s.enemies.forEach((e, i) => Object.assign(state.enemies[i], e));
     Object.assign(state.player, s.player);
     state.player.ground = top(cellAt(s.player.x, s.player.z)); state.player.swim = cellAt(s.player.x, s.player.z).wet; state.player.firm = { x: s.player.x, z: s.player.z }; state.furthest = Math.floor(s.player.x);
@@ -804,8 +843,9 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   }
 
   return {
-    level, state, material, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, goal, goalNow, toSave, cellAt, top, solid, feet, shadow, held: () => held(state.player), get dark() { return darkNow(); },
-    ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked)),
+    level, state, material, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, goal, goalNow, toSave, cellAt, top, solid, feet, shadow, wind, closed, held: () => held(state.player), get dark() { return darkNow(); },
+    ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked.filter((p) => p !== "burst"))), // a burst isn't a jump, so whoever asks plans it themselves
+    people: () => level.choosing?.peoples.find((o) => o.id === state.people)?.name ?? "",
     select(power) { if (state.unlocked.includes(power)) { state.selected = power; return true; } return false; },
     takeEvents() { const e = events; events = []; return e; },
     layerOf, autoAim, aimable, swing, swingAim, ready, whyNot, lineNow, talkOn, skipTalk,

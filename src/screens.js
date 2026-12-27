@@ -108,7 +108,7 @@ export function createScreens({ stage, game, powers, people, art, book, settings
   function drawEnd() {
     const s = state.stats, facts = lessons.flatMap((l) => l.facts).length;
     hero("end", level.end?.title ?? "You made it out", level.end?.proved && card("You proved", level.end.proved), h("dl", { class: "score" }, [facts && ["Right first try", `${s.firstTry} of ${facts}`], ["Time", clock(s.time)], ["Falls", s.falls]].filter(Boolean).flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, String(v))])),
-      level.testRoom ? [wide("Play again", act.restart, true), away()] : wide("Back to the map", act.map, true), copyButton());
+      level.testRoom ? [wide("Play again", act.restart, true), away()] : wide(act.onward ? "Keep going" : "Back to the map", act.onward ?? act.map, true), copyButton());
   }
 
   const stop = layout.watch(() => { if (!study.hidden) drawStudy(); if (!box.hidden) drawTalk(); if (!menu.hidden) drawMenu(tab, menu.dataset.title === "1"); });

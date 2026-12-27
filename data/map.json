@@ -12,12 +12,14 @@
       "name": "The lake",
       "text": "Where you woke up.",
       "at_first": {
+        "until": "oasis.reveal",
+        "drawn": true,
         "name": "Somewhere wet",
         "text": "You don't know where this is yet."
       },
       "level": "lake",
       "opens": [
-        "ironworks"
+        "oasis"
       ],
       "art": "lake",
       "upright": [
@@ -27,13 +29,14 @@
       "wide": [
         0.16,
         0.6
-      ]
+      ],
+      "leads_to": "oasis"
     },
     {
       "id": "oasis",
       "name": "The oasis",
       "text": "Home. The stranger, the old smith and the fire.",
-      "level": null,
+      "level": "oasis",
       "art": "oasis",
       "upright": [
         0.5,
@@ -42,7 +45,17 @@
       "wide": [
         0.38,
         0.5
-      ]
+      ],
+      "at_first": {
+        "until": "oasis.reveal",
+        "name": "A shore",
+        "text": "Warm sand, and someone watching you."
+      },
+      "opens_after": {
+        "oasis.smith": [
+          "ironworks"
+        ]
+      }
     },
     {
       "id": "ironworks",

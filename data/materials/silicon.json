@@ -8,6 +8,7 @@
       "id": "silicon.1",
       "title": "What it is",
       "study_object": "sand",
+      "model": "sand",
       "power": "root",
       "facts": [
         {
@@ -121,6 +122,7 @@
       "id": "silicon.2",
       "title": "How it's made",
       "study_object": "lightning glass",
+      "model": "glass",
       "power": "dash",
       "facts": [
         {
@@ -234,6 +236,7 @@
       "id": "silicon.3",
       "title": "How it fails",
       "study_object": "sandstone",
+      "model": "stone",
       "power": "burst",
       "facts": [
         {

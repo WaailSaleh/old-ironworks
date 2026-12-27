@@ -33,6 +33,17 @@ for (const [name, size] of [["upright", phone], ["sideways", { ...phone, width: 
   await page.locator(".slot:not([hidden])").first().tap(); await page.waitForFunction(() => window.game.state.mode === "talk"); await page.waitForTimeout(700); await twice(page, ".skip"); await page.waitForTimeout(500); check(`${name}: a double tap on Skip only skips`, await page.evaluate(() => window.game.state.mode === "play" && window.game.cover === null));
   await page.locator(".help").tap(); await page.waitForTimeout(300); check(`${name}: and Help still works after it`, (await state(page)).cover === "menu"); await finish(g, `closing panels, ${name}`);
 }
+{ // starting a place over, and a test room again
+  const g = await openGame(phone), { page, load } = g; await load(); await enter(page); await page.evaluate(() => { window.game.state.player.x += 1; window.game.state.stats.time = 99; });
+  await page.locator(".help").tap(); await page.waitForTimeout(500); await page.locator(".pause button", { hasText: "Start over" }).tap(); await page.waitForTimeout(700); await page.locator(".pause .row2 button, .pause button", { hasText: /Lose your progress/ }).first().tap();
+  await page.waitForFunction(() => window.game.cover === null && window.game.state.stats.time < 50, null, { timeout: 5000 }).catch(() => {}); check("Start over starts the place again", await page.evaluate(() => window.game.cover === null && window.game.state.stats.time < 50)); await finish(g, "start over");
+  const r = await openGame({ width: 960, height: 540, level: "movement_room" }); await r.load(); await r.page.keyboard.press("Enter"); await r.page.waitForFunction(() => !window.game.paused); await r.page.evaluate(() => { window.game.state.stats.time = 99; }); await r.page.keyboard.press("KeyR"); await r.page.waitForTimeout(700); check("R starts a test room again", await r.page.evaluate(() => window.game.state.stats.time < 50)); await finish(r, "room again");
+}
+{ // a double tap between two slow frames
+  const g = await openGame({ ...phone, level: "speech_room" }), { page, load } = g; await load(); await page.locator("#play").tap(); await page.evaluate(() => window.game.advance(1 / 60, false)); await page.waitForFunction(() => window.game.state.talk, null, { timeout: 100 }).catch(() => {});
+  await page.evaluate(() => { for (let i = 0; i < 90 && !window.game.state.talk; i++) window.game.advance(1 / 60, false); window.game.advance(1 / 60, false); }); await page.waitForTimeout(700); const line = () => page.evaluate(() => window.game.state.talk?.line), was = await line();
+  await twice(page, ".speech .main, .talk .main"); await page.waitForTimeout(200); check("a double tap on Next between slow frames moves on one line", (await line()) === was + 1, `${was} to ${await line()}`); await finish(g, "slow frames");
+}
 { // damaged saves always start, and keep what they can
   const g = await openGame(phone), { page, load } = g; await load(); const level = "iron_01", base = { schema_version: 2, here: "ironworks", known: ["ironworks"], people: null, carried: { unlocked: ["block"], learned: [], selected: "block", uses: {}, seen: [] }, places: {} };
   for (const [name, save] of Object.entries({ stub: { ...base, places: { [level]: { schema_version: 2, level } } }, "not json": "{{", "unknown power": { ...base, carried: { ...base.carried, unlocked: ["block", "nope"], selected: "nope" } }, "no carried": { ...base, carried: null } })) {

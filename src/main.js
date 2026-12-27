@@ -1,6 +1,6 @@
 // Loads the data, keeps the trip and its saves, runs the loop, and passes messages between the rules, the view, the interface and the sound.
 import { createGame, checkMaterial, checkLevel, parseLevel, readSave, NO_MATERIAL } from "./rules.js";
-import { newJourney, readJourney, fromOldSave, keepPlace, openPlace, startOver } from "./journey.js";
+import { newJourney, readJourney, fromOldSave, keepPlace, openPlace, startOver, showPlaces } from "./journey.js";
 import { createView } from "./render.js";
 import { createUI } from "./ui.js";
 import { ANGLES } from "./screens.js";
@@ -70,7 +70,7 @@ function run(content, { save, carried }, where) {
     answer: (i) => { if (game.answer(i) !== null) ui.drawStudy(); },
     next: () => { game.next(); ui.drawStudy(); keep(); },
     closeStudy: () => { game.closeStudy(); closed(); ui.drawStudy(); dress(); focus(); keep(); },
-    talk: (pick) => { sound.wake(); game.talkOn(pick); if (state.mode !== "talk") closed(); }, skip: () => { game.skipTalk(); closed(); },
+    talk: (pick) => { sound.wake(); game.talkOn(pick); if (state.mode !== "talk") closed(); else ui.drawTalk(); /* now, not next frame, so a slow phone can't take a double tap as two */ }, skip: () => { game.skipTalk(); closed(); },
     menu: (tab = "Game") => { if (!playing()) return; letGo(); put("menu"); ui.drawMenu(tab); },
     settings: () => { behind = "title"; put("menu"); ui.drawMenu("Game", true); },
     powers: () => { if (cover === "powers") return act.back(); if (!playing() || !state.unlocked.length) return; letGo(); put("powers"); ui.drawPowers(true); },
@@ -84,7 +84,8 @@ function run(content, { save, carried }, where) {
       if (more.sound) { sound.wake(); if (sound.on !== (more.sound === "On")) sound.toggle(); store.set("sound", more.sound === "On" ? "on" : "off"); }
       for (const k of ["hints", "sort"]) if (more[k]) store.set(k, more[k]); if (more.mine) store.set("mine", JSON.stringify(more.mine));
     },
-    leave: () => { keep(); where.title(); }, map: () => { keep(); where.map(); }, restart: () => where.restart(),
+    redraw: () => { ui.drawTalk(); dress(); }, // for tests, after they've put a talk on
+    leave: () => { keep(); where.title(); }, map: () => { keep(); where.map(); }, restart: () => where.restart(), onward: where.onward, // onward: the place you walk straight into from here, if there is one
     summary: () => {
       const s = state.stats, marks = Object.entries(s.marks).map(([k, t]) => `  ${clock(t)} ${k.replace(":", " ")}`), { lessons } = ui;
       return [`${levelData.title}: ${state.mode === "won" ? `finished in ${clock(s.time)}` : `not finished yet, ${clock(s.time)} so far`}`, ...(lessons.length ? [`Right first try: ${s.firstTry} of ${lessons.flatMap((l) => l.facts).length}`, `Missed: ${s.missed.join(", ") || "none"}`] : [`Camera: view ${view.angle + 1}`]), `Falls: ${s.falls}`, "Reached:", ...marks].join("\n");
@@ -192,7 +193,7 @@ async function boot(hot = {}) {
     const [setup, metrics, powers, sprites, chart, people, looks] = await Promise.all(["game", "metrics", "powers", "sprites", "map", "people", "looks"].map(load)), art = createArt(sprites), rooms = setup.test_rooms ?? []; paintFaces(document.documentElement);
     const powerIds = Object.keys(powers), placeIds = chart.places.map((p) => p.id), placeOf = (levelId) => chart.places.find((p) => p.level === levelId)?.id, levelOf = (id) => chart.places.find((p) => p.id === id)?.level;
     const old = `save/${setup.old_level}`, kept = readJourney(hot?.trip ? JSON.stringify(hot.trip) : store.get(JOURNEY), chart.start, placeIds, powerIds) ?? fromOldSave(hot?.save ? JSON.stringify(hot.save) : store.get(old), setup.old_level, chart.start, powerIds, placeOf(setup.old_level));
-    let trip = kept ?? newJourney(chart.start), current = null, room = null, busy = false; const keepTrip = () => store.set(JOURNEY, JSON.stringify(trip)); if (kept) { keepTrip(); store.set(old, null); }
+    let trip = showPlaces(kept ?? newJourney(chart.start), chart) /* a place added since the save was made shows up too */, current = null, room = null, busy = false; const keepTrip = () => store.set(JOURNEY, JSON.stringify(trip)); if (kept) { keepTrip(); store.set(old, null); }
     const known = (s) => (s && Array.isArray(s.unlocked) && s.unlocked.every((p) => powerIds.includes(p)) ? s : null);
     // Two tabs would overwrite each other's saves, so the one that didn't save last stops.
     addEventListener("storage", (e) => { if (store.locked || performance.now() < 4000 /* the page this one replaced, saying goodbye */ || !e.key?.startsWith("save/") || e.key !== (room ? `save/${room.level}` : JOURNEY)) return; store.locked = true; fault("The game is being played in another tab. Reload this page to carry on here."); });
@@ -204,7 +205,9 @@ async function boot(hot = {}) {
       const problems = checkMaterial(material); if (problems.length) throw new Error(problems[0]);
       if (!checkLevel(parseLevel(level, material), metrics).ok) throw new Error(`the level "${level.id}" can't be finished`);
       current?.close(); current = null; room = rooms.find((r) => r.level === levelId) ?? null; const key = `save/${levelId}`, inRoom = room;
+      const leads = inRoom ? null : chart.places.find((p) => p.level === levelId)?.leads_to;
       const where = {
+        onward: leads && once(guard(async () => { current.keep(); await enter(levelOf(leads)); })),
         chart, trip: () => (inRoom ? null : trip), title: showTitle, map: showMap, mapOpen: () => map.isOpen,
         keep: (save) => { if (inRoom) return store.set(key, save.done ? null : JSON.stringify(save)); trip = keepPlace({ ...trip, here: placeOf(levelId) ?? trip.here }, save, chart); keepTrip(); },
         restart: guard(async () => { if (inRoom) store.set(key, null); else { trip = startOver(trip, levelId); keepTrip(); } await open(levelId); current.begin(); }),

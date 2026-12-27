@@ -25,6 +25,7 @@ SPRITES = {
     "heart": (11, 10, {"full": icons.HEART_FULL, "empty": icons.HEART_EMPTY}),
     **{f"key_{n}": (len(art[0]), len(art), {"0": art}) for n in ("lock", "jump", "turn", "help", "close", "grid", "lamp") for art in [getattr(icons, n.upper())]},
     "figure": (20, 28, {"0": people.FIGURE}),
+    "washed": (28, 20, {"0": ["".join(col) for col in zip(*player.FRAMES["side_0"][::-1])]}),  # you, lying on your side
     "smith": (20, 28, {"0": people.SMITH}),
     "woman": (20, 28, {"0": people.WOMAN}),
 }

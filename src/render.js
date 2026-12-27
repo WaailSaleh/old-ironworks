@@ -1,7 +1,7 @@
 // Draws the game state in 3D. Reads the state, never changes it.
 import * as THREE from "../vendor/three/three.min.js";
 import { toScreen } from "./turn.js";
-import { createScenery, underwater } from "./scenery.js";
+import { createScenery, underwater, insand } from "./scenery.js";
 
 const FOV = 28;
 const PX = 1 / 19; // one sprite pixel in world units
@@ -71,14 +71,15 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   const { level, state } = game, STEP = game.metrics.world.step_height, CAMERA = game.metrics.camera, radians = (degrees) => (degrees * Math.PI) / 180;
   const look = { ...looks.bricks, chimneys: !game.level.look, ...looks[game.level.look] }, still = game.level.camera, moving = []; // moving: scenery that changes with time
   let angle = CAMERA.angles[startAngle] ? startAngle : CAMERA.start, tilt = radians(CAMERA.angles[angle]); // how far the camera looks down
+  let view = tilt; // the tilt you're looking with right now, which a talk can change
   let turns = 0, quarter = 0, yaw = 0; // how far round it has gone: quarter turns asked for, the one in use (0 to 3), and where it is on the way there
   const right = { x: 1, z: 0 }, near = { x: 0, z: 1 }; // across the screen and towards the camera, in the world
-  const tall = () => 1 / Math.cos(tilt); // sprites stand upright, so stretch them to look square from the tilted camera
+  const tall = () => 1 / Math.cos(view); // sprites stand upright, so stretch them to look square from the tilted camera
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), haze = new THREE.Color(look.haze);
   scene.background = haze; scene.fog = new THREE.Fog(haze, 24, 62);
-  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 120);
+  const camera = new THREE.PerspectiveCamera(FOV, 1, 1, look.far ?? 120);
 
   const sun = new THREE.DirectionalLight(...look.sun);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
@@ -165,9 +166,11 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     return m;
   };
   if (look.outside) { // dry land all round
-    const map = sandy(look.outside); map.repeat.set(125, 125); const m = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), new THREE.MeshLambertMaterial({ map })); m.rotation.x = -Math.PI / 2; m.position.set(level.cols / 2, look.outside_at, level.rows / 2); m.receiveShadow = true; scene.add(m);
+    const map = sandy(look.outside); map.repeat.set(0.25, 0.25); const a = level.cols / 2 - 0.05, b = level.rows / 2 - 0.05, land = new THREE.Shape([[-250, -250], [250, -250], [250, 250], [-250, 250]].map(([x, y]) => new THREE.Vector2(x, y)));
+    if (level.water !== null) land.holes.push(new THREE.Path([[-a, -b], [-a, b], [a, b], [a, -b]].map(([x, y]) => new THREE.Vector2(x, y)))); // it mustn't cover the water
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(land), new THREE.MeshLambertMaterial({ map })); m.rotation.x = -Math.PI / 2; m.position.set(level.cols / 2, look.outside_at, level.rows / 2); m.receiveShadow = true; scene.add(m);
   } else flow(180, 180, level.cols / 2, BASE + 0.35, level.rows / 2, { x: 0.02, y: 0.012 }, look.sea);
-  createScenery({ scene, level, yOf, cellAt, moving });
+  createScenery({ scene, level, yOf, cellAt, moving, wind: game.wind });
   const gaps = level.cells.filter((c) => c.kind === "gap");
   if (gaps.length) {
     const x0 = Math.min(...gaps.map((g) => g.c)), x1 = Math.max(...gaps.map((g) => g.c)) + 1, z0 = Math.min(...gaps.map((g) => g.r)), z1 = Math.max(...gaps.map((g) => g.r)) + 1, y = canalY[gaps[0].i];
@@ -223,7 +226,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       const a = girder(1.65); a.rotation.z = -0.24; a.position.set(-0.24, -0.04, -0.08); const b = girder(0.95); b.rotation.set(0.1, 0.5, 1.45); b.position.set(0.46, 0.2, 0.26); g.add(a, b);
       part(g, 0.7, 0.06, 0.5, 0.05, 0.03, 0.12, lambert("#8a4527"));
     },
-    ...underwater(moving),
+    ...underwater(moving), ...insand(),
   }, models = ["rock", "hearth", "girder"];
   const studies = level.studies.map((s, i) => {
     const g = new THREE.Group(); (shapes[s.layer.model] ?? shapes[models[i % models.length]])(g); // a material can name a model, or take the next one
@@ -241,12 +244,12 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     for (const h of [0.35, 1.0, 1.55]) part(bars, 1, 0.13, 0.14, c.x, y + h, c.z + 0.2, barMat);
   }
   scene.add(bars);
-  const exits = still ? [] : level.cells.filter((c) => c.exit); let beam = null;
+  const exits = still ? [] : level.cells.filter((c) => c.exit); let beam = null, beamLight = null;
   if (exits.length) {
     const x = exits.reduce((a, c) => a + c.x, 0) / exits.length, e = exits[0], w = exits.length;
     beam = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.98, 2.9), new THREE.MeshBasicMaterial({ map: glow(), depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); beam.renderOrder = 1; // before the sprites, so it never washes them out
     beam.position.set(x, yOf(e.height) + 1.45, e.z + 0.1); scene.add(beam);
-    const l = new THREE.PointLight("#ffd98a", 7, 6, 1.5); l.position.set(x, yOf(e.height) + 1.2, e.z + 0.6); scene.add(l);
+    const l = new THREE.PointLight("#ffd98a", 7, 6, 1.5); l.position.set(x, yOf(e.height) + 1.2, e.z + 0.6); scene.add(l); beamLight = l;
   }
 
   // ----- flames, plants and cracked walls -----
@@ -284,17 +287,17 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     mesh.matrixAutoUpdate = false;
     // Turn first, then stretch for the camera's tilt, then cancel perspective's lean. Any other order skews a turned sprite.
     const upright = () => {
-      const { position: at, scale, rotation } = mesh, depth = (camera.position.y - at.y) * Math.sin(tilt) + ((camera.position.x - at.x) * near.x + (camera.position.z - at.z) * near.z) * Math.cos(tilt), lean = (((camera.position.x - at.x) * right.x + (camera.position.z - at.z) * right.z) * Math.sin(tilt)) / depth;
+      const { position: at, scale, rotation } = mesh, depth = (camera.position.y - at.y) * Math.sin(view) + ((camera.position.x - at.x) * near.x + (camera.position.z - at.z) * near.z) * Math.cos(view), lean = (((camera.position.x - at.x) * right.x + (camera.position.z - at.z) * right.z) * Math.sin(view)) / depth;
       const c = Math.cos(rotation.z), s = Math.sin(rotation.z), up = [s * scale.x * scale.y, c * scale.y];
       const ax = c * scale.x + lean * up[0], ay = -s + lean * up[1];
       mesh.matrix.set(ax * right.x, ay * right.x, near.x, at.x, up[0], up[1], 0, at.y, ax * right.z, ay * right.z, near.z, at.z, 0, 0, 0, 1); blob.rotation.z = yaw; mesh.matrixWorldNeedsUpdate = true;
     };
-    return { mesh, mat, blob, y: null, upright, show(name, frame, flip) { const t = frames[name]?.t; mat.map = ghost.material.map = t?.[frame] ?? Object.values(t)[0]; mesh.scale.x = flip ? -1 : 1; } };
+    return { mesh, mat, blob, ghost, y: null, upright, show(name, frame, flip) { const t = frames[name]?.t; mat.map = ghost.material.map = t?.[frame] ?? Object.values(t)[0]; mesh.scale.x = flip ? -1 : 1; } };
   }
   const dropMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (Math.hypot(x - 7.5, y - 7.5) < 8) g.fillRect(x, y, 1, 1); }, false), ringMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 8 && d > 5.6) g.fillRect(x, y, 1, 1); } }, false);
   const landing = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.6), new THREE.MeshBasicMaterial({ map: dropMap, transparent: true, depthWrite: false, toneMapped: false })); landing.rotation.x = -Math.PI / 2; landing.renderOrder = 5; landing.visible = false; scene.add(landing); // where you'd come down
   const cast = level.people.map((o) => { const a = actor(people[o.who].sprite), y = yOf(cellAt(Math.floor(o.x), Math.floor(o.z)).height); a.show(people[o.who].sprite, "0", o.flip); a.mesh.position.set(o.x, y, o.z); a.blob.position.set(o.x, y + 0.03, o.z); return a; });
-  const hero = actor("player"), foes = state.enemies.map(() => actor("enemy_armoured"));
+  const hero = actor("player"), lying = art.sprites.washed && level.scenes.some((s) => s.pose === "washed") ? actor("washed") : null, foes = state.enemies.map(() => actor("enemy_armoured"));
   const laneMap = texture(4, 64, (g) => { const f = g.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, "rgba(255,70,40,0)"); f.addColorStop(1, "rgba(255,70,40,.75)"); g.fillStyle = f; g.fillRect(0, 0, 4, 64); }, false), reach = game.metrics.enemy.charge_speed * game.metrics.enemy.charge_time;
   for (const a of foes) {
     a.pips = Array.from({ length: game.metrics.enemy.health }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.13), new THREE.MeshBasicMaterial({ toneMapped: false })); m.renderOrder = 2; scene.add(m); return m; });
@@ -364,7 +367,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   const bubble = new THREE.Group(); { const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 2), airy(0.2)), shine = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.03, 4, 28), airy(0.85)), glint = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.24), airy(0.95)); glint.position.set(-0.45, 0.5, 0.35); bubble.add(shell, shine, glint); for (const m of bubble.children) m.renderOrder = 7; bubble.visible = false; scene.add(bubble); }
   const pockets = Array.from({ length: game.metrics.powers.pocket.most }, () => { const g = bubble.clone(); g.visible = false; scene.add(g); return g; });
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.38), airy(0.6)); cap.renderOrder = 7; cap.visible = false; scene.add(cap);
-  function claws() { const g = new THREE.Group(), m = lambert("#d9bd86"), dark = lambert("#b89a66"); for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.85, 4), i % 2 ? m : dark); c.position.set(Math.cos(a) * 0.52, 0.3, Math.sin(a) * 0.46); c.rotation.set(-Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5); c.castShadow = true; g.add(c); } g.visible = false; g.scale.y = 0.01; scene.add(g); return g; }
+  function claws() { const g = new THREE.Group(), [m, dark] = (look.claws ?? ["#d9bd86", "#b89a66"]).map((c) => lambert(c)); for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.85, 4), i % 2 ? m : dark); c.position.set(Math.cos(a) * 0.52, 0.3, Math.sin(a) * 0.46); c.rotation.set(-Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5); c.castShadow = true; g.add(c); } g.visible = false; g.scale.y = 0.01; scene.add(g); return g; }
   const holds = [claws(), ...state.enemies.map(claws)];
   const holding = (g, on, x, y, z, dt) => { g.scale.y = clamp(g.scale.y + (on ? 6 : -5) * dt, 0.01, 1); g.visible = g.scale.y > 0.02; if (on) g.position.set(x, y, z); };
 
@@ -402,6 +405,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   };
 
   // ----- camera -----
+  const film = { k: 0, to: null }; // a talk's own camera, and how far we've gone towards it
   const eye = { x: 0, y: 0, z: 0, zoom: 1, set: false }; let shake = 0, calm = false, width = 1, height = 1, sharpness = 2;
   let drawn = false;
   function resize() {
@@ -479,11 +483,11 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     }
 
     // Turning the view. It swings back for studying and the title, which are laid out to be seen from the front.
-    const to4 = studying || title ? Math.round(turns / 4) * 4 : turns, turnTo = (to4 * Math.PI) / 2; quarter = ((to4 % 4) + 4) % 4;
+    const shot = !title && state.mode === "talk" && state.talk.scene.camera, to4 = studying || title || shot ? Math.round(turns / 4) * 4 : turns, turnTo = (to4 * Math.PI) / 2; quarter = ((to4 % 4) + 4) % 4;
     yaw = calm || Math.abs(turnTo - yaw) < 0.002 ? turnTo : yaw + (turnTo - yaw) * (1 - Math.exp(-dt * 9));
     right.x = near.z = Math.cos(yaw); near.x = Math.sin(yaw); right.z = -near.x;
     cutWalls(calm ? 1 : 1 - Math.exp(-dt * 12)); fronts.forEach((m, q) => (m.visible = q === quarter)); for (const c of chimneys) c.show(quarter !== 2); // from behind, the chimneys would be in the way
-    if (beam) beam.rotation.y = yaw;
+    if (beam) { beam.rotation.y = yaw; beam.visible = !game.closed(); beamLight.intensity = game.closed() ? 0 : 7; }
 
     // the player
     const look = toScreen(p.look, quarter), side = Math.abs(look.x) > Math.abs(look.z) * 0.9, facing = side ? "side" : look.z < 0 ? "up" : "down", flip = side && look.x < 0; // as seen from here
@@ -496,13 +500,15 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     const fallen = state.mode === "dead", beside = studying ? { x: studying.x - 1, z: studying.z + 0.72 } : p, ease = studying || stand.away ? Math.min(1, dt * 12) : 1;
     stand.x += (beside.x - stand.x) * ease; stand.z += (beside.z - stand.z) * ease; stand.away = !!studying || Math.hypot(stand.x - p.x, stand.z - p.z) > 0.05;
     if (studying) hero.show("player", p.cast || studyCast > 0 ? "cast_side" : "side_0", false); studyCast -= dt;
-    if (flying) hero.y = yOf(feet); else settle(hero, feet);
+    if (flying) hero.y = yOf(feet); else settle(hero, feet - p.sunk * 0.75);
     hero.mesh.position.set(stand.x, hero.y + (fallen ? 0.12 : 0), stand.z); hero.mesh.rotation.z = fallen ? 1.35 : p.swim && p.moving && side ? (flip ? 0.5 : -0.5) : 0; hero.mesh.scale.y = tall();
     hero.mesh.visible = !p.lost && (calm || !!studying || !(p.hurt > 0 && !fallen && Math.floor(time * 14) % 2 === 0));
     hero.mat.color.set(fallen ? "#8f7f8a" : calm && p.hurt > 0 ? "#ff9f8f" : "#ffffff"); hero.blob.position.set(stand.x, hero.y + 0.02, stand.z + 0.03); hero.blob.visible = !p.air && !p.lost;
     const drop = game.shadow(), nothing = drop.over === "pit"; landing.visible = p.air && !p.lost && !studying; landing.position.set(drop.x, yOf(drop.y) + 0.03, drop.z); landing.rotation.z = yaw;
     landing.material.map = nothing ? ringMap : dropMap; landing.material.color.set(nothing ? "#ff9f8f" : "#1f0f13"); landing.material.opacity = nothing ? 0.9 : 0.55; landing.scale.setScalar(clamp(1.1 - (feet - drop.y) * 0.12, 0.7, 1.1));
 
+    const washed = state.talk?.scene.pose === "washed"; if (lying) { lying.mesh.visible = lying.blob.visible = !!washed; lying.mesh.position.set(p.x, hero.y, p.z); lying.blob.position.set(p.x, hero.y + 0.02, p.z); lying.mesh.scale.y = tall(); if (washed) hero.mesh.visible = hero.blob.visible = false; }
+    hero.ghost.visible = !p.sunk; if (p.sunk && !calm && Math.random() < dt * 20) burst(p.x, yOf(p.ground), p.z, { ...FX.sand, n: 2, up: 0.8 });
     const middle = hero.y + 0.62, sway = calm ? 0 : Math.sin(time * 5) * 0.04; bubble.visible = p.bubble > 0; bubble.position.set(stand.x + near.x * 0.1, middle, stand.z + near.z * 0.1); bubble.rotation.y = yaw; bubble.scale.set(1 + sway, 1 - sway, 1 + sway);
     if (p.bubble && p.bubble < 1.5 && !calm) bubble.visible = Math.floor(time * 10) % 2 === 0; // about to pop
     pockets.forEach((g, i) => { const k = state.pockets[i]; g.visible = !!k && (k.t > 1.2 || calm || Math.floor(time * 10) % 2 === 0); if (!k) return; const size = 0.72 * clamp(k.age / 0.3, 0.15, 1); g.position.set(k.x, yOf(k.y) + sway, k.z); g.rotation.y = yaw; g.scale.set(size * (1 + sway), size * (1 - sway), size * (1 + sway)); });
@@ -553,8 +559,8 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     });
 
     const goal = game.goalNow(), at = !studying && !title && state.mode === "play" && goal?.mark && level.cells[goal.mark[1] * level.cols + goal.mark[0]], far = at && Math.hypot(at.x - p.x, at.z - p.z);
-    const flat = at && (at.kind === "floor" || at.kind === "gap") && !at.exit; spot.visible = !!flat; arrow.visible = !!at && (flat || far > 1.6);
-    if (at) { const y = yOf(game.top(at)) + (flat ? 0.95 : 2.35); const out = flat ? 0 : 0.3; arrow.scale.y = tall(); arrow.rotation.y = yaw; arrow.position.set(at.x + near.x * out, y + (calm ? 0 : Math.sin(time * 4) * 0.12), at.z + near.z * out); spot.position.set(at.x, yOf(game.top(at)) + 0.04, at.z); spot.material.opacity = 0.75 + Math.sin(time * 4) * 0.2; }
+    const person = goal?.over, flat = at && !person && (at.kind === "floor" || at.kind === "gap") && !at.exit; spot.visible = !!flat || !!person && !!at; arrow.visible = !!at && (flat || person || far > 1.6);
+    if (at) { const y = yOf(game.top(at)) + (flat ? 0.95 : person ? 2.5 : 2.35); const out = flat ? 0 : 0.3; arrow.scale.y = tall(); arrow.rotation.y = yaw; arrow.position.set(at.x + near.x * out, y + (calm ? 0 : Math.sin(time * 4) * 0.12), at.z + near.z * out); spot.position.set(at.x, yOf(game.top(at)) + 0.04, at.z); spot.material.opacity = 0.75 + Math.sin(time * 4) * 0.2; }
 
     // The camera follows, and turns when asked. It leans in on whatever is being studied, and stands back beside the title.
     const s = studying, ground = s ? yOf(game.cellAt(s.x, s.z).height) : yOf(footing);
@@ -566,20 +572,30 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     const lower = state.enemies.filter((e) => e.alive).map((e) => toScreen({ x: e.x - p.x, z: e.z - p.z }, quarter)).filter((v) => v.z > 0 && Math.hypot(v.x, v.z) < 5.5).map((v) => v.z)[0];
     if (state.mode === "play") below += ((quarter % 2 ? (lower ? Math.min(2.6, lower * 0.8) : facing === "down" ? CAMERA.ahead : 0) : 0) - below) * Math.min(1, dt * 1.8);
     const to = title ? { x: level.start.x + 3.4, y: 0.6, z: level.rows / 2 - 0.6, zoom: 1.22 } : s ? { x: s.x, y: ground + 0.6, z: s.z + 0.2, zoom: 0.55 } : { x: p.x + right.x * (calm || fight ? 0 : ahead) + near.x * (below - 0.4), y: ground + 0.5, z: p.z + right.z * (calm || fight ? 0 : ahead) + near.z * (below - 0.4), zoom: 1 };
+    if (person && at && far < 8 && to.zoom === 1) { to.x += (at.x - p.x) * 0.4; to.z += (at.z - p.z) * 0.4; } // someone to talk to: keep them in the picture
     const f = eye.set ? 1 - Math.exp(-dt * (s ? 5 : 6)) : 1; eye.set = true;
     for (const k of Object.keys(to)) eye[k] += (to[k] - eye[k]) * f;
     const dist = 20.5 * clamp((1.5 * innerHeight) / innerWidth, 1, 1.75) * (height / innerHeight) * eye.zoom; // the panel makes the picture smaller, so show less around you and keep everyone the same size
      shake = Math.max(0, shake - dt * 0.9);
     scene.fog.near = dist + 4; scene.fog.far = dist + look.fog; // the haze keeps its distance when a narrow screen pushes the camera back
     const jolt = calm ? 0 : shake * shake * 1.6, jx = (Math.random() - 0.5) * jolt, jy = (Math.random() - 0.5) * jolt;
-    camera.position.set(eye.x + jx + near.x * Math.cos(tilt) * dist, eye.y + Math.sin(tilt) * dist + jy, eye.z + near.z * Math.cos(tilt) * dist); camera.lookAt(eye.x + jx, eye.y + jy, eye.z);
+    camera.position.set(eye.x + jx + near.x * Math.cos(tilt) * dist, eye.y + Math.sin(tilt) * dist + jy, eye.z + near.z * Math.cos(tilt) * dist); camera.lookAt(eye.x + jx, eye.y + jy, eye.z); view = tilt;
     sun.target.position.set(eye.x, 0, eye.z - 1); sun.position.set(eye.x - 11, 15, eye.z + 9);
+    // A talk can bring a camera of its own. It glides there, and back again.
+    if (shot) film.to = { ...shot, ...(camera.aspect < 1 ? shot.upright : camera.aspect > 2.4 && shot.wide) };
+    film.k = title ? 0 : calm ? (shot ? 1 : 0) : clamp(film.k + (shot ? 1 : -1) * dt / (film.to?.slow ? 2.6 : 0.8), 0, 1);
+    if (film.k && film.to) {
+      const k = film.k * film.k * (3 - 2 * film.k), t = film.to, mix = (a, b) => a + (b - a) * k, x = mix(eye.x, t.x), y = mix(eye.y, t.y), z = mix(eye.z, t.z), far = mix(dist, t.far), lean = mix(tilt, radians(t.tilt)); view = lean;
+      camera.position.set(x + near.x * Math.cos(lean) * far, y + Math.sin(lean) * far, z + near.z * Math.cos(lean) * far); camera.lookAt(x, y, z);
+      if (t.fog) { scene.fog.near = mix(scene.fog.near, far + t.fog[0]); scene.fog.far = mix(scene.fog.far, far + t.fog[1]); } else { scene.fog.near = far + 4; scene.fog.far = far + look.fog; }
+      const wide = clamp(far / 30, 1, 2.4); Object.assign(sun.shadow.camera, { left: -15 * wide, right: 15 * wide, top: 13 * wide, bottom: -13 * wide }); sun.shadow.camera.updateProjectionMatrix(); sun.target.position.set(x, 0, z - 1); sun.position.set(x - 11, 15, z + 9);
+    }
     if (still) { // a picture: the camera stays put, and you aren't in it
-      const from = { ...still, ...(camera.aspect < 1 ? still.upright : camera.aspect > 2.4 && still.wide) }; tilt = radians(from.tilt); scene.fog.near = from.far + 8; scene.fog.far = from.far + 60;
+      const from = { ...still, ...(camera.aspect < 1 ? still.upright : camera.aspect > 2.4 && still.wide) }; tilt = view = radians(from.tilt); scene.fog.near = from.far + 8; scene.fog.far = from.far + 60;
       camera.position.set(from.x, from.y + Math.sin(tilt) * from.far, from.z + Math.cos(tilt) * from.far); camera.lookAt(from.x, from.y, from.z); sun.target.position.set(from.x, 0, from.z); sun.position.set(from.x - 11, 15, from.z + 9);
       hero.mesh.visible = hero.blob.visible = landing.visible = arrow.visible = spot.visible = false;
     }
-    camera.updateMatrixWorld(); hero.upright(); for (const a of foes) a.upright(); for (const a of cast) { a.mesh.scale.y = tall(); a.upright(); }
+    camera.updateMatrixWorld(); hero.upright(); for (const a of foes) a.upright(); if (lying) lying.upright(); for (const a of cast) { a.mesh.scale.y = tall(); a.upright(); }
     if (show) { renderer.render(scene, camera); drawn = true; }
   }
 

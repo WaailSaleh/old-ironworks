@@ -29,6 +29,21 @@ export const underwater = (moving) => ({
   },
 });
 
+// Three kinds of the same stuff: loose, melted by lightning, and pressed into rock.
+export const insand = () => ({
+  sand: (g) => {
+    const pale = lambert("#f0d49a"), dark = lambert("#dcb878"), glint = lambert("#fffaf0", { emissive: "#8a8068" }), cone = (r, h, n, x, z, m) => { const o = new THREE.Mesh(new THREE.ConeGeometry(r, h, n), m); o.position.set(x, h / 2, z); o.castShadow = o.receiveShadow = true; g.add(o); };
+    cone(0.62, 0.7, 8, 0, 0, pale); cone(0.36, 0.42, 7, 0.4, 0.28, dark); for (let i = 0; i < 9; i++) part(g, 0.06, 0.06, 0.06, Math.sin(i * 2.3) * 0.4, 0.2 + (i % 3) * 0.13, 0.38 - (i % 3) * 0.1, glint).rotation.set(i, i, 0);
+  },
+  glass: (g) => { // the shape of the lightning, in glass
+    const pale = lambert("#9fe0cf", { emissive: "#235a50" }), dark = lambert("#5a8f86", { emissive: "#16302c" });
+    for (const [x, y, h, turn, m] of [[0, 0, 0.8, 0.1, pale], [0.1, 0.75, 0.6, -0.5, dark], [-0.05, 0.75, 0.55, 0.6, pale], [0.42, 1.15, 0.4, -0.2, pale], [-0.38, 1.15, 0.35, 0.2, dark]]) part(g, 0.13, h, 0.13, x, y + h / 2, 0, m).rotation.z = turn; part(g, 0.8, 0.1, 0.6, 0, 0.05, 0, lambert("#dcb878"));
+  },
+  stone: (g) => {
+    const pale = lambert("#c98f56"), dark = lambert("#b07743"); part(g, 0.95, 0.4, 0.8, 0, 0.2, 0, pale); part(g, 0.85, 0.35, 0.7, 0.03, 0.57, 0, dark); part(g, 0.7, 0.4, 0.6, -0.04, 0.95, 0, pale).rotation.y = 0.1; part(g, 0.05, 0.9, 0.05, 0.12, 0.6, 0.4, lambert("#6e4526")).rotation.z = 0.25; ball(g, 0.16, 0.5, 0.12, 0.45, dark); ball(g, 0.12, 0.25, 0.1, 0.55, pale);
+  },
+});
+
 const KINDS = {
   weeds: (g, { size = 6, colours = ["#3f8a5a", "#63b06a"] }) => { const m = colours.map((c) => lambert(c)); for (let i = 0; i < size; i++) { const h = 0.7 + rnd() * 1.5, x = rnd() - 0.5, z = (rnd() - 0.5) * 0.6; for (let j = 0; j < 4; j++) part(g, 0.13, h / 4 + 0.03, 0.05, x + Math.sin(j * 1.6 + i) * 0.09, ((j + 0.5) * h) / 4, z, m[(i + j) % 2]); } },
   stone: (g, { size = 0.4, colour = "#5a717c" }) => { const m = lambert(colour); ball(g, size, 0, size * 0.5, 0, m, 0.8); ball(g, size * 0.6, size, size * 0.3, size * 0.5, m, 0.8); },
@@ -42,14 +57,22 @@ const KINDS = {
   },
   reeds: (g, { size = 7 }) => { const a = lambert("#6f9440"), b = lambert("#93b45a"), t = lambert("#7d5230"); for (let i = 0; i < size; i++) { const h = 0.6 + rnd() * 0.7, x = (rnd() - 0.5) * 0.8, z = (rnd() - 0.5) * 0.6; part(g, 0.05, h, 0.05, x, h / 2, z, i % 2 ? a : b).rotation.z = (rnd() - 0.5) * 0.25; if (i % 3 === 0) part(g, 0.1, 0.22, 0.1, x, h, z, t); } },
   stars: (g, { size = 90 }) => { const m = new THREE.MeshBasicMaterial({ color: "#cfc6f2", fog: false }); for (let i = 0; i < size; i++) { const s = 0.05 + rnd() * 0.09, o = part(g, s, s, s, -24 + rnd() * 48, 1.5 + rnd() * 11, 0, m); o.castShadow = o.receiveShadow = false; } g.position.y = 0; },
+  awning: (g) => {
+    const wood = lambert("#8a5a34"), red = lambert("#c9573a"), cream = lambert("#f4e3c0"), clay = lambert("#c0714a");
+    for (const [x, z, h] of [[-1.5, -1, 2.1], [1.5, -1, 2.1], [-1.5, 1, 1.6], [1.5, 1, 1.6]]) part(g, 0.12, h, 0.12, x, h / 2, z, wood); for (let i = 0; i < 7; i++) part(g, 0.5, 0.08, 2.5, -1.5 + i * 0.5, 1.93, 0, i % 2 ? cream : red).rotation.x = 0.24;
+    part(g, 2, 0.5, 0.6, -0.1, 0.25, -0.75, wood); part(g, 2.4, 0.04, 1.5, 0, 0.02, 0.2, lambert("#3f8a94")); for (const [x, r] of [[-0.8, 0.2], [-0.3, 0.16], [0.4, 0.22]]) ball(g, r, x, 0.5 + r, -0.72, clay);
+  },
+  signpost: (g) => { const wood = lambert("#8a5a34"); part(g, 0.14, 1.6, 0.14, 0, 0.8, 0, wood); part(g, 1.1, 0.34, 0.1, 0.25, 1.35, 0.08, wood); part(g, 0.24, 0.24, 0.1, 0.84, 1.35, 0.08, wood).rotation.z = 0.785; },
+  firepit: (g) => { const ash = lambert("#6b5a52"), wood = lambert("#8a5a34"); for (let i = 0; i < 7; i++) ball(g, 0.16, Math.cos(i * 0.9) * 0.48, 0.08, Math.sin(i * 0.9) * 0.48, ash); part(g, 0.7, 0.12, 0.14, 0, 0.12, 0, wood).rotation.y = 0.6; part(g, 0.7, 0.12, 0.14, 0, 0.16, 0, wood).rotation.y = -0.7; },
+  dune: (g, { size = 15, high = 4 }) => { const o = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 9, 0, 6.283, 0, 1.571), new THREE.MeshLambertMaterial({ color: size % 3 ? "#e0b775" : "#d3a762" })); o.scale.set(size, high, size * 0.62); o.receiveShadow = true; g.add(o); g.position.y = 1.5; }, // far off, to show how much sand there is
   log: (g) => part(g, 0.5, 0.42, 1.7, 0, 0.21, 0, lambert("#6b452c")),
   bowl: (g) => { const disc = (top, bottom, h, y, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, h, 10), m); o.position.y = y; o.castShadow = o.receiveShadow = true; g.add(o); }; disc(0.44, 0.22, 0.26, 0.13, lambert("#a9674a")); disc(0.36, 0.36, 0.04, 0.26, lambert("#7fd0d0", { emissive: "#1f5a64" })); },
 };
 
-export function createScenery({ scene, level, yOf, cellAt, moving }) {
+export function createScenery({ scene, level, yOf, cellAt, moving, wind }) {
   for (const p of level.props) {
     if (!KINDS[p.kind]) throw new Error(`nothing knows how to draw "${p.kind}"`);
-    const cell = cellAt(Math.floor(p.x), Math.floor(p.z)), g = new THREE.Group(); g.position.set(p.x, cell ? yOf(cell.height) : 0, p.z); KINDS[p.kind](g, p); scene.add(g);
+    const cell = cellAt(Math.floor(p.x), Math.floor(p.z)), g = new THREE.Group(); g.position.set(p.x, p.y ?? (cell ? yOf(cell.height) : 0), p.z); KINDS[p.kind](g, p); scene.add(g);
   }
 
   // Water with a will of its own has to show it: streaks that run along, streaks that run down, and a murk with nothing alive in it.
@@ -63,6 +86,21 @@ export function createScenery({ scene, level, yOf, cellAt, moving }) {
   const [px, pz] = level.pull;
   streaks("current", { each: 7, colour: "#c9fff4", opacity: 0.5, size: pz ? [0.04, 0.04, 0.8] : [0.8, 0.04, 0.04], place: ({ c, a, b }, k) => { const low = yOf(c.height) + 0.15; return [c.x + (px ? px * (k - 0.5) * 1.4 : a), low + (top - low) * b, c.z + (pz ? pz * (k - 0.5) * 1.4 : a)]; } });
   streaks("undertow", { each: 7, colour: "#9fd8ea", opacity: 0.5, size: [0.045, 0.7, 0.045], place: ({ c, a, b }, k) => { const low = yOf(c.height) + 0.2; return [c.x + a, top - 0.2 - (top - low - 0.4) * k, c.z + b - 0.5]; } });
+  // Wind: dust that hangs, stirs just before a gust, then streaks past. Quicksand: dark, wet, and slowly turning.
+  const windy = level.cells.filter((c) => c.hazard === "gust");
+  if (windy.length) {
+    const list = windy.flatMap((c) => Array.from({ length: 5 }, () => ({ c, at: rnd(), a: rnd() - 0.5, b: rnd() }))), paint = new THREE.MeshBasicMaterial({ color: "#fff6dc", transparent: true, opacity: 0.5, depthWrite: false }), mesh = new THREE.InstancedMesh(box, paint, list.length), [wx, wz] = level.wind;
+    mesh.frustumCulled = false; mesh.renderOrder = 5; scene.add(mesh); let along = 0, was = null, force = 0;
+    moving.push((time) => {
+      const dt = was === null ? 0 : Math.min(0.1, Math.max(0, time - was)), { blowing, soon } = wind(), to = blowing ? 1 : soon * 0.25; was = time; force += (to - force) * Math.min(1, dt * 9); along += dt * (0.12 + force * 3.4); paint.opacity = 0.16 + force * 0.6;
+      list.forEach((s, i) => { const k = (s.at + along * (0.7 + s.b * 0.5)) % 1, long = 0.06 + force * 1.3; mesh.setMatrixAt(i, M.compose(V(s.c.x + (wx ? wx * (k - 0.5) * 3 : s.a), yOf(s.c.height) + 0.12 + s.b * 1.5, s.c.z + (wz ? wz * (k - 0.5) * 3 : s.a)), Q, V(wx ? long : 0.05, 0.045, wz ? long : 0.05))); }); mesh.instanceMatrix.needsUpdate = true;
+    });
+  }
+  const soft = level.cells.filter((c) => c.hazard === "quicksand");
+  if (soft.length) {
+    const wet = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ color: "#a87a45" }), soft.length), flat = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -Math.PI / 2); soft.forEach((c, i) => wet.setMatrixAt(i, M.compose(V(c.x, yOf(c.height) + 0.012, c.z), flat, V(1, 1, 1)))); wet.receiveShadow = true; wet.frustumCulled = false; scene.add(wet);
+    for (let i = 0; i < soft.length; i += 4) { const c = soft[i], g = new THREE.Group(); for (const [r, colour] of [[0.62, "#8f6435"], [0.38, "#c0915a"], [0.18, "#7d552c"]]) { const o = new THREE.Mesh(new THREE.RingGeometry(r - 0.07, r, 9, 1, r * 5, 5), new THREE.MeshBasicMaterial({ color: colour })); o.rotation.x = -Math.PI / 2; g.add(o); } g.position.set(c.x + (rnd() - 0.5) * 0.4, yOf(c.height) + 0.025, c.z + (rnd() - 0.5) * 0.4); scene.add(g); const turn = 0.5 + rnd() * 0.5; moving.push((time) => { g.rotation.y = time * turn; }); }
+  }
   const bad = level.cells.filter((c) => c.flow === "stale");
   if (bad.length) {
     const x0 = Math.min(...bad.map((c) => c.c)), x1 = Math.max(...bad.map((c) => c.c)) + 1, z0 = Math.min(...bad.map((c) => c.r)), z1 = Math.max(...bad.map((c) => c.r)) + 1, low = yOf(Math.min(...bad.map((c) => c.height)));

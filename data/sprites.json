@@ -1141,6 +1141,34 @@
     ]
    }
   },
+  "washed": {
+   "w": 28,
+   "h": 20,
+   "frames": {
+    "0": [
+     "............................",
+     "..........kkk....kkkkkkkk...",
+     ".....kkkkkyYYk..kHHHHqfHHk..",
+     "....kqfFFuuyYk.khHjjhqfjjHk.",
+     "....kqbFFkuuyYkkHHHjqfhHjHk.",
+     "....kqbfFkkkyYYhHhHHqfHHHHk.",
+     "kkkkkqqffCCkuYyhhhhhqfHhHk..",
+     "kFFtkkkkkCCduYuhhjjhqfhhHHk.",
+     "kfftTkgGGcCCyyuhhHjhqfHHjjHk",
+     "kffTTnggGccCyyuzhHHhqfHHHjHk",
+     "kfqTTnggGccdyyuzzzhhqfhHHHHk",
+     "kfqTTknngkkdyyusssshqffhHHHk",
+     "kqkkkckkkccdyyussSSzhqfhhHk.",
+     "kk..kccccccduyusSSSzhqqHHk..",
+     "....kddddddduuysWWkzhbBBjHk.",
+     "....kddddkkkkukskkkzbLLBHHk.",
+     ".....kkkk....k.kSSSzvlLbHk..",
+     "...............ksskkvmlkk...",
+     "................kk..kvvk....",
+     ".....................kk....."
+    ]
+   }
+  },
   "smith": {
    "w": 20,
    "h": 28,

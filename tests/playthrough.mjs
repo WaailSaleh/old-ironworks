@@ -122,10 +122,12 @@ try {
     was = now;
     if (now.line && now.place === "lake" && !(now.away?.place === "memory" && now.away.drawn)) problems.push(`the memory has no picture: ${JSON.stringify(now.away)}`); if (!now.line && now.away) problems.push("the memory's picture stayed behind");
     if (now.mode === "won") {
-      places.push(now.place); if (now.place !== "lake") break; // on from the lake to the next place, with everything you learned
-      if (now.stats.firstTry !== 8 || now.stats.wrong !== 1 || now.unlocked !== 3 || now.seen !== 1) problems.push(`the lake's score is wrong: ${now.spot} ${JSON.stringify(now.stats)}`);
-      await play.jump(false); await play.walk(null); await tick(20); await note("out of the lake"); await play.press(".end .main"); await note("a new place on the map"); await play.press('.pin[data-place="ironworks"]'); await play.press(".map-screen .main"); await page.waitForFunction(() => window.game?.level.id !== "lake" && !window.game.paused); await page.evaluate(() => { window.game.pause(); window.memo = {}; }); await tick(5);
-      brought = now.unlocked; reloaded = false; quarter = 0; was = {}; began = moved = Date.now(); if ((await ask()).unlocked !== brought) problems.push("your powers didn't come with you"); continue;
+      places.push(now.place); const shore = now.place === "lake"; if (!shore && now.place !== "oasis") break; // on from the lake to the oasis, and from there to the ironworks, with everything you learned
+      const who = await page.evaluate(() => window.game.state.people); if (now.stats.firstTry !== 8 || now.stats.wrong !== 1 || now.unlocked !== brought + 3 || (shore ? now.seen !== 1 || who : now.seen < 7 || who !== "kabilas")) problems.push(`the score is wrong: ${now.place} ${who} ${now.spot} ${now.seen} ${JSON.stringify(now.stats)}`);
+      await play.jump(false); await play.walk(null); await tick(20); await note(shore ? "out of the lake" : "the trail east"); const next = shore ? "oasis" : "iron_01"; await play.press(".end .main"); // the lake leads straight on. From the oasis, the map has the new place picked
+      if (!shore) { if ((await page.locator('.pin[aria-pressed="true"]').getAttribute("data-place")) !== "ironworks") problems.push("the map didn't pick the new place"); await note("a new place on the map"); await play.press(".map-screen .main"); }
+      await page.waitForFunction((next) => window.game?.level.id === next && !window.game.paused, next); await page.evaluate(() => { window.game.pause(); window.memo = {}; }); await tick(5);
+      brought = now.unlocked; reloaded = false; quarter = 0; was = {}; began = moved = Date.now(); if ((await ask()).unlocked !== brought) problems.push("your powers didn't come with you"); if ((await page.evaluate(() => window.game.state.people)) !== who) problems.push("who you are didn't come with you"); continue;
     }
     if (now.spot !== spot) { spot = now.spot; moved = Date.now(); }
     if (Date.now() - moved > 20000) throw new Error(`no progress for 20 seconds at ${spot}, wanting ${JSON.stringify(want)}`);
@@ -133,7 +135,7 @@ try {
     if (want.stuck) throw new Error(want.stuck);
     if (!level && now.unlocked === brought + 2 && now.mode === "play" && !reloaded) { // walk away and come back
       reloaded = true; await play.walk(null); await tick(20); if (phone) await quickTaps(now.place === "lake"); const spotWas = (await ask()).col; await open("Continue"); await play.begin(); quarter = 0; await tick(30);
-      const back = await ask(); if (back.unlocked !== brought + 2 || (now.place === "lake" ? back.col !== spotWas : !back.blocks)) problems.push(`reloading lost progress: ${JSON.stringify(back)}`); await note("reloaded and continued"); await lookRound(); await turn(); await turn(); continue; // then from behind
+      const back = await ask(); if (back.unlocked !== brought + 2 || (now.place !== "iron_01" && !other ? back.col !== spotWas : !back.blocks)) problems.push(`reloading lost progress: ${JSON.stringify(back)}`); await note("reloaded and continued"); await lookRound(); await turn(); await turn(); continue; // then from behind
     }
     await play.walk(want.move && (want.move.x || want.move.z) ? want.move : null); await play.jump(!!want.move?.jump);
     if (want.study) await play.study(); else if (want.test !== undefined) await play.test(want.test); else if (want.answer !== undefined) await play.answer(want.answer); else if (want.next) await play.next(); else if (want.talk !== undefined) await play.talk(want.talk); else if (want.use) await play.use(want.use, now); else if (want.swing) await play.swing(now);
@@ -142,6 +144,7 @@ try {
   await play.jump(false); await play.walk(null); await tick(20); await note("the end");
   if (!(await page.evaluate(() => { const e = new KeyboardEvent("keydown", { code: "Space", key: " ", repeat: true, bubbles: true, cancelable: true }); document.activeElement.dispatchEvent(e); return e.defaultPrevented; }))) problems.push("holding Space into the end would press its first button");
   if (!level) for (const s of ["tests", "quiz"]) if (![...left].some((l) => l.startsWith(s))) problems.push(`never left in the middle of a lesson's ${s}`);
+  if (!level && !other && places.join() !== "lake,oasis,iron_01") problems.push(`played ${places}`);
   const s = now.stats; console.log(`  finished: ${JSON.stringify({ time: Math.round(s.time), firstTry: s.firstTry, wrong: s.wrong, falls: s.falls })}`);
   if (moves ? !(now.used === 7 && reloaded) : given ? !(now.bridge && now.gate && now.foe && reloaded) : jumpy ? jumps < 5 : chatty ? now.seen !== 2 : s.firstTry !== 8 || s.wrong !== 1) problems.push(`the score is wrong: ${JSON.stringify(s)}`);
   if (!level) { // the main game keeps what you did: back to the map, and in again

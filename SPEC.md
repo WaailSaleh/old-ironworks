@@ -218,12 +218,16 @@ One thread each, in order.
 
 **Now:** level 1, described in `briefs/level-1.md`. It's newer than this file, and wins where they disagree. Milestone 1, the movement room, is built on the `level-1` branch and waiting for your playtest: pick a camera angle, and say whether jumping feels right. Milestone 2 starts after that.
 
-**Next, asked for by the owner on 27 December 2026.** Not started. The owner is writing the prompt for it:
+**Next, agreed with the owner on 27 December 2026.** Not started. Mock-ups come first, and nothing gets built until the owner picks one.
 
-- Swords cut plants. Today a blade only hurts enemies, and only a pocket or a burst clears `vine` cells.
-- Swinging is separate from making a bridge. Today Shape does both, and picks one by what you aim at.
-- Buttons for hands and items, which never use alchemy. The brief's "Controls" section has a first layout.
-- After that, a new look and layout for the powers and the rest of the screen.
+1. **Mock-ups** of the whole screen, in this order: phone upright in a fight, phone sideways, desktop, choosing between many powers, then the Help and powers screen.
+2. **Hands apart from alchemy**, built to the layout the owner picked:
+   - The player has a sword from the start. Swinging it is its own action, needs no powers and never uses alchemy.
+   - It hurts enemies but does nothing to armour, so Break is still needed.
+   - One swing cuts a hedge (`vine` cells). Pockets still smother them, and can do it from further off.
+   - Shape only makes bridges. Today it also swings a blade, and picks one by what you aim at.
+   - Leave room for an item button, but don't build items. Nothing in the game can be carried yet.
+3. **The new look** for the powers and the rest of the screen, from the same mock-ups.
 
 Later: ten materials, plus combinations such as bronze.
 

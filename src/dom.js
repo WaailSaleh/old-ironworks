@@ -23,10 +23,15 @@ function guard(button) {
 export const onTap = (run) => { let touched = false; return { onpointerdown: (e) => { touched = e.pointerType !== "mouse"; if (touched && !e.currentTarget.disabled) { guard(e.currentTarget); run(e); } }, onclick: (e) => { if (!touched || !e.detail) run(e); touched = false; e.currentTarget.blur(); } }; };
 export const wide = (label, run, main = false, more = {}) => h("button", { class: `wide${main ? " main" : ""}`, onclick: run, ...more }, label);
 export const card = (title, ...kids) => h("div", { class: "card" }, title && h("b", {}, title), ...kids);
+// When a panel changes what it shows, taps and keys meant for what was there before are ignored for a moment. Call the answer with what the panel shows now.
+export function settling(panel, wait = 350) {
+  let showing = null, since = -Infinity; panel.addEventListener("click", (e) => { if (performance.now() - since < wait) { e.preventDefault(); e.stopPropagation(); } }, true);
+  return (now, first = false) => { if (now === showing) return; showing = now; if (now !== null && !first) since = performance.now(); };
+}
 // A row of choices, one of them on.
 export const chips = (name, options, chosen, pick) => h("div", { class: "chips", role: "group", "aria-label": name, "data-set": name }, options.map((o) => h("button", { "aria-pressed": String(o === chosen), onclick: () => pick(o) }, o)));
 // Asks once more before doing something you can't undo.
-export function sure(label, question, run, more = {}) { let asked = false; const b = wide(label, () => { if (asked) return run(); asked = true; b.textContent = question; }, false, more); return b; }
+export function sure(label, question, run, more = {}) { let asked = 0; const b = wide(label, () => { if (asked) return performance.now() - asked > 600 && run(); asked = performance.now(); /* a double tap isn't a yes */ b.textContent = question; }, false, more); return b; }
 
 export function createArt({ sprites, palette }) {
   const drawn = new Map();

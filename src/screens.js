@@ -1,5 +1,5 @@
 // Everything that covers the play screen: studying, the pause menu, all your powers, talking, falling and finishing.
-import { h, clock, wide, card, chips, sure } from "./dom.js";
+import { h, clock, wide, card, chips, sure, settling } from "./dom.js";
 import { SORTS, grouped, moved } from "./order.js";
 import { mapView } from "./map.js";
 
@@ -12,6 +12,7 @@ export function createScreens({ stage, game, powers, people, art, book, settings
   const study = h("section", { class: "menu study", role: "dialog", "aria-labelledby": "study-name", hidden: true }), menu = h("section", { class: "menu pause", role: "dialog", "aria-label": "Paused", hidden: true });
   const sheet = h("section", { class: "sheet", role: "dialog", "aria-label": "Your powers", hidden: true }), over = h("div", { class: "over", hidden: true }), box = h("section", { class: "say talk", role: "dialog", "aria-live": "polite", hidden: true }), skip = wide("Skip", () => act.skip()); skip.classList.add("skip"); skip.hidden = true;
   stage.append(sheet, box, skip, study, menu, over);
+  const studyShows = settling(study), talkShows = settling(box, 500);
   const frame = (rail, body) => [h("div", { class: "rail" }, rail), h("div", { class: "body" }, body)], focus = (e) => e?.focus({ preventScroll: true });
   const lessons = level.studies.filter((s) => !level.given.includes(s.layer.power)).map((s) => s.layer); // what there is to learn here
 
@@ -40,7 +41,7 @@ export function createScreens({ stage, game, powers, people, art, book, settings
   }
   let newest = null;
   function drawStudy(peek = false) {
-    const s = state.study; study.hidden = !s; if (!s) return void (newest = null);
+    const s = state.study; study.hidden = !s; studyShows(s && [s.name, s.phase, s.question?.id, s.question?.picked != null].join()); if (!s) return void (newest = null);
     study.replaceChildren(...(s.phase === "quiz" ? quiz(s) : s.phase === "unlocked" ? unlocked(s) : notes(s)));
     if (newest) study.querySelector(`[data-fact="${newest}"]`)?.scrollIntoView({ block: "nearest" }); else if (s.question?.picked != null) study.querySelector(".verdict").scrollIntoView({ block: "nearest" });
     study.classList.remove("peek"); if (peek) { void study.offsetWidth; study.classList.add("peek"); } // step aside for a moment, so you see the test happen
@@ -52,7 +53,7 @@ export function createScreens({ stage, game, powers, people, art, book, settings
   let lifted = null;
   function powerList(redraw) {
     const ids = book.order(), mine = settings.sort === "Mine", set = (more) => { act.set(more); redraw(); };
-    const place = (p) => { if (!lifted) lifted = p; else { const to = moved(ids, lifted, p); lifted = null; act.set({ mine: to }); } redraw(); };
+    const place = (p) => { if (!lifted) lifted = p; else { const to = moved(ids, lifted, p); lifted = null; act.set({ mine: [...to, ...settings.mine.filter((q) => !to.includes(q))] }); } redraw(); };
     const cell = (p) => { const ready = game.ready(p), on = p === state.selected, name = book.name(p); return h("button", { class: `b cell${name.length > 6 ? " long" : ""}${ready ? (on ? " hot" : "") : " dim off"}${lifted === p || (on && !ready) ? " picked" : ""}`, "data-power": p, "aria-pressed": String(on), "aria-label": `${name}, ${book.element(p)}`, onclick: () => { if (mine) return place(p); act.select(p); redraw(); } }, h("span", { class: "sym", "aria-hidden": "true" }, book.symbol(p)), pix(`icon_${p}`), h("span", { class: "name" }, name)); };
     const list = h("div", { class: "list" }, mine && h("p", { class: "tip" }, lifted ? `Now tap where ${book.name(lifted)} should go.` : "Tap a power, then tap where it should go."), grouped(ids, settings.sort, { powers, elementOf: book.element }).map(([g, ps]) => h("div", {}, g && h("h4", {}, g), h("div", { class: "grid" }, ps.map(cell)))));
     return [chips("sort", SORTS, settings.sort, (k) => { lifted = null; set(k === "Mine" && !settings.mine.length ? { sort: k, mine: ids } : { sort: k }); }), list];
@@ -84,15 +85,16 @@ export function createScreens({ stage, game, powers, people, art, book, settings
   function drawMenu(to, title = false) {
     menu.hidden = !to; lifted = to === "Powers" ? lifted : null; if (!to) return void menu.replaceChildren(); const same = tab === to; tab = to;
     const tabs = ["Game", ...(act.trip() ? ["Map"] : []), "Powers"], back = title ? "Title screen" : "Back to the game";
+    const held = document.activeElement, at = menu.contains(held) && (held.dataset.power ? `[data-power="${held.dataset.power}"]` : held.closest("[data-set]") && `[data-set="${held.closest("[data-set]").dataset.set}"] [aria-pressed=true]`); // so the keyboard stays where it was
     const draw = () => menu.replaceChildren(...frame([wide(back, act.back, true), !title && h("div", { class: "tabs", role: "group", "aria-label": "Pages" }, tabs.map((t) => h("button", { "aria-pressed": String(t === to), onclick: () => { drawMenu(t); focus(menu.querySelector(".tabs [aria-pressed=true]")); } }, t)))], to === "Map" ? h("div", { class: "map-view" }) : to === "Powers" ? powersTab() : gameTab(title)));
     if (same) keepingPlace(menu, draw); else draw();
     if (to === "Map") mapView(menu.querySelector(".map-view"), act.chart, act.trip(), art, layout);
-    if (!same || !menu.contains(document.activeElement)) focus(menu.querySelector(".main"));
+    if (!same || !menu.contains(document.activeElement)) focus((same && at && menu.querySelector(at)) || menu.querySelector(".main"));
   }
 
   // ----- talking: one box for everybody's words -----
   function drawTalk() {
-    const line = game.lineNow(); box.hidden = !line; skip.hidden = !(line && state.talk.scene.skip); if (!line) return;
+    const line = game.lineNow(); box.hidden = !line; skip.hidden = !(line && state.talk.scene.skip); talkShows(line && `${state.talk.scene.id} ${state.talk.line}`); if (!line) return;
     const who = people[line.who], face = who && h("div", { class: "face" }, pix(who.sprite, { up: 4, side: 3, desk: 5 }[layout.kind], { rows: 16 }));
     box.classList.toggle("asks", !!line.choices);
     box.replaceChildren(h("div", { class: `who${who ? "" : " solo"}` }, face, h("div", {}, who && h("b", {}, who.name), h("p", {}, fill(line.text)))), line.choices ? h("div", { class: "choices" }, line.choices.map((t, i) => h("button", { onclick: () => act.talk(i) }, digit(i), t))) : h("div", { class: "row2" }, wide("Next", () => act.talk(), true)));

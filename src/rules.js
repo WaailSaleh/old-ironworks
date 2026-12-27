@@ -186,10 +186,10 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     enemies: level.enemies.map(newEnemy), pockets: [],
     ...arriveWith(carried), cool: 0, swung: 0, blocks: [], highest: 0, furthest: 0, near: null, study: null, talk: null, dead: 0, done: false,
     checkpoint: { ...level.start },
-    stats: { time: 0, asked: 0, wrong: 0, firstTry: 0, falls: 0, missed: [], marks: {}, used: [] },
+    stats: { time: 0, asked: 0, wrong: 0, firstTry: 0, falls: 0, missed: [], tried: [], marks: {}, used: [] },
   };
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
-  if (save) restore(save);
+  if (save && isWhole(save)) restore(save); // a damaged one is left out: you start this place again, with what you carry
   function arriveWith(c) {
     const taught = level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), unlocked = [...new Set([...(c?.unlocked ?? []), ...level.given])];
     return { unlocked, learned: [...new Set([...(c?.learned ?? []), ...taught])], selected: c?.selected ?? unlocked[0] ?? null, uses: { ...c?.uses }, seen: [...(c?.seen ?? [])] };
@@ -710,7 +710,8 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     const right = slot === q.right;
     state.stats.asked += 1;
     if (!right) { state.stats.wrong += 1; state.stats.missed.push(q.id); }
-    else { if (s.asked[q.fact.id] === 1) state.stats.firstTry += 1; s.queue.shift(); }
+    else { if (s.asked[q.fact.id] === 1 && !state.stats.tried.includes(q.fact.id)) state.stats.firstTry += 1; s.queue.shift(); }
+    if (!state.stats.tried.includes(q.fact.id)) state.stats.tried.push(q.fact.id); // leaving and asking again doesn't make it a first try
     emit(right ? "right" : "wrong");
     return right;
   }
@@ -752,20 +753,29 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
       study: t && { name: t.name, phase: t.phase, queue: t.queue, asked: t.asked, question: q && { id: q.id, order: q.order, picked: q.picked } }, talk: state.talk && { scene: state.talk.scene.id, line: state.talk.line, picked: state.talk.picked },
     });
   }
+  function isWhole(s) {
+    const number = Number.isFinite, words = (v) => Array.isArray(v) && v.every((x) => typeof x === "string"), cells = (v) => Array.isArray(v) && v.every((i) => level.cells[i]), spotOk = (p) => p && number(p.x) && number(p.z) && !!cellAt(p.x, p.z);
+    return cells(s.blocks) && cells(s.bridges) && cells(s.broken) && [s.unlocked, s.learned, s.seen].every(words) && (s.selected === null || s.unlocked.includes(s.selected)) && !!s.uses && typeof s.uses === "object" && number(s.highest)
+      && Array.isArray(s.enemies) && s.enemies.length <= state.enemies.length && s.enemies.every((e) => e && number(e.hp)) && spotOk(s.player) && s.player.hearts > 0 && spotOk(s.checkpoint) && !!s.stats && typeof s.stats === "object";
+  }
+  function lessonIsWhole(t, facts) { // an unfinished lesson that can't be picked up again is dropped, and nothing else
+    const q = t.question && facts.flatMap((f) => f.questions).find((o) => o.id === t.question.id), ids = facts.map((f) => f.id);
+    return ["tests", "review", "unlocked"].includes(t.phase) || (t.phase === "quiz" && q && Array.isArray(t.queue) && t.queue.every((id) => ids.includes(id)) && !!t.asked && [...(t.question.order ?? [])].sort().join() === q.options.map((_, i) => i).join());
+  }
   function restore(from) {
     const s = structuredClone(from);
     for (const i of s.blocks) level.cells[i].block = true;
     for (const i of s.bridges) level.cells[i].bridge = true;
     for (const i of s.broken) level.cells[i].broken = true;
-    Object.assign(state, { unlocked: s.unlocked, learned: s.learned, selected: s.selected, uses: s.uses, seen: s.seen, arrived: s.arrived ?? state.arrived, done: s.done, highest: s.highest, blocks: s.blocks, checkpoint: s.checkpoint, stats: s.stats });
+    Object.assign(state, { unlocked: s.unlocked, learned: s.learned, selected: s.selected, uses: s.uses, seen: s.seen, arrived: s.arrived ?? state.arrived, done: s.done, highest: s.highest, blocks: s.blocks, checkpoint: s.checkpoint, stats: { ...state.stats, ...s.stats } });
     s.enemies.forEach((e, i) => Object.assign(state.enemies[i], e));
     Object.assign(state.player, s.player);
     state.player.ground = top(cellAt(s.player.x, s.player.z)); state.player.firm = { x: s.player.x, z: s.player.z }; state.furthest = Math.floor(s.player.x);
-    const lesson = s.study && level.studies.find((o) => o.name === s.study.name), scene = s.talk && level.scenes.find((o) => o.id === s.talk.scene);
+    const found = s.study && level.studies.find((o) => o.name === s.study.name), lesson = found && lessonIsWhole(s.study, found.layer.facts) ? found : null, scene = s.talk && level.scenes.find((o) => o.id === s.talk.scene);
     if (lesson) { // you left in the middle of a lesson: pick it up at the same question, with the options in the same places
       const { name, phase, queue, asked, question: k } = s.study, facts = lesson.layer.facts, fact = k && facts.find((f) => f.questions.some((q) => q.id === k.id));
       state.study = { name, layer: lesson.layer, x: lesson.x, z: lesson.z, phase, queue, asked, question: fact ? put(fact, fact.questions.find((q) => q.id === k.id), k.order, k.picked) : null }; state.mode = "study"; state.near = lesson;
-    } else if (scene?.lines[s.talk.line]) { state.talk = { scene, line: s.talk.line, picked: s.talk.picked }; state.mode = "talk"; }
+    } else if (scene?.lines[s.talk.line]) { state.talk = { scene, line: s.talk.line, picked: s.talk.picked ?? [] }; state.mode = "talk"; }
   }
 
   return {

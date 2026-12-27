@@ -8,7 +8,7 @@ A small browser game: study a material, prove you understand it, then use it to 
 npm start                 # play at http://127.0.0.1:8080/ (Node 22 or newer, nothing to install)
 npm test                  # rules, content and the build, about two seconds
 npm run playthrough       # plays the whole game in a real browser: desktop, phone upright, phone sideways, and with a made-up second material. Then the test rooms in the same three layouts, then npm run screens
-npm run screens           # opens every screen at 15 sizes and checks that buttons and words fit. Give the script a folder to keep the pictures
+npm run screens           # opens every screen at 15 sizes and checks that buttons and words fit, then tries double taps and damaged saves. Give the script a folder to keep the pictures
 npm run secrets           # looks for keys and passwords in the whole history
 npm run build             # writes dist/, the files players get
 npm run playthrough:dist  # builds, then plays the build on desktop
@@ -44,7 +44,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `src/turn.js` | Which way is which when the view is turned |
 | `src/main.js` | Loads the data, runs the loop, handles input and saving |
 | `tests/player.mjs` | A scripted player, used by both kinds of test |
-| `tests/screens.mjs` | Measures every screen at many sizes |
+| `tests/screens.mjs`, `tests/trouble.mjs` | Measures every screen at many sizes; double taps, damaged saves, full storage and two tabs |
 | `tools/build.mjs`, `tools/smoke.mjs` | Make `dist/`, and check the live copy of it |
 | `tools/secrets.mjs`, `.githooks/` | Stop keys and passwords before they reach GitHub |
 | `.github/workflows/check.yml` | Every test, then the deploy |

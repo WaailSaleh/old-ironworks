@@ -75,6 +75,7 @@ jobs:
           - { name: "speech room, phone upright", args: "--level speech_room --phone upright" }
           - { name: "speech room, phone sideways", args: "--level speech_room --phone sideways" }
           - { name: every screen at every size, script: tests/screens.mjs }
+          - { name: double taps and damaged saves, script: tests/trouble.mjs }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

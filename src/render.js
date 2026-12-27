@@ -443,7 +443,7 @@ export function createView(canvas, game, art, startAngle) {
     if (["root", "anchor", "dash", "loose"].includes(e.type)) burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.sand, n: e.type === "loose" ? 8 : 18, up: 2 });
     if (["burst", "pounce", "slam"].includes(e.type)) { burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.sand, n: 36, up: 5 }); shake = 0.2; }
     if (e.type === "brace") { burst(e.x, y(e.x, e.z) + 0.6, e.z, { ...FX.sand, n: 30 }); shake = 0.24; }
-    if (e.type === "unlock") { const s = state.study; for (const up of [2, 4]) burst(s.x, yOf(game.cellAt(s.x, s.z).height) + 0.8, s.z + 0.3, { ...FX.spark, n: 30, up, life: 0.9, colours: ["#fff1c4", "#ffc14d", "#ffe08a"] }); }
+    if (e.type === "unlock" && state.study) { const s = state.study; for (const up of [2, 4]) burst(s.x, yOf(game.cellAt(s.x, s.z).height) + 0.8, s.z + 0.3, { ...FX.spark, n: 30, up, life: 0.9, colours: ["#fff1c4", "#ffc14d", "#ffe08a"] }); }
     if (e.type === "crash") { burst(e.x, y(e.x, e.z) + 0.4, e.z, { ...FX.spark, n: 30, colours: ["#c3ced8", "#8b99a8", "#fff1c4"], size: 0.1 }); shake = 0.26; }
     if (e.type === "thud") { burst(e.x, y(e.x, e.z) + 0.3, e.z, FX.dust); shake = 0.16; }
     if (e.type === "fizzle") burst(e.x, yOf(state.player.ground) + 0.5, e.z, { ...FX.dust, n: 4 });

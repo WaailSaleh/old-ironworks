@@ -1,0 +1,43 @@
+// The things a real player does by accident, with real taps and keys: double taps, tapping into a talk, damaged saves, full storage and a second tab.
+// Usage: node tests/trouble.mjs
+import { openGame } from "../tools/browser.mjs";
+
+let wrong = 0; const check = (name, ok, more = "") => { if (!ok) wrong++; console.log(`  ${ok ? "ok" : "WRONG"}: ${name}${ok ? "" : ` ${more}`}`); };
+const phone = { width: 390, height: 780, phone: true }, state = (page) => page.evaluate(() => { const g = window.game, s = g.state; return { mode: s.mode, cover: g.cover, phase: s.study?.phase, unlocked: s.unlocked.length, seen: s.seen.length, scene: s.talk?.scene.id }; });
+const twice = async (page, at, gap = 90) => { const b = await page.locator(at).first().boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await page.touchscreen.tap(x, y); await page.waitForTimeout(gap); await page.touchscreen.tap(x, y); };
+const run = (page) => page.evaluate(() => { window.clockwork ??= setInterval(() => window.game.advance(1 / 60, false), 16); }); // openGame stops the clock, and these need it running
+const enter = async (page) => { await page.locator("#play").tap(); await page.locator(".map-screen .main").tap(); await page.waitForFunction(() => !window.game.paused); await run(page); };
+const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("save/game")));
+const finish = async ({ page, problems, close }, name) => { check(`${name}: no errors`, !problems.length, problems.join(" | ")); await close(); };
+
+{ // double taps in a lesson, on a new game, and on the menu
+  const g = await openGame(phone), { page, load } = g; await load(); await enter(page);
+  await page.evaluate(() => { const w = window.game, o = w.level.studies[0]; Object.assign(w.state.player, { x: o.x, z: o.z + 1 }); }); await page.locator(".prompt").tap(); await page.waitForTimeout(500); for (const t of ["strike", "heat", "look"]) await page.locator(`[data-test=${t}]`).tap();
+  await page.waitForTimeout(500); await twice(page, ".study .main"); check("a double tap on Prove it stays in the lesson", (await state(page)).phase === "quiz");
+  for (let i = 0; i < 3; i++) { await page.waitForTimeout(500); await page.locator(".options button").nth(await page.evaluate(() => window.game.state.study.question.right)).tap(); await page.waitForTimeout(500); await twice(page, ".study .main"); const s = await state(page); check(`a double tap after answer ${i + 1} stays in the lesson`, s.phase === (i < 2 ? "quiz" : "unlocked"), JSON.stringify(s)); }
+  await page.waitForTimeout(500); await page.locator(".study .main").tap(); await page.locator(".help").tap(); await page.waitForTimeout(400); check("Help opens the menu and leaves it open", (await state(page)).cover === "menu");
+  await page.locator(".pause button", { hasText: "Title screen" }).tap(); await twice(page, "#title button:text-is('New game')"); await page.waitForTimeout(700); check("a double tap on New game doesn't start one", (await saved(page)).carried.unlocked.length === 1);
+  await finish(g, "lesson");
+}
+{ // walking and tapping Jump when somebody starts talking
+  const g = await openGame({ ...phone, level: "speech_room" }), { page, load } = g; await load(); await page.locator("#play").tap(); await run(page); await page.waitForTimeout(700); await page.locator(".skip").tap(); await page.waitForTimeout(200);
+  const b = await page.locator(".jump").boundingBox(); await page.evaluate(() => { window.game.state.player.x = 5.6; }); await page.keyboard.down("KeyD"); await page.waitForFunction(() => window.game.state.talk, null, { polling: 10 }); await page.keyboard.up("KeyD");
+  for (let i = 0; i < 2; i++) { await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(100); } await page.keyboard.press("Enter"); check("tapping Jump as a question opens doesn't answer it", await page.evaluate(() => window.game.state.talk?.line === 0 && !!window.game.lineNow().choices));
+  await page.waitForTimeout(600); await page.locator(".choices button").nth(1).tap(); check("and then an answer counts", await page.evaluate(() => window.game.state.talk?.picked[0] === 1)); await finish(g, "talk");
+}
+{ // damaged saves always start, and keep what they can
+  const g = await openGame(phone), { page, load } = g; await load(); const level = await page.evaluate(() => window.game.level.id), base = { schema_version: 2, here: "ironworks", known: ["ironworks"], people: null, carried: { unlocked: ["block"], learned: [], selected: "block", uses: {}, seen: [] }, places: {} };
+  for (const [name, save] of Object.entries({ stub: { ...base, places: { [level]: { schema_version: 2, level } } }, "not json": "{{", "unknown power": { ...base, carried: { ...base.carried, unlocked: ["block", "nope"], selected: "nope" } }, "no carried": { ...base, carried: null } })) {
+    await page.addInitScript((s) => localStorage.setItem("save/game", s), typeof save === "string" ? save : JSON.stringify(save)); await load(); await enter(page); await page.waitForTimeout(150); const s = await state(page); check(`a damaged save (${name}) starts`, s.mode === "play" && s.unlocked === (["stub", "unknown power"].includes(name) ? 1 : 0), JSON.stringify(s));
+  }
+  await finish(g, "damaged saves");
+}
+{ // storage that's full
+  const g = await openGame(phone), { page, load } = g; await page.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error("full"); }; }); await load(); check("full storage: the title says nothing is saved", await page.locator("#unsaved").isVisible()); await enter(page); await finish(g, "full storage");
+}
+{ // two tabs: the older one stops saving
+  const g = await openGame({ width: 960, height: 540 }), { page, load } = g; await load(); await page.keyboard.press("Enter"); await page.keyboard.press("Enter"); await page.waitForFunction(() => !window.game.paused); await page.waitForTimeout(4000);
+  const other = await page.context().newPage(); await other.goto(page.url()); await other.waitForFunction(() => window.game); await other.evaluate(() => { const t = JSON.parse(localStorage.getItem("save/game")); t.carried.unlocked = ["block"]; t.carried.selected = "block"; localStorage.setItem("save/game", JSON.stringify(t)); });
+  await page.waitForTimeout(300); await page.evaluate(() => { for (let i = 0; i < 300; i++) window.game.advance(1 / 60, false); }); check("an older tab doesn't overwrite a newer save", (await saved(page)).carried.unlocked.length === 1); check("and it says why", await page.locator(".fault").isVisible()); await finish(g, "two tabs");
+}
+console.log(wrong ? `FAILED: ${wrong} went wrong` : "PASSED"); process.exit(wrong ? 1 : 0);

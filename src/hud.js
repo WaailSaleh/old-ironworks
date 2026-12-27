@@ -19,7 +19,7 @@ export function createHud({ stage, game, art, book, settings, layout, act }) {
 
   const slots = new Map(game.powers.map((p) => {
     const name = book.name(p), lock = pix("key_lock"); lock.classList.add("mark");
-    return [p, h("button", { class: `b slot${name.length > 6 ? " long" : ""}`, "data-power": p, hidden: true, ...onTap(() => (state.unlocked.includes(p) ? act.slot(p) : answer(book.locked(p)))) }, h("span", { class: "sym", "aria-hidden": "true" }, book.symbol(p)), pix(`icon_${p}`), h("span", { class: "name" }, name), lock, cap(""))];
+    return [p, h("button", { class: `b slot${name.length > 6 ? " long" : ""}`, "data-power": p, hidden: true, ...onTap(() => { if (still < 0.25 && state.unlocked.length > layout.most) return; if (state.unlocked.includes(p)) act.slot(p); else answer(book.locked(p)); }) }, h("span", { class: "sym", "aria-hidden": "true" }, book.symbol(p)), pix(`icon_${p}`), h("span", { class: "name" }, name), lock, cap(""))];
   }));
   const allName = h("span", { class: "name" }, "All"), grid = pix("key_grid"), close = pix("key_close"), all = key("all", "All your powers", () => act.powers(), grid, close, allName, cap("Tab"));
   const keys = h("div", { class: "keys", role: "group", "aria-label": "Powers" }, [...slots.values()], all);
@@ -34,7 +34,7 @@ export function createHud({ stage, game, art, book, settings, layout, act }) {
   function fit(e) { for (let size = layout.kind === "desk" ? 17 : 15; size >= 11; size -= 0.5) { e.style.fontSize = `${size}px`; if (e.scrollHeight <= e.clientHeight + 1) return; } }
 
   const shown = {}, changed = (k, value) => shown[k] !== value && ((shown[k] = value), true);
-  let row = [], waiting = null, fresh = null, sinceWait = 0;
+  let row = [], waiting = null, fresh = null, sinceWait = 0, still = 1; // still: seconds since the row last moved
   function update(dt, running) {
     if (running) time += dt;
     const p = state.player, open = hud.classList.contains("open");
@@ -44,8 +44,10 @@ export function createHud({ stage, game, art, book, settings, layout, act }) {
     if (changed("bare", !state.unlocked.length)) document.body.classList.toggle("bare", shown.bare);
 
     // The row of powers. With more than fit, it holds what works here, and it waits a moment before changing so a key can't jump out from under a thumb.
-    const order = book.order(), lit = new Set(order.filter(game.ready)), want = rowOf(order, (q) => lit.has(q), state.selected, layout.most), must = !row.length || want.length !== row.length || order.length <= layout.most || !want.includes(state.selected) || !row.includes(state.selected) || open;
+    const order = book.order(), lit = new Set(order.filter(game.ready)), want = rowOf(order, (q) => lit.has(q), state.selected, layout.most), must = !row.length || row.length > layout.most || order.length <= layout.most || !want.includes(state.selected) || !row.includes(state.selected) || open;
+    const before = row.join(); still += dt;
     if (want.join() === row.join()) waiting = null; else if (must) { row = want; waiting = null; } else if (waiting !== want.join()) { waiting = want.join(); sinceWait = 0; } else if ((sinceWait += dt) >= STEADY) { row = want; waiting = null; }
+    if (before && row.join() !== before && !open) still = 0;
     const next = state.unlocked.length && row.length < layout.most ? book.next() : null;
     if (changed("keys", [row, next, state.selected, [...lit], fresh, layout.version].join("/"))) {
       for (const [q, b] of slots) {
@@ -65,5 +67,5 @@ export function createHud({ stage, game, art, book, settings, layout, act }) {
     }
   }
   function openAll(on) { hud.classList.toggle("open", on); all.classList.toggle("cream", on); allName.textContent = on ? "Close" : "All"; all.setAttribute("aria-label", on ? "Close your powers" : "All your powers"); if (!on) tip = null; }
-  return { update, answer, speak, openAll, pad, stick, row: () => row, setTip: (t) => (tip = t), setFresh: (p) => (fresh = p), show: (v) => { if (hud.hidden === !v) return; hud.hidden = !v; if (v) fit(strip); }, remove: () => { hud.remove(); dim.remove(); } };
+  return { rest: (on) => { if (hud.inert !== on) hud.inert = on; }, update, answer, speak, openAll, pad, stick, row: () => row, setTip: (t) => (tip = t), setFresh: (p) => (fresh = p), show: (v) => { if (hud.hidden === !v) return; hud.hidden = !v; if (v) fit(strip); }, remove: () => { hud.remove(); dim.remove(); } };
 }

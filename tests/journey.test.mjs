@@ -72,3 +72,14 @@ test("studying can teach any power, not only the first three", () => { // moves 
   for (const t of ["strike", "heat", "look"]) game.runTest(t); game.startQuiz(); for (let i = 0; i < 20 && game.state.study?.phase === "quiz"; i++) { game.answer(game.state.study.question.right); game.next(); }
   assert.ok(game.state.unlocked.includes("dash")); game.closeStudy(); wait(game, 0.5); assert.ok(game.usePower("dash", { x: s.x + 3, z: s.z + 1 })); assert.ok(game.takeEvents().some((e) => e.type === "dash"));
 });
+
+test("a damaged save never stops a place from opening, and you keep what you carry", () => {
+  const game = createGame({ levelData: first, material, metrics }); assert.equal(playThrough(game, {}).won, true); const good = keepPlace(newJourney(start), game.toSave()), powers = Object.keys(read("powers"));
+  const spoil = [...["blocks", "bridges", "broken", "enemies", "player", "checkpoint", "stats", "highest"].flatMap((k) => [undefined, null, "x", {}].map((v) => (t) => { t.places[first.id][k] = v; })), (t) => { t.places[first.id] = { schema_version: SAVE_VERSION, level: first.id }; }, (t) => { t.places[first.id].blocks = [99999]; }, (t) => { t.places[first.id].player.x = 1e6; }, (t) => { t.places[first.id].enemies = [{}, {}, {}, {}, {}, {}]; }, (t) => { t.places[first.id].study = { name: first.legend.O, phase: "quiz" }; }, (t) => { t.carried.unlocked = null; }, (t) => { t.carried.selected = "nothing"; }, (t) => { t.carried.unlocked.push("nothing"); }, (t) => { t.known = 5; }, (t) => { t.places = { [first.id]: 7 }; }];
+  for (const [i, change] of spoil.entries()) { const t = structuredClone(good); change(t); const trip = readJourney(JSON.stringify(t), start, null, powers); assert.ok(trip, `${i}`); const g = createGame({ levelData: first, material, metrics, ...openPlace(trip, first.id) }); wait(g, 0.5, { x: 1, z: 0 }); g.toSave(); assert.ok(g.state.unlocked.every((p) => powers.includes(p)), `${i}`); if (i < 32) assert.deepEqual(g.state.unlocked, ["block", "shape", "break"], `${i}`); }
+});
+
+test("leaving a quiz and starting it again doesn't count as a first try twice", () => {
+  const game = createGame({ levelData: first, material, metrics }), s = game.level.studies[0]; Object.assign(game.state.player, { x: s.x, z: s.z + 1 }); wait(game, 0.1);
+  for (let i = 0; i < 3; i++) { game.openStudy(s); for (const t of ["strike", "heat", "look"]) game.runTest(t); game.startQuiz(); game.answer(game.state.study.question.right); game.closeStudy(); } assert.equal(game.state.stats.firstTry, 1);
+});

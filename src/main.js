@@ -15,7 +15,8 @@ import { SORTS } from "./order.js";
 const stage = document.getElementById("stage"), picture = document.getElementById("picture"), title = document.getElementById("title"), playButton = document.getElementById("play"), titleButtons = playButton.parentElement;
 const load = async (name) => { const r = await fetch(new URL(`../data/${name}.json`, import.meta.url)); if (!r.ok) throw new Error(`data/${name}.json didn't load (${r.status})`); return r.json(); };
 // Everything is kept in this browser. Private windows can refuse, and then the title says so.
-const store = { works: true, get: (k) => { try { return localStorage.getItem(k); } catch { store.works = false; return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); store.works = true; } catch { store.works = false; } } };
+const store = { works: true, locked: false, // locked: another tab has the newer save
+  get: (k) => { try { return localStorage.getItem(k); } catch { store.works = false; return null; } }, set: (k, v) => { if (store.locked && k.startsWith("save/")) return; try { if (v === null) localStorage.removeItem(k); else { localStorage.setItem(k, v); store.works = true; } } catch { store.works = false; } } };
 store.set("saving", "yes"); store.set("saving", null);
 const keepStorage = () => { try { navigator.storage?.persist?.().catch(() => {}); } catch { /* it's only a wish: ask the browser not to clear our saves when it runs short of room */ } };
 const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
@@ -37,12 +38,12 @@ function run(content, { save, carried }, where) {
   const keys = new Set(), steer = createSteering(), pointer = { x: 0, y: 0, used: false };
   let cover = "title", behind = null, wanted = 0, slash = 0, slashWith = "pointer", lastUsed = null, aimWith = "pointer", freeze = 0, now = 0, last = 0, frame = 0, saveIn = 3, aim = null; // cover: what's in front of the game, which stops it. behind: what's under that
   const jump = { keys: false, thumb: false, pressed: false }; // pressed stays on until a step has seen it, so a very quick tap still counts
-  const paused = () => cover !== null, playing = () => !paused() && state.mode === "play", focus = () => canvas.focus({ preventScroll: true });
+  const onTitle = () => cover === "title" || behind === "title", paused = () => cover !== null, playing = () => !paused() && state.mode === "play", focus = () => canvas.focus({ preventScroll: true });
   const keep = () => where.keep(game.toSave());
   const put = (next) => { cover = next; dress(); };
   function dress() { // style.css gives the picture and the panel their places from these
-    const scene = cover === "title" || behind === "title" ? "title" : { study: "study", talk: "talk" }[state.mode] ?? "play", d = document.body.dataset; if (d.scene !== scene) d.scene = scene;
-    const asks = String(!!game.lineNow()?.choices); if (d.asks !== asks) d.asks = asks; ui.hud.show(scene === "play");
+    const scene = onTitle() ? "title" : { study: "study", talk: "talk" }[state.mode] ?? "play", d = document.body.dataset; if (d.scene !== scene) d.scene = scene;
+    const asks = String(!!game.lineNow()?.choices); if (d.asks !== asks) d.asks = asks; ui.hud.show(scene === "play"); ui.hud.rest(cover !== null && cover !== "powers");
   }
 
   let quality = layout.touch ? 3 : 4; view.setQuality(...QUALITY[quality]);
@@ -131,8 +132,8 @@ function run(content, { save, carried }, where) {
   };
   listen(canvas, "pointerdown", press); listen(canvas, "pointermove", press);
   listen(stage, "contextmenu", (e) => { if (!e.target.closest(".menu, .over, .title")) e.preventDefault(); });
-  listen(document, "visibilitychange", () => { if (document.hidden) { keys.clear(); letGo(); if (cover !== "title") keep(); } });
-  listen(window, "pagehide", () => { if (cover !== "title") keep(); });
+  listen(document, "visibilitychange", () => { if (document.hidden) { keys.clear(); letGo(); if (!onTitle()) keep(); } });
+  listen(window, "pagehide", () => { if (!onTitle()) keep(); });
   listen(canvas, "webglcontextlost", (e) => { e.preventDefault(); keep(); fault("The graphics stopped. Reload the page to carry on from your last save."); });
 
   // ----- the loop -----
@@ -165,18 +166,21 @@ function run(content, { save, carried }, where) {
   const begin = () => { sound.wake(); keepStorage(); title.hidden = true; put(null); (stage.querySelector(".study:not([hidden]) .main, .talk:not([hidden]) button") ?? canvas).focus({ preventScroll: true }); };
   // For tests: read the state, find things on screen, and step the clock by hand.
   window.game = { ...game, view, act, layout, begin, advance, row: () => ui.hud.row(), pause: () => cancelAnimationFrame(frame), get aim() { return aim; }, get paused() { return paused(); }, get cover() { return cover; } };
-  return { begin, keep, settings: act.settings, get level() { return levelData.id; }, get won() { return state.mode === "won"; }, get playing() { return cover !== "title" && behind !== "title"; }, snapshot: () => game.toSave(), toTitle: () => { ui.drawMenu(null); ui.drawPowers(false); ui.clear(); behind = null; put("title"); }, close() { cancelAnimationFrame(frame); stop.abort(); ui.remove(); view.dispose(); canvas.remove(); } };
+  return { begin, keep, settings: act.settings, get level() { return levelData.id; }, get won() { return state.mode === "won"; }, get playing() { return !onTitle(); }, snapshot: () => game.toSave(), toTitle: () => { ui.drawMenu(null); ui.drawPowers(false); ui.clear(); behind = null; put("title"); }, close() { cancelAnimationFrame(frame); stop.abort(); ui.remove(); view.dispose(); canvas.remove(); } };
 }
 
-function fault(text) { for (const old of stage.querySelectorAll(".fault")) old.remove(); const p = document.createElement("p"); p.className = "fault"; p.setAttribute("role", "alert"); p.textContent = text; stage.append(p); playButton.textContent = "Can't start"; playButton.disabled = true; }
+function fault(text) { for (const old of stage.querySelectorAll(".fault")) old.remove(); const p = document.createElement("p"); p.className = "fault"; p.setAttribute("role", "alert"); p.textContent = text; stage.append(p); if (store.locked) return; playButton.textContent = "Can't start"; playButton.disabled = true; }
 
 async function boot(hot = {}) {
   const guard = (fn) => async (...args) => { try { return await fn(...args); } catch (e) { console.error(e); fault(`The game couldn't start: ${e.message}. It needs a browser with WebGL 2 turned on.`); } };
   await guard(async () => {
     const [setup, metrics, powers, sprites, chart, people] = await Promise.all(["game", "metrics", "powers", "sprites", "map", "people"].map(load)), art = createArt(sprites), rooms = setup.test_rooms ?? []; paintFaces(document.documentElement);
-    const placeIds = chart.places.map((p) => p.id), placeOf = (levelId) => chart.places.find((p) => p.level === levelId)?.id, levelOf = (id) => chart.places.find((p) => p.id === id)?.level;
-    const old = `save/${setup.first_level}`, kept = readJourney(hot?.trip ? JSON.stringify(hot.trip) : store.get(JOURNEY), chart.start, placeIds) ?? fromOldSave(hot?.save ? JSON.stringify(hot.save) : store.get(old), setup.first_level, chart.start);
+    const powerIds = Object.keys(powers), placeIds = chart.places.map((p) => p.id), placeOf = (levelId) => chart.places.find((p) => p.level === levelId)?.id, levelOf = (id) => chart.places.find((p) => p.id === id)?.level;
+    const old = `save/${setup.first_level}`, kept = readJourney(hot?.trip ? JSON.stringify(hot.trip) : store.get(JOURNEY), chart.start, placeIds, powerIds) ?? fromOldSave(hot?.save ? JSON.stringify(hot.save) : store.get(old), setup.first_level, chart.start, powerIds);
     let trip = kept ?? newJourney(chart.start), current = null, room = null, busy = false; const keepTrip = () => store.set(JOURNEY, JSON.stringify(trip)); if (kept) { keepTrip(); store.set(old, null); }
+    const known = (s) => (s && Array.isArray(s.unlocked) && s.unlocked.every((p) => powerIds.includes(p)) ? s : null);
+    // Two tabs would overwrite each other's saves, so the one that didn't save last stops.
+    addEventListener("storage", (e) => { if (store.locked || performance.now() < 4000 /* the page this one replaced, saying goodbye */ || !e.key?.startsWith("save/") || e.key !== (room ? `save/${room.level}` : JOURNEY)) return; store.locked = true; fault("The game is being played in another tab. Reload this page to carry on here."); });
     const started = () => Object.keys(trip.places).length > 0;
 
     async function open(levelId, roomSave = null) {
@@ -189,7 +193,7 @@ async function boot(hot = {}) {
         keep: (save) => { if (inRoom) return store.set(key, save.done ? null : JSON.stringify(save)); trip = keepPlace({ ...trip, here: placeOf(levelId) ?? trip.here }, save); keepTrip(); },
         restart: guard(async () => { if (inRoom) store.set(key, null); else { trip = startOver(trip, levelId); keepTrip(); } await open(levelId); current.begin(); }),
       };
-      current = run({ level, material, metrics, powers, sprites, people, art }, inRoom ? { save: roomSave ?? readSave(store.get(key), levelId), carried: null } : openPlace(trip, levelId), where);
+      current = run({ level, material, metrics, powers, sprites, people, art }, inRoom ? { save: known(roomSave ?? readSave(store.get(key), levelId)), carried: null } : openPlace(trip, levelId), where);
     }
     // Go somewhere: carry on if it's already open behind the title, or load it.
     async function enter(levelId) { if (current?.level !== levelId || current.won) await open(levelId); map.close(); current.begin(); if (!room) { trip = { ...trip, here: placeOf(levelId) ?? trip.here }; current.keep(); } }

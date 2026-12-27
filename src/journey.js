@@ -7,16 +7,23 @@ const nothing = () => ({ unlocked: [], learned: [], selected: null, uses: {}, se
 
 export const newJourney = (start) => ({ schema_version: SAVE_VERSION, here: start.here, known: [...start.known], people: null, carried: nothing(), places: {} });
 
+// Only what makes sense is kept, so a damaged save can't stop the game from starting. powers: every power there is.
+function clean(c, powers) {
+  const words = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === "string"))] : []), unlocked = words(c?.unlocked).filter((p) => !powers || powers.includes(p)), uses = c?.uses && typeof c.uses === "object" ? c.uses : {};
+  return { unlocked, learned: words(c?.learned), seen: words(c?.seen), selected: unlocked.includes(c?.selected) ? c.selected : unlocked[0] ?? null, uses: Object.fromEntries(Object.entries(uses).filter(([p, n]) => unlocked.includes(p) && Number.isFinite(n))) };
+}
+const object = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+
 // known: every place on the map. A place that's gone from the game is forgotten, and the places you start with are always there.
-export function readJourney(text, start, places = null) {
+export function readJourney(text, start, places = null, powers = null) {
   try {
-    const j = JSON.parse(text); if (j?.schema_version !== SAVE_VERSION || !j.carried || !j.places) return null;
-    const real = (id) => !places || places.includes(id), known = [...new Set([...start.known, ...j.known])].filter(real);
-    return { ...newJourney(start), ...j, known, here: known.includes(j.here) ? j.here : start.here, carried: { ...nothing(), ...j.carried } };
+    const j = JSON.parse(text); if (j?.schema_version !== SAVE_VERSION || !object(j.carried) || !object(j.places)) return null;
+    const real = (id) => !places || places.includes(id), known = [...new Set([...start.known, ...(Array.isArray(j.known) ? j.known : [])])].filter(real);
+    return { ...newJourney(start), ...j, known, here: known.includes(j.here) ? j.here : start.here, carried: clean(j.carried, powers), places: Object.fromEntries(Object.entries(j.places).filter(([, p]) => object(p))) };
   } catch { return null; }
 }
 // A save from before there was a map held one level and nothing else.
-export function fromOldSave(text, levelId, start) { const s = readSave(text, levelId); return s && keepPlace(newJourney(start), s); }
+export function fromOldSave(text, levelId, start, powers = null) { const s = readSave(text, levelId), trip = s && keepPlace(newJourney(start), s); return trip && { ...trip, carried: clean(trip.carried, powers) }; }
 
 export function keepPlace(journey, save) {
   const carried = { ...journey.carried }, place = { ...save }; for (const k of CARRIED) { carried[k] = save[k]; delete place[k]; }

@@ -215,6 +215,8 @@ You approve facts, art and tools, judge the fun, and merge.
 - What you carry (powers, facts, scenes you've seen) goes everywhere. What you built or beat stays where it was.
 - A lesson, a question and a talk are saved halfway, and come back at the same spot with the same answers in the same order.
 - Finishing a place keeps it. You can walk round it again.
+- A damaged save never stops the game. What can't be read is dropped, and the rest is kept.
+- With the game open in two tabs, the one that didn't save last stops saving and says so.
 
 ## If we move to Godot
 

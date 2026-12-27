@@ -1,134 +1,30 @@
-// The words and buttons on top of the scene. It reads the game and asks main.js to change it.
-// Everything from the data files goes in as text, never as markup.
+// Puts the play screen and everything that covers it together for one level. It reads the game and asks main.js to change it.
+import { createHud } from "./hud.js";
+import { createScreens } from "./screens.js";
+import { sorted } from "./order.js";
 
-const h = (tag, props = {}, ...kids) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k === "class") e.className = v;
-    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
-    else if (v === true) e.setAttribute(k, "");
-    else if (v !== false && v != null) e.setAttribute(k, v);
-  }
-  e.append(...kids.flat(2).filter((k) => k != null && k !== false));
-  return e;
-};
-export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+export function createUI({ stage, game, powers, people, art, settings, layout, act }) {
+  const { state, material, level } = game, words = (t) => t.replaceAll("{Click}", layout.touch ? "Tap" : "Right click"), layerOf = (p) => material.layers.find((l) => l.power === p);
+  // What a power is called and made from. The material you're learning it from knows best.
+  const book = {
+    name: (p) => powers[p].name, element: (p) => (layerOf(p) ? material.name : powers[p].element), symbol: (p) => (layerOf(p) ? material.symbol ?? material.name.slice(0, 2) : powers[p].symbol),
+    order: () => sorted(state.unlocked, settings.sort, { powers, unlocked: state.unlocked, uses: state.uses, mine: settings.mine, elementOf: book.element }),
+    next: () => { const left = level.studies.map((s) => s.layer.power).filter((p) => !state.unlocked.includes(p)), goal = level.goals.map((g) => g.until.split(":")).find(([k, p]) => k === "power" && left.includes(p)); return goal?.[1] ?? left[0] ?? null; },
+    locked: (p) => { const s = level.studies.find((o) => o.layer.power === p); return `${powers[p].name} is locked. Study the ${s.layer.label ?? s.name}.`; },
+  };
+  const fillFor = (text, p) => words(text).replaceAll("{people}", game.people()).replaceAll("{material}", (p ? book.element(p) : material.name).toLowerCase());
+  const fill = (text) => fillFor(text, null);
+  const told = Object.fromEntries(Object.entries(powers).filter(([, o]) => o?.name).map(([p, o]) => [p, { ...o, short: o.short && fillFor(o.short, o.element ? p : null), get how() { return o.how?.map((t) => fillFor(t, p)); }, fails: o.fails && Object.fromEntries(Object.entries(o.fails).map(([k, t]) => [k, fillFor(t, o.element ? p : null)])) }]));
+  const hud = createHud({ stage, game, art, book, settings, layout, act }), screens = createScreens({ stage, game, powers: told, people, art, book, settings, layout, act, fill, hud });
 
-const TESTS = { strike: ["Strike it", "Hit it with a hammer."], heat: ["Heat it", "Hold it in a flame."], look: ["Look closely", "Get your eye right up to it."] };
-const ORDER = ["block", "shape", "break"];
-
-export function createUI({ stage, game, view, powers, act }) {
-  const { state, material } = game, fill = (t) => t.replaceAll("{material}", material.name.toLowerCase()).replaceAll("{Click}", act.touch() ? "Tap" : "Click");
-  const pixels = (name, frame) => { const from = view.icon(name, frame), c = h("canvas", { width: from.width, height: from.height, "aria-hidden": "true" }); c.getContext("2d").drawImage(from, 0, 0); return c; };
-
-  // ----- always on screen -----
-  const goal = h("p", { class: "panel goal", role: "status" }), hearts = h("div", { class: "panel hearts", role: "img" });
-  const slots = ORDER.map((p, i) => h("button", { class: "slot", "aria-pressed": "false", disabled: true, onclick: (e) => { act.select(p); e.currentTarget.blur(); } }, h("kbd", {}, String(i + 1)), pixels(`icon_${p}`), h("span", {}, "Locked")));
-  const soundButton = h("button", { onclick: (e) => { act.sound(); e.currentTarget.blur(); } }, "Sound on");
-  const prompt = h("button", { class: "panel prompt", hidden: true, onclick: () => act.openStudy() }), action = h("button", { class: "action", "aria-label": "Use your power", hidden: true, onpointerdown: (e) => { e.preventDefault(); act.auto(); } }), say = h("p", { class: "panel say off", role: "status" });
-  const hud = h("div", { class: "hud", hidden: true }, goal, hearts, h("div", { class: "powers", role: "group", "aria-label": "Powers" }, slots), h("div", { class: "tools" }, soundButton, h("button", { onclick: () => act.help(true) }, "Help")), prompt, action, say);
-  const study = h("section", { class: "panel study", role: "dialog", "aria-labelledby": "study-name", hidden: true });
-  const over = h("div", { class: "over", hidden: true });
-  stage.append(hud, study, over);
-
-  const shown = {}, changed = (key, value) => shown[key] !== value && ((shown[key] = value), true);
-  let sayUntil = 0, fresh = null;
-
-  function update(now) {
-    if (changed("goal", game.goal())) { goal.textContent = shown.goal; goal.hidden = !shown.goal; }
-    if (changed("hearts", state.player.hearts)) {
-      hearts.replaceChildren(...Array.from({ length: game.metrics.player.hearts }, (_, i) => pixels("heart", i < state.player.hearts ? "full" : "empty")));
-      hearts.setAttribute("aria-label", `${state.player.hearts} of ${game.metrics.player.hearts} hearts`);
-    }
-    if (changed("powers", state.unlocked.join() + state.selected + fresh)) slots.forEach((s, i) => {
-      const p = ORDER[i], open = state.unlocked.includes(p);
-      s.disabled = !open; s.lastChild.textContent = open ? powers[p].name : "Locked";
-      s.setAttribute("aria-pressed", String(open && state.selected === p)); s.classList.toggle("new", fresh === p);
-      if (open && state.selected === p) { action.hidden = false; action.replaceChildren(pixels(`icon_${p}`)); }
-    });
-    const fighting = state.enemies.some((e) => e.alive && e.phase !== "sleep" && e.phase !== "return"), near = state.mode === "play" && !(fighting && state.near && state.unlocked.includes(state.near.layer.power)) ? state.near : null;
-    if (changed("playing", state.mode === "play" && !act.paused())) stage.classList.toggle("playing", shown.playing);
-    if (changed("near", near && near.name + state.unlocked.length)) {
-      prompt.hidden = !near;
-      prompt.classList.toggle("again", !!near && state.unlocked.includes(near.layer.power));
-      if (near) prompt.replaceChildren(h("kbd", {}, "E"), state.unlocked.includes(near.layer.power) ? "Read your notes" : `Study the ${near.name}`);
-    }
-    if (near) { const at = view.screenAt(near.x, near.z, view.topOf(near)); const z = hud.currentCSSZoom ?? 1; prompt.style.transform = `translate(calc(${Math.round(at.x / z)}px - 50%), calc(${Math.round(at.y / z)}px - 100%))`; }
-    if (now > sayUntil) say.classList.add("off");
+  const clang = () => (state.unlocked.includes("break") ? level.lines.clang_break : null) ?? level.lines.clang;
+  function handle(e) {
+    if (e.type === "clang") hud.answer(clang()); else if (e.why && told[e.power].fails?.[e.why]) hud.answer(told[e.power].fails[e.why]); else hud.speak(level.lines[e.type]);
+    if (e.type === "unlock") hud.setFresh(e.power);
+    if (["block", "bridge", "strip", "gate", "crumble", "pocket", ...Object.keys(powers)].includes(e.type)) hud.setFresh(null);
+    if (["talk", "line", "talked"].includes(e.type)) screens.drawTalk();
   }
-  const speak = (text, now) => { if (!text) return; say.textContent = text; say.classList.remove("off"); sayUntil = now + 4.5; };
-
-  // ----- the study panel -----
-  const go = (label, onclick, props = {}) => h("button", { class: "main", onclick, ...props }, label);
-  function head(title) {
-    const n = material.layers.indexOf(state.study.layer) + 1;
-    return h("header", {}, h("p", {}, `${material.name}, layer ${n} of ${material.layers.length}`), h("h2", { id: "study-name" }, title), h("button", { class: "leave", onclick: act.closeStudy }, "Leave"));
-  }
-  function notes(s) {
-    const left = game.testsLeft(), review = s.phase === "review";
-    const cards = s.layer.facts.map((f, i) => {
-      const [name, what] = TESTS[f.test];
-      if (left.includes(f)) return h("button", { "data-test": f.test, onclick: () => act.runTest(f.test) }, h("kbd", {}, String(i + 1)), h("div", {}, name, h("span", {}, what)));
-      return h("article", { class: "note" }, h("header", {}, h("h3", {}, name), h("a", { class: "source", href: f.source, target: "_blank", rel: "noopener" }, f.source_name)), h("p", { class: "saw" }, f.observe), h("p", { class: "fact" }, f.text));
-    });
-    return [head(s.layer.title), h("div", { class: "middle tests", "aria-live": "polite" }, cards),
-      review ? h("p", { class: "small" }, `You've proven this. It gave you ${powers[s.layer.power].name}.`)
-        : left.length ? h("p", { class: "small" }, "Run all three tests to see what they show.")
-        : h("div", { class: "row" }, go("Prove it", act.startQuiz), h("p", { class: "small" }, "Three questions, notes closed."))];
-  }
-  function quiz(s) {
-    const q = s.question, done = q.picked !== null, facts = s.layer.facts, right = q.picked === q.right;
-    const proven = facts.filter((f) => !s.queue.includes(f.id)).length;
-    return [head("Prove it"), h("div", { class: "pips", role: "img", "aria-label": `${proven} of ${facts.length} proven` }, facts.map((_, i) => h("i", { class: i < proven ? "done" : "" }))), h("div", { class: "middle" }, [
-      h("p", { class: "ask" }, q.prompt),
-      h("div", { class: "options" }, q.options.map((o, i) => h("button", { disabled: done, class: !done ? "" : i === q.right ? "right" : i === q.picked ? "wrong" : "dim", onclick: () => act.answer(i) }, h("kbd", {}, String(i + 1)), h("span", {}, o)))),
-      done && h("div", { class: "verdict", role: "status" }, h("h3", { class: right ? "right" : "wrong" }, right ? "Right" : `It's "${q.options[q.right]}"`), h("p", {}, q.why))].filter(Boolean)),
-      done && h("div", { class: "row" }, go(right ? (s.queue.length ? "Next question" : "Finish") : "Try another", act.next))];
-  }
-  function unlocked(s) {
-    const p = powers[s.layer.power];
-    return [head(`${p.name} unlocked`), h("div", { class: "middle won-power" }, pixels(`icon_${s.layer.power}`), h("ul", {}, p.how.map((t) => h("li", {}, fill(t))), state.unlocked.length === 1 && h("li", { class: "small" }, act.touch() ? "The big button uses it on whatever is closest." : "The space bar uses it on whatever is closest."))), h("div", { class: "row" }, go("Try it", act.closeStudy))];
-  }
-  function drawStudy() {
-    const s = state.study; study.hidden = !s; hud.classList.toggle("quiet", !!s);
-    if (!s) return;
-    study.replaceChildren(...[s.phase === "quiz" ? quiz(s) : s.phase === "unlocked" ? unlocked(s) : notes(s)].flat().filter(Boolean));
-    const middle = study.querySelector(".middle"); middle.scrollTop = s.phase === "review" ? 0 : middle.scrollHeight; // the newest note, or the verdict
-    (study.querySelector(".main") ?? study.querySelector(".tests button, .options button") ?? study.querySelector("button"))?.focus({ preventScroll: false });
-  }
-
-  // ----- help and the end -----
-  function copyButton() { // puts the run's times and missed questions on the clipboard, or on screen if the browser says no
-    const copy = h("button", { onclick: async () => { try { await navigator.clipboard.writeText(act.summary()); copy.textContent = "Copied"; } catch { copy.replaceWith(h("textarea", { readonly: true, rows: 8, cols: 44, "aria-label": "Your run" }, act.summary())); } } }, "Copy my run");
-    return copy;
-  }
-  function drawHelp(open) {
-    over.hidden = !open;
-    if (!open) return over.replaceChildren();
-    let sure = false;
-    const again = h("button", { onclick: () => { if (sure) return act.restart(); sure = true; again.textContent = "Lose your progress and start over?"; } }, "Start over");
-    over.replaceChildren(h("section", { class: "panel sheet pause", role: "dialog", "aria-labelledby": "help-name" }, h("h2", { id: "help-name" }, "Paused"),
-      [...document.querySelectorAll("#title .keys")].map((k) => k.cloneNode(true)),
-      state.unlocked.length ? h("ul", { class: "how" }, state.unlocked.map((p) => h("li", { class: "note" }, h("h3", {}, powers[p].name), h("p", {}, powers[p].how.map(fill).join(" "))))) : null,
-      h("div", { class: "row" }, go("Back to the game", () => act.help(false)), copyButton(), again),
-      material.layers.some((l) => l.facts.some((f) => !f.approved)) && h("p", { class: "small" }, "The facts in this version are drafts, still waiting for approval.")));
-    over.querySelector(".main").focus();
-  }
-  function drawEnd() {
-    const s = state.stats, facts = material.layers.flatMap((l) => l.facts);
-    over.hidden = false;
-    over.replaceChildren(h("section", { class: "panel sheet end", role: "dialog", "aria-labelledby": "end-name" }, h("h2", { id: "end-name" }, "You made it out"),
-      h("dl", { class: "score" }, [["Time", clock(s.time)], ["Right first try", `${s.firstTry} of ${facts.length}`], ["Times you fell", String(s.falls)]].map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, v)))),
-      h("div", { class: "row" }, go("Play again", act.restart), copyButton(), h("p", { class: "small" }, "Copies your times and missed questions.")),
-      h("div", { class: "proved" }, material.layers.map((l) => h("div", {}, h("h3", {}, l.title), h("ul", {}, l.facts.map((f) => h("li", {}, f.text))))))));
-    over.querySelector(".main").focus();
-  }
-
-  function handle(e, now) {
-    const lines = game.level.lines, ready = state.unlocked.includes("break");
-    if (e.type === "clang") speak(ready ? lines.clang_break ?? lines.clang : lines.clang, now); else if (e.why && powers[e.power].fails?.[e.why]) speak(fill(powers[e.power].fails[e.why]), now); else speak(lines[e.type], now);
-    if (e.type === "unlock") fresh = e.power;
-    if (["block", "bridge", "blade", "strip", "gate", "crumble"].includes(e.type)) fresh = null;
-  }
-  return { update, handle, drawStudy, drawHelp, drawEnd, showHud: (v) => (hud.hidden = !v), setSound: (on) => (soundButton.textContent = on ? "Sound on" : "Sound off"), press: (n) => study.querySelectorAll(".tests button, .options button:not(:disabled)")[n]?.click(), pressTest: (i) => { const t = state.study.layer.facts[i]?.test; study.querySelector(`[data-test="${t}"]`)?.click(); }, remove: () => { hud.remove(); study.remove(); over.remove(); } };
+  const whyNot = (p) => { const why = game.whyNot(p); hud.answer((why ? told[p].fails?.[why] : clang()) ?? "This won't work here."); };
+  if (state.study) screens.drawStudy(); if (state.talk) screens.drawTalk();
+  return { ...screens, hud, handle, whyNot, update: hud.update, remove: () => { hud.remove(); screens.remove(); } };
 }

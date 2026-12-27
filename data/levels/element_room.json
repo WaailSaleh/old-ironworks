@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "id": "element_room",
+  "title": "Element room",
+  "intro": "Three oxygen moves and three silicon moves, all ready to use.",
+  "material": null,
+  "powers": [
+    "bubble",
+    "stream",
+    "drift",
+    "root",
+    "dash",
+    "burst"
+  ],
+  "enemy_wakes_on": "root",
+  "enemy_armour": false,
+  "test_room": true,
+  "height_unit": 0.5,
+  "water_level": 2.3,
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    ",": "moss",
+    "o": "pit",
+    "w": "water",
+    "P": "player",
+    "E": "enemy",
+    "X": "exit",
+    "V": "vine",
+    "F": "fire",
+    "C": "crack"
+  },
+  "ground": [
+    "#########################################################",
+    "#,....wwwwwwwwww..,..ooo...,.......,......,.V.,.....C...#",
+    "#.....wwwwwwwwww.....ooo....................V.......C...#",
+    "#..P..wwwwwwwwww.....ooo.............E......V......FC..X#",
+    "#.....wwwwwwwwww.....ooo.,..................V.......C...#",
+    "#...,.wwwwwwwwww,...............,...........V.,.....C...#",
+    "#########################################################"
+  ],
+  "height": [
+    "999999999999999999999999999999999999999999999999999999999",
+    "955555210000001255555555555599955555555555555555555555559",
+    "955555210000001255555555555599955555555555555555555555559",
+    "955555210000001255555555555599955555555555555555555555559",
+    "955555210000001255555555555555555555555555555555555555559",
+    "955555210000001255555555555555555555555555555555555555559",
+    "999999999999999999999999999999999999999999999999999999999"
+  ],
+  "goals": [
+    {
+      "until": "used:bubble",
+      "text": "Oxygen: sink into the lake, then make a bubble to breathe.",
+      "mark": [8, 3]
+    },
+    {
+      "until": "used:stream",
+      "text": "Oxygen: dash through the water. Hold jump to shoot out.",
+      "mark": [10, 3]
+    },
+    {
+      "until": "used:dash",
+      "text": "Silicon: dash straight across the pit.",
+      "mark": [20, 3]
+    },
+    {
+      "until": "used:burst",
+      "text": "Silicon: burst up onto the high ledge.",
+      "mark": [27, 3]
+    },
+    {
+      "until": "used:drift",
+      "text": "Oxygen: jump or burst, then fall slowly.",
+      "mark": [27, 3]
+    },
+    {
+      "until": "used:root",
+      "text": "Silicon: root the Clinker, or root yourself and let it charge.",
+      "mark": [33, 3]
+    },
+    {
+      "until": "vine",
+      "close": 6,
+      "text": "Oxygen: smother the plants with a pocket, or cut them with your sword.",
+      "mark": [44, 3]
+    },
+    {
+      "until": "crack",
+      "close": 6,
+      "text": "Oxygen: send a pocket at the flame. Stand well back.",
+      "mark": [51, 3]
+    },
+    {
+      "until": "exit",
+      "text": "Try anything you like. The light is the way out.",
+      "mark": [55, 3]
+    }
+  ],
+  "lines": {
+    "gasp": "Out of breath. Make a bubble, or swim up.",
+    "brace": "It bounced right off you.",
+    "wake": "The Clinker is awake, and it's burning inside. Root it, or try a pocket on it.",
+    "enemy_down": "The Clinker falls apart. Start over to bring it back.",
+    "breach": "The flame ate the oxygen all at once, and the wall came down.",
+    "cut": "One swing and the hedge is down.",
+    "wilt": "No carbon dioxide gets through, so the plants are wilting.",
+    "rescued": "Back to solid ground."
+  }
+}

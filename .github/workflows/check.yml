@@ -62,6 +62,24 @@ jobs:
           - { name: phone sideways, args: "--phone sideways" }
           - { name: second material, args: "--second-material" }
           - { name: desktop build, args: "--dist" }
+          - { name: movement room, args: "--level movement_room" }
+          - { name: "movement room, phone upright", args: "--level movement_room --phone upright" }
+          - { name: "movement room, phone sideways", args: "--level movement_room --phone sideways" }
+          - { name: power room, args: "--level power_room" }
+          - { name: "power room, phone upright", args: "--level power_room --phone upright" }
+          - { name: "power room, phone sideways", args: "--level power_room --phone sideways" }
+          - { name: element room, args: "--level element_room" }
+          - { name: "element room, phone upright", args: "--level element_room --phone upright" }
+          - { name: "element room, phone sideways", args: "--level element_room --phone sideways" }
+          - { name: speech room, args: "--level speech_room" }
+          - { name: "speech room, phone upright", args: "--level speech_room --phone upright" }
+          - { name: "speech room, phone sideways", args: "--level speech_room --phone sideways" }
+          - { name: every screen at every size 1 of 5, script: tests/screens.mjs, args: "--part 1/5" }
+          - { name: every screen at every size 2 of 5, script: tests/screens.mjs, args: "--part 2/5" }
+          - { name: every screen at every size 3 of 5, script: tests/screens.mjs, args: "--part 3/5" }
+          - { name: every screen at every size 4 of 5, script: tests/screens.mjs, args: "--part 4/5" }
+          - { name: every screen at every size 5 of 5, script: tests/screens.mjs, args: "--part 5/5" }
+          - { name: double taps and damaged saves, script: tests/trouble.mjs }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,8 +92,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - if: matrix.args == '--dist'
         run: npm run build
-      - run: node tests/playthrough.mjs shots $ARGS
+      - run: node "$SCRIPT" shots $ARGS
         env:
+          SCRIPT: ${{ matrix.script || 'tests/playthrough.mjs' }}
           ARGS: ${{ matrix.args }}
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

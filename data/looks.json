@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "bricks": {
+    "haze": "#b9d8cd", "fog": 42, "sun": ["#ffe0ae", 3.1], "sky": ["#cfeaf0", "#b58a5c", 1.55],
+    "floor": ["#ffffff", "#fbf3e6", "#fffaf0", "#f4ead8"], "wall": ["#ffffff", "#f3e6dc", "#fff4ea"], "cap": ["#dcc59b", "#d3ba8e", "#e3cfa9"],
+    "kerb": "#f0dfb8", "sea": "#ffffff", "chimneys": true
+  },
+  "works": {
+    "haze": "#f0d9ae", "fog": 60, "sun": ["#ffe0ae", 3.1], "sky": ["#dcebe6", "#b58a5c", 1.55],
+    "floor": ["#ffffff", "#fbf3e6", "#fffaf0", "#f4ead8"], "wall": ["#ffffff", "#f3e6dc", "#fff4ea"], "cap": ["#dcc59b", "#d3ba8e", "#e3cfa9"],
+    "kerb": "#f0dfb8", "chimneys": true, "claws": ["#c99c57", "#a87a45"], "outside": ["#e2bd7c", "#d2a964", "#eed095", "#c99c57"], "outside_at": -0.6
+  },
+  "lake": {
+    "haze": "#0f3a4e", "fog": 26, "sun": ["#a8e6e0", 1.7], "sky": ["#5fb4c0", "#1c3d52", 1.5],
+    "grain": ["#b8ad86", "#a1976f", "#cbc199", "#8e8763"], "wall_grain": ["#4f6672", "#40545f", "#637b86", "#37474f"], "earth": ["#8b8468", "#777156", "#9b9477"],
+    "floor": ["#ffffff", "#eef6ec", "#f6fff6"], "wall": ["#ffffff", "#dfeaf0", "#eef6fa"], "cap": ["#6f8890", "#64808a", "#7d979d"],
+    "kerb": "#e8dcae", "sea": "#4a8d9c", "glow": "#fff0b0"
+  },
+  "oasis": {
+    "haze": "#f3d9a8", "fog": 90, "far": 420, "sun": ["#ffdfa6", 3.2], "sky": ["#d3ecf2", "#c08f52", 1.6],
+    "grain": ["#e8c98b", "#d8b572", "#f3dba6", "#cda864"], "wall_grain": ["#d6a864", "#c49450", "#e4bd7c", "#b98743"], "earth": ["#c9995a", "#b98a4c", "#d8ab6b"],
+    "floor": ["#ffffff", "#fff8ea", "#fdf2df"], "wall": ["#ffffff", "#fbeedd"], "cap": ["#e6c588", "#dfbc7c", "#ecd099"],
+    "kerb": "#f0dfb8", "claws": ["#a5652f", "#7d4a22"], "outside": ["#e4c081", "#d5ad69", "#efd298", "#caa05b"], "outside_at": 1.72
+  },
+  "night": {
+    "haze": "#1d1430", "fog": 42, "sun": ["#8f86d8", 0.55], "sky": ["#5a4d8c", "#3a2434", 0.95],
+    "grain": ["#6d5a5e", "#5d4b52", "#7f6a6a", "#4f3f48"], "wall_grain": ["#4a3b4e", "#3d3043", "#58475a"], "earth": ["#4a3b4e", "#3d3043", "#58475a"],
+    "floor": ["#ffffff"], "wall": ["#ffffff"], "cap": ["#5a485c", "#524156"],
+    "kerb": "#6d5a5e", "outside": ["#3b2f45", "#33283d", "#463850"], "outside_at": 0.7
+  }
+}

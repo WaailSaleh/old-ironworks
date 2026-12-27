@@ -7,13 +7,17 @@ A small browser game: study a material, prove you understand it, then use it to 
 ```bash
 npm start                 # play at http://127.0.0.1:8080/ (Node 22 or newer, nothing to install)
 npm test                  # rules, content and the build, about two seconds
-npm run playthrough       # plays the whole game in a real browser four times: desktop, phone upright, phone sideways, and with a made-up second material
+npm run playthrough       # plays the whole game in a real browser: desktop, phone upright, phone sideways, and with a made-up second material. Then the test rooms in the same three layouts, then npm run screens
+npm run screens           # opens every screen at 15 sizes and checks that buttons and words fit, then tries double taps and damaged saves. Give the script a folder to keep the pictures
 npm run secrets           # looks for keys and passwords in the whole history
 npm run build             # writes dist/, the files players get
 npm run playthrough:dist  # builds, then plays the build on desktop
 npm run start:dist        # builds, then serves the build at http://127.0.0.1:8080/
 node tools/smoke.mjs https://ironworks.jidka.org                 # checks the live game, and that it matches dist/
 node tools/look.mjs out.png --at 20,5 --give block,shape,break   # a picture of any spot
+node tools/look.mjs out.png --level movement_room --at 5,3 --jump 18 --phone upright   # in another level, in mid-air, on a phone
+node tools/look.mjs out.png --show menu --phone sideways           # or title, map, rooms, settings, talk, study, quiz, unlock, menumap, menupowers, powers, fell, end
+node tools/look.mjs out.png --place oasis --at 20,8                # at a place on the map, with what you'd carry there
 node tools/playtest.mjs shots/                                   # lets a fresh thread play blind
 python3 tools/sprites/build.py sheet.png                         # redraws every sprite
 ```
@@ -26,15 +30,25 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | --- | --- |
 | `data/materials/` | Facts, questions and which power each layer gives |
 | `data/levels/` | Ground, heights, goals and spoken lines for each level |
+| `data/map.json`, `data/people.json` | The places on the map, and who can speak |
+| `data/scenes/`, `data/looks.json` | Places only seen in a memory; colours, light and fog |
+| `data/game.json` | The name. `first_level` starts a new game, `old_level` is where saves from before the map belong |
 | `data/metrics.json` | Every speed, reach, timing and health number. `enemy_light` is the gentler enemy for touch screens |
 | `data/powers.json` | Names and instructions for the powers |
 | `data/sprites.json` | Pixel art as text. Generated: edit `tools/sprites/`, never this file |
 | `src/rules.js` | The whole game with no graphics. Runs in Node |
 | `src/render.js` | Draws the game state in 3D. Never changes it |
-| `src/ui.js`, `src/sound.js` | Panels and buttons; sounds made in code |
+| `src/scenery.js` | Props, underwater study objects and moving water. Only for show |
+| `src/hud.js`, `src/screens.js` | The play screen; everything that covers it. `src/ui.js` joins them for one level, and `src/dom.js` has the shared pieces |
+| `src/layout.js`, `src/style.css` | Which of the three layouts, and what each looks like |
+| `src/map.js`, `src/journey.js` | The map; what you carry between places and the save |
+| `src/order.js` | Sorting powers, and which ones get a button |
+| `src/sound.js` | Sounds made in code |
 | `src/touch.js` | The thumb stick and taps |
+| `src/turn.js` | Which way is which when the view is turned |
 | `src/main.js` | Loads the data, runs the loop, handles input and saving |
 | `tests/player.mjs` | A scripted player, used by both kinds of test |
+| `tests/screens.mjs`, `tests/trouble.mjs` | Measures every screen at many sizes; double taps, damaged saves, full storage and two tabs |
 | `tools/build.mjs`, `tools/smoke.mjs` | Make `dist/`, and check the live copy of it |
 | `tools/secrets.mjs`, `.githooks/` | Stop keys and passwords before they reach GitHub |
 | `.github/workflows/check.yml` | Every test, then the deploy |
@@ -47,7 +61,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 - After writing facts, have a thread that didn't write them check each one against its source.
 - Tune numbers in `data/metrics.json`, not in code.
 - A new tool, library or action needs a row in `TOOLS.md` and the owner's yes first.
-- Text in `data/` can use `{material}` and `{Click}`, which becomes "Tap" on touch screens. Never write "a {material}".
+- Text in `data/` can use `{material}` and `{Click}`, which becomes "Right click", or "Tap" on touch screens. Never write "a {material}".
 - Never commit a key or password, and never use `--no-verify`. `npm install` turns on hooks that check each commit and push. If one is wrong, tell the owner.
 - Words on screen: plain, short, Canadian spelling, no long dashes, no exclamation marks. Length limits are in `tests/content.test.mjs`.
 - Nothing from Fullmetal Alchemist: no names, characters, symbols or lines.
@@ -64,7 +78,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 
 **A new material.** Copy `data/materials/iron.json`, change the ids, facts and questions, and name three study objects. Add a level that uses them. `model` picks how each one looks; a new look is a new function in `shapes` in `src/render.js`. Nothing else in the code should change. If it has to, fix the system first. `node tests/playthrough.mjs --second-material` shows how little it takes.
 
-**A new level.** Write the ground and height grids. `npm test` proves it can be finished and that no power can be skipped. Height 0 to 1 is a ledge that needs Block. A bridge covers up to three canal cells in a straight line. A gate needs Break.
+**A new level.** Write the ground and height grids. `npm test` proves it can be finished and that no power can be skipped. Height 0 to 1 is a ledge that needs Block, but only with `low_jump` on: a normal jump clears it. A bridge covers up to three canal cells in a straight line. A gate needs Break.
 
 **A new sprite.** Add its frames in `tools/sprites/`, run the build, and look at the contact sheet.
 
@@ -86,9 +100,24 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 
 ## Traps
 
+- Heights in `src/rules.js` are in steps, and one step is 0.9 across. A player's feet are at `ground + lift`: `ground` is what's straight below, even in mid-air.
+- `waysFrom` works out jumps from the numbers in `data/metrics.json`. Normally it counts easy jumps, which prove a level can be finished. With `best` on it counts perfect ones, which prove no power can be skipped. If you change how jumping works, change both and run `tests/movement.test.mjs`.
+- The sword (`swing` in `src/rules.js`) isn't a power: it has its own pause, and works with nothing learned. `ready` decides which power buttons are lit, by asking what a tap would do. Keep it that way, or a lit button will do nothing.
+- `stale`, `current` and `undertow` water each need one power (`FLOWS` in `src/rules.js`). `waysFrom` knows them too, so change both. `tests/lake.test.mjs` checks each one with and without its power.
+- `gust` and `quicksand` floors need Root and Dash (`HAZARDS` in `src/rules.js`). `waysFrom` knows them, and Burst, so change both. `tests/oasis.test.mjs` checks each one with and without its power.
+- A cell's `roof` is a height you can't rise past or come in above. `waysFrom` knows it too. The pipes at the ironworks are all that stops Burst from skipping Block: `tests/home.test.mjs` checks it.
+- `solveLevel` also proves that a talk named in `exit_needs` can happen. A scene with `needs` waits until they're all true.
+- `data/levels/oasis.json` is the hub: every trip comes back to it, so a finished oasis has to work as a place to walk round.
+- Saves keep a swimming spot only in levels where you start in water. Elsewhere they keep the last solid ground.
+- A memory is drawn by a second view, `window.game.away`, over the first. Give the fade time before taking a picture.
+- `gap` stops you at the edge, `pit` is one you fall into, and `water` is for swimming.
 - After changing movement or powers, run `SEEDS=5000 npm test`. It mashes buttons at random and then checks the level can still be finished. It has already found three ways to get stuck.
 - With no graphics card the browser draws a few frames a second. Tests stop the loop and step time with `game.advance(1 / 60, draw)`, drawing only the frames they need.
 - Browsers block sound until the first click or key press.
 - Inside claude.ai the page can't take focus before a click, open pop-ups, start downloads or call other sites.
+- The view turns in quarters. The rules only know north and east, so anything that means left, right or nearer the camera belongs in `render.js`, using `right` and `near`. Walls have a height for each quarter, and the tests play part of each level turned.
 - Sprites are upright cards. `render.js` stretches them for the tilted camera and cancels the lean that perspective adds.
+- Buttons made with `onTap` act when a thumb lands. The browser still sends a click when it lifts, to whatever is there by then. `guard` in `src/dom.js` swallows it, or a button that opens a panel also presses the panel.
+- `createGame` restores a save before the rest of it has run, so anything `restore` calls has to be a `function`, not a `const`.
+- The buttons for powers are made when a level opens. To test with more powers, save and reload.
 - Save files carry `schema_version`. If you change what's saved, raise it and convert or drop old saves.

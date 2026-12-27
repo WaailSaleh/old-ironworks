@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "id": "silicon",
+  "name": "Silicon",
+  "symbol": "Si",
+  "layers": [
+    {
+      "id": "silicon.1",
+      "title": "What it is",
+      "study_object": "sand",
+      "model": "sand",
+      "power": "root",
+      "facts": [
+        {
+          "id": "silicon.1.a",
+          "test": "strike",
+          "observe": "The grains jump and scatter, but they do not turn to powder. They are very hard.",
+          "text": "Quartz is very hard, and weather barely changes it. Many other minerals in rock break down into clay, so there is more and more quartz in what is left.",
+          "source": "https://www.saskoer.ca/physicalgeology/chapter/8-4-weathering-and-erosion-produce-sediments/",
+          "source_name": "University of Saskatchewan",
+          "approved": true,
+          "questions": [
+            {
+              "id": "silicon.1.a.q1",
+              "prompt": "Granite is full of quartz and feldspar. After ages of wind and rain, what is most of the sand made of?",
+              "options": [
+                "Quartz",
+                "Feldspar",
+                "Clay",
+                "An equal mix"
+              ],
+              "answer": 0,
+              "why": "Feldspar slowly turns to clay. Quartz is hard and barely changes, so it is what gets left behind."
+            },
+            {
+              "id": "silicon.1.a.q2",
+              "prompt": "A river rolls four kinds of grain along for ages, in rain and air. Which kind lasts the longest?",
+              "options": [
+                "Quartz",
+                "Feldspar",
+                "Rock salt",
+                "Shell"
+              ],
+              "answer": 0,
+              "why": "Quartz is very hard, and weak acids and oxygen hardly touch it. The others wear away or dissolve sooner."
+            }
+          ]
+        },
+        {
+          "id": "silicon.1.b",
+          "test": "heat",
+          "observe": "The sand glows in your flame, but not one grain melts.",
+          "text": "Sand only melts at about 1,700 °C. When it cools it does not turn back into sand. It turns into glass. Mix in soda and it melts at a lower heat.",
+          "source": "https://www.corning.com/worldwide/en/innovation/materials-science/glass/how-glass-made.html",
+          "source_name": "Corning",
+          "approved": true,
+          "questions": [
+            {
+              "id": "silicon.1.b.q1",
+              "prompt": "You leave a pot of pure quartz sand in a 1,000 °C fire all night. What is in the pot in the morning?",
+              "options": [
+                "Loose sand",
+                "A pool of glass",
+                "A lump of silicon",
+                "Nothing at all"
+              ],
+              "answer": 0,
+              "why": "Sand needs about 1,700 °C to melt. This fire is much too cool, however long you wait."
+            },
+            {
+              "id": "silicon.1.b.q2",
+              "prompt": "Your furnace stops at 1,500 °C, and your sand will not melt. What do you mix in to help?",
+              "options": [
+                "Soda",
+                "Water",
+                "More sand",
+                "Gold"
+              ],
+              "answer": 0,
+              "why": "Soda lowers the heat that sand needs to melt. Everyday glass has soda in it for that reason."
+            }
+          ]
+        },
+        {
+          "id": "silicon.1.c",
+          "test": "look",
+          "observe": "Up close, most grains are clear, like tiny chips of cloudy ice.",
+          "text": "Sand is not an element. Most beach sand is grains of quartz, and quartz is silicon joined with oxygen.",
+          "source": "https://www.ga.gov.au/education/minerals-energy/australian-mineral-facts/mineral-sands",
+          "source_name": "Geoscience Australia",
+          "approved": true,
+          "questions": [
+            {
+              "id": "silicon.1.c.q1",
+              "prompt": "You want pure silicon, and all you have is quartz sand. What do you have to strip away?",
+              "options": [
+                "Oxygen",
+                "Carbon",
+                "Hydrogen",
+                "Iron"
+              ],
+              "answer": 0,
+              "why": "Quartz is silicon joined with oxygen. Take the oxygen away and silicon is what is left."
+            },
+            {
+              "id": "silicon.1.c.q2",
+              "prompt": "A trader sells you quartz sand and swears it is pure silicon. What did the trader leave out?",
+              "options": [
+                "The oxygen joined to it",
+                "The carbon joined to it",
+                "The salt joined to it",
+                "Nothing, that is true"
+              ],
+              "answer": 0,
+              "why": "Quartz sand has silicon in it, but every grain is silicon joined with oxygen."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "silicon.2",
+      "title": "How it's made",
+      "study_object": "lightning glass",
+      "model": "glass",
+      "power": "dash",
+      "facts": [
+        {
+          "id": "silicon.2.a",
+          "test": "strike",
+          "observe": "It snaps with a clink. The broken edges are sharp and uneven, like a smashed bottle.",
+          "text": "In a crystal, the atoms sit in a regular pattern. In glass they do not, so glass cannot split along a flat plane. It shatters into uneven pieces.",
+          "source": "https://chem.libretexts.org/Bookshelves/General_Chemistry/ChemPRIME_(Moore_et_al.)/10%3A_Solids_Liquids_and_Solutions/10.08%3A_Amorphous_Materials-_Glasses",
+          "source_name": "Chemistry LibreTexts",
+          "approved": true,
+          "questions": [
+            {
+              "id": "silicon.2.a.q1",
+              "prompt": "You tap a lump of glass, hoping to split it along a neat, flat face. What do you get?",
+              "options": [
+                "Uneven pieces",
+                "Two flat halves",
+                "Perfect cubes",
+                "Thin, even sheets"
+              ],
+              "answer": 0,
+              "why": "Some crystals split along flat planes in their pattern. Glass has no such pattern, so it just shatters."
+            },
+            {
+              "id": "silicon.2.a.q2",
+              "prompt": "Two clear lumps are both silicon and oxygen. In one, the atoms have no regular pattern. Which one is it?",
+              "options": [
+                "The glass",
+                "The quartz crystal",
+                "It could be either",
+                "It cannot be either"
+              ],
+              "answer": 0,
+              "why": "Quartz is a crystal, and its atoms sit in a regular pattern. In glass there is no overall pattern."
+            }
+          ]
+        },
+        {
+          "id": "silicon.2.b",
+          "test": "heat",
+          "observe": "It glows, then cools, and it is still glass. The silicon is still locked inside.",
+          "text": "To get silicon out of sand, heat the sand with carbon in an electric furnace. The carbon takes the oxygen and leaves silicon.",
+          "source": "https://periodic-table.rsc.org/element/14/silicon",
+          "source_name": "Royal Society of Chemistry",
+          "approved": true,
+          "questions": [
+            {
+              "id": "silicon.2.b.q1",
+              "prompt": "You melt pure sand in an electric furnace, but only get glass. What should you add to get silicon?",
+              "options": [
+                "Carbon",
+                "Salt",
+                "Water",
+                "More oxygen"
+              ],
+              "answer": 0,
+              "why": "Something has to take the oxygen away. In a hot enough furnace, carbon does that."
+            },
+            {
+              "id": "silicon.2.b.q2",
+              "prompt": "Sand and carbon go into an electric furnace, and silicon comes out. What happened to the oxygen in the sand?",
+              "options": [
+                "The carbon took it",
+                "The silicon kept it",
+                "It turned into silicon",
+                "It froze to the walls"
+              ],
+              "answer": 0,
+              "why": "Sand is silicon joined with oxygen. The carbon pulls the oxygen away, and silicon is left."
+            }
+          ]
+        },
+        {
+          "id": "silicon.2.c",
+          "test": "look",
+          "observe": "You look down the tube. It is hollow all the way, with walls of melted sand.",
+          "text": "Lightning made this. A bolt went into the sand, melted the grains and fused them together. The hollow middle shows the path it took.",
+          "source": "https://www.canada.ca/en/environment-climate-change/services/lightning/learn-more/fulgurites.html",
+          "source_name": "Environment and Climate Change Canada",
+          "approved": true,
+          "questions": [
+            {
+              "id": "silicon.2.c.q1",
+              "prompt": "You dig a thin glass tube out of a dune. What does its hollow middle show you?",
+              "options": [
+                "Where the lightning went",
+                "Where a root once grew",
+                "Where rain ran down",
+                "Where an animal lived"
+              ],
+              "answer": 0,
+              "why": "The bolt melted the sand around it. The space down the middle is the path it took."
+            },
+            {
+              "id": "silicon.2.c.q2",
+              "prompt": "You want a storm to make you some glass. Where do you want the lightning to hit?",
+              "options": [
+                "A bare sand dune",
+                "A deep, cold lake",
+                "A tall, green tree",
+                "A tall iron post"
+              ],
+              "answer": 0,
+              "why": "The glass is melted sand, so the bolt has to go into ground with plenty of sand in it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "silicon.3",
+      "title": "How it fails",
+      "study_object": "sandstone",
+      "model": "stone",
+      "power": "burst",
+      "facts": [
+        {
+          "id": "silicon.3.a",
+          "test": "strike",
+          "observe": "The corner crumbles. It comes apart into loose grains of sand.",
+          "text": "Sandstone is sand held together by a natural cement. Often that is calcite. Rain, ice and groundwater slowly eat it away, and in the end the stone falls apart.",
+          "source": "https://www.nps.gov/articles/arch-fallen-arches.htm",
+          "source_name": "U.S. National Park Service",
+          "approved": true,
+          "questions": [
+            {
+              "id": "silicon.3.a.q1",
+              "prompt": "You want to turn a sandstone wall back into loose sand. What do you have to destroy?",
+              "options": [
+                "The cement between the grains",
+                "The quartz inside every grain",
+                "The air in between the grains",
+                "The colour of all the grains"
+              ],
+              "answer": 0,
+              "why": "The grains are already sand. The cement is all that holds them together."
+            },
+            {
+              "id": "silicon.3.a.q2",
+              "prompt": "Water has eaten away most of the cement in a sandstone arch. What happens to the arch in the end?",
+              "options": [
+                "It falls down",
+                "It sets harder",
+                "It turns to glass",
+                "It bends like rubber"
+              ],
+              "answer": 0,
+              "why": "With too little cement left, the grains cannot hold together against the pull of gravity."
+            }
+          ]
+        },
+        {
+          "id": "silicon.3.b",
+          "test": "heat",
+          "observe": "Crack. A flake pops off the side that faces your flame.",
+          "text": "Quartz swells a lot when it gets hot. That is why rock full of quartz, like some sandstone, can crack and shed thick sheets in a wildfire.",
+          "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8041894",
+          "source_name": "Buckman and others, Nature Communications",
+          "approved": true,
+          "questions": [
+            {
+              "id": "silicon.3.b.q1",
+              "prompt": "A wildfire burns right up against a cliff of quartz sandstone. What do you find at the foot of it later?",
+              "options": [
+                "Sheets of broken rock",
+                "A pool of melted glass",
+                "A pile of pure silicon",
+                "Nothing, rock ignores fire"
+              ],
+              "answer": 0,
+              "why": "The quartz swells in the heat, and sheets of rock break off the face. It is not hot enough to melt it."
+            },
+            {
+              "id": "silicon.3.b.q2",
+              "prompt": "Basalt has no quartz in it. Quartz sandstone is full of it. Which one breaks up more in a wildfire?",
+              "options": [
+                "The sandstone",
+                "The basalt",
+                "Both about the same",
+                "Neither one at all"
+              ],
+              "answer": 0,
+              "why": "Quartz swells a lot when it is hot, so rock with plenty of quartz sheds the most."
+            }
+          ]
+        },
+        {
+          "id": "silicon.3.c",
+          "test": "look",
+          "observe": "Water sinks into the stone. Where it seeps out again, grains rub off on your finger.",
+          "text": "Rain soaks into tiny spaces in sandstone. It can slowly dissolve the calcite that bonds the grains. In winter, water in cracks freezes, swells and pries the rock apart.",
+          "source": "https://www.nps.gov/arch/learn/nature/geologicformations.htm",
+          "source_name": "U.S. National Park Service",
+          "approved": true,
+          "questions": [
+            {
+              "id": "silicon.3.c.q1",
+              "prompt": "Two arches are cut from the same calcite-bonded sandstone. One gets rain, the other stays dry. Which rots first?",
+              "options": [
+                "The one in the rain",
+                "The one kept dry",
+                "Both at the same speed",
+                "Neither, stone cannot rot"
+              ],
+              "answer": 0,
+              "why": "Rain soaks in and slowly dissolves the calcite, so the stone rots from the inside out."
+            },
+            {
+              "id": "silicon.3.c.q2",
+              "prompt": "Water fills a crack in a sandstone wall, then freezes hard overnight. What does the ice do?",
+              "options": [
+                "It pries the crack wider",
+                "It glues the crack shut",
+                "It turns to new cement",
+                "It keeps the crack as it was"
+              ],
+              "answer": 0,
+              "why": "Water swells as it freezes. It pushes on both sides of the crack and pries the rock apart."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

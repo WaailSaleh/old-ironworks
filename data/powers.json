@@ -1,7 +1,17 @@
 {
   "schema_version": 1,
+  "sword": {
+    "name": "Swing",
+    "fails": {
+      "gate": "The bars ring. A sword won't cut them."
+    }
+  },
   "block": {
     "name": "Block",
+    "element": "Iron",
+    "symbol": "Fe",
+    "type": "Build",
+    "short": "Raises a half step of {material} at the foot of a ledge. Under an enemy, it hits.",
     "how": [
       "{Click} the ground near you to raise a half step of {material}.",
       "Walk up it to reach a ledge you couldn't climb.",
@@ -16,16 +26,24 @@
   },
   "shape": {
     "name": "Shape",
+    "element": "Iron",
+    "symbol": "Fe",
+    "type": "Build",
+    "short": "Bridges a canal, up to three squares wide.",
     "how": [
       "{Click} across a canal to bridge it with {material}.",
-      "{Click} anywhere else to swing a blade of {material}."
+      "It reaches up to three squares, in a straight line."
     ],
     "fails": {
-      "gate": "The bars ring. A blade won't cut them."
+      "other": "There's nothing here to bridge."
     }
   },
   "break": {
     "name": "Break",
+    "element": "Iron",
+    "symbol": "Fe",
+    "type": "Fight",
+    "short": "Strips armour. Opens a rusted gate.",
     "how": [
       "{Click} {material} to make it fail.",
       "It works on a rusted gate, and on an enemy's armour.",
@@ -33,8 +51,95 @@
     ],
     "fails": {
       "object": "Break needs worked {material}, like a gate or armour.",
-      "bare": "Its armour is already gone. Use a blade or a block.",
+      "bare": "Its armour is already gone. Use your sword or a block.",
       "other": "There's no {material} there to break."
+    }
+  },
+  "bubble": {
+    "name": "Bubble",
+    "element": "Oxygen",
+    "symbol": "O",
+    "type": "Move",
+    "short": "Lets you breathe, or leaves a pocket of oxygen.",
+    "how": [
+      "In water, use it on yourself to breathe and stop sinking.",
+      "Aim further off, in water or air, to leave a pocket of oxygen.",
+      "A flame makes it burst. Plants wilt in it, because it pushes out the carbon dioxide they need."
+    ]
+  },
+  "stream": {
+    "name": "Dash",
+    "element": "Oxygen",
+    "symbol": "O",
+    "type": "Move",
+    "short": "Shoots you through the water.",
+    "how": [
+      "In water, shoot forward on a jet of bubbles.",
+      "Hold jump as you do it to shoot up and out."
+    ],
+    "fails": {
+      "dry": "This only works in water."
+    }
+  },
+  "drift": {
+    "name": "Slow fall",
+    "element": "Oxygen",
+    "symbol": "O",
+    "type": "Move",
+    "short": "Brings you down gently.",
+    "how": [
+      "Use it in the air to come down gently.",
+      "It slows your sinking in water too."
+    ],
+    "fails": {
+      "ground": "Jump first. It works while you're off the ground."
+    }
+  },
+  "root": {
+    "name": "Root",
+    "element": "Silicon",
+    "symbol": "Si",
+    "type": "Fight",
+    "short": "Holds feet to the ground: yours, or an enemy's.",
+    "how": [
+      "Root yourself, and no wind can move you. Jump to let go.",
+      "{Click} an enemy to hold its feet to the ground.",
+      "While you're rooted, a charging enemy bounces off you."
+    ],
+    "fails": {
+      "air": "You need your feet on the ground.",
+      "wet": "This only works out of the water."
+    }
+  },
+  "dash": {
+    "name": "Dash",
+    "element": "Silicon",
+    "symbol": "Si",
+    "type": "Move",
+    "short": "Slides you along the ground.",
+    "how": [
+      "Slide fast along the ground, straight over a gap or quicksand.",
+      "It hits any enemy you pass through, and stuns it."
+    ],
+    "fails": {
+      "air": "You need your feet on the ground.",
+      "wet": "This is the ground dash. In water, use the oxygen one."
+    }
+  },
+  "burst": {
+    "name": "Burst",
+    "element": "Silicon",
+    "symbol": "Si",
+    "type": "Fight",
+    "short": "Launches you straight up, or at an enemy.",
+    "how": [
+      "Launch straight up, then steer to where you want to land.",
+      "{Click} an enemy to launch yourself at it."
+    ],
+    "fails": {
+      "air": "You need your feet on the ground.",
+      "roof": "There's no room above you. Find open sky.",
+      "wet": "This only works out of the water."
     }
   }
 }

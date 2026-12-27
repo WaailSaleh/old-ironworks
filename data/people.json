@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "smith": {
+    "name": "Old smith",
+    "sprite": "smith"
+  },
+  "figure": {
+    "name": "Hooded stranger",
+    "sprite": "figure"
+  },
+  "woman": {
+    "name": "A kind woman",
+    "sprite": "woman"
+  }
+}

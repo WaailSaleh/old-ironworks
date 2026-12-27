@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "id": "oxygen",
+  "name": "Oxygen",
+  "symbol": "O",
+  "layers": [
+    {
+      "id": "oxygen.1",
+      "title": "What it is",
+      "study_object": "water weed",
+      "model": "weed",
+      "power": "bubble",
+      "facts": [
+        {
+          "id": "oxygen.1.a",
+          "test": "strike",
+          "observe": "The stem shakes. Tiny bubbles come loose from the leaves and float away.",
+          "text": "Those bubbles hold oxygen. A plant uses sunlight to split water into hydrogen and oxygen. It keeps what it needs to make food and gives off the oxygen.",
+          "source": "https://www.e-education.psu.edu/earth103/node/1020",
+          "source_name": "Penn State University",
+          "approved": true,
+          "questions": [
+            {
+              "id": "oxygen.1.a.q1",
+              "prompt": "Water weed is fizzing with oxygen in the sun. What did the plant split to get it?",
+              "options": [
+                "Water",
+                "Mud",
+                "Salt",
+                "Sunlight"
+              ],
+              "answer": 0,
+              "why": "Sunlight is the energy, not the ingredient. The plant uses it to split water, and gives off the oxygen."
+            },
+            {
+              "id": "oxygen.1.a.q2",
+              "prompt": "You need more oxygen from a tank of water weed. What do you give the plants?",
+              "options": [
+                "More light",
+                "More shade",
+                "More salt",
+                "More sand"
+              ],
+              "answer": 0,
+              "why": "Light is what powers the splitting of water. Shade slows the plants down."
+            }
+          ]
+        },
+        {
+          "id": "oxygen.1.b",
+          "test": "heat",
+          "observe": "Your flame shrinks and nearly dies. Then a bubble of oxygen touches it, and it flares up.",
+          "text": "Oxygen does not burn. It helps other things burn, and they burn harder in oxygen than they do in air.",
+          "source": "https://cameochemicals.noaa.gov/chemical/8967",
+          "source_name": "NOAA CAMEO Chemicals",
+          "approved": true,
+          "questions": [
+            {
+              "id": "oxygen.1.b.q1",
+              "prompt": "You burst a bubble of oxygen beside a small campfire. What does the fire do?",
+              "options": [
+                "It burns harder",
+                "It goes out",
+                "It turns cold",
+                "It stays the same"
+              ],
+              "answer": 0,
+              "why": "Things that burn in air burn harder in oxygen. The wood is still the fuel, and the oxygen helps it burn."
+            },
+            {
+              "id": "oxygen.1.b.q2",
+              "prompt": "You set off a spark in a glass jar with only oxygen inside. How much of the oxygen burns?",
+              "options": [
+                "None of it",
+                "All of it",
+                "About half of it",
+                "Only the part by the spark"
+              ],
+              "answer": 0,
+              "why": "Oxygen does not burn by itself. It needs something else to burn, and the jar has no fuel in it."
+            }
+          ]
+        },
+        {
+          "id": "oxygen.1.c",
+          "test": "look",
+          "observe": "Light falls on the leaves, and beads of oxygen swell along their edges. The weed is making food.",
+          "text": "Plants need carbon dioxide to make their food. If it runs out, they stop making food, and in the end they die.",
+          "source": "https://www.gov.mb.ca/agriculture/crops/crop-management/co2-supplement.html",
+          "source_name": "Government of Manitoba",
+          "approved": true,
+          "questions": [
+            {
+              "id": "oxygen.1.c.q1",
+              "prompt": "You trap a vine in a bubble of pure oxygen, in full sun. Why does it suffer?",
+              "options": [
+                "It has no carbon dioxide",
+                "It has no shade to rest in",
+                "It has far too much food",
+                "It has no nitrogen to burn"
+              ],
+              "answer": 0,
+              "why": "A plant makes its food from carbon dioxide and water. The bubble shuts the carbon dioxide out, so the vine goes hungry."
+            },
+            {
+              "id": "oxygen.1.c.q2",
+              "prompt": "Two plants sit in sealed jars with water and sun. Only one jar has carbon dioxide. Which plant can make food?",
+              "options": [
+                "The one with carbon dioxide",
+                "The one without carbon dioxide",
+                "Both, sun is all they need",
+                "Neither, jars stop sunlight"
+              ],
+              "answer": 0,
+              "why": "Water and sun are not enough. Without carbon dioxide, a plant has nothing to build its food from."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oxygen.2",
+      "title": "How it moves",
+      "study_object": "bubble vent",
+      "model": "vent",
+      "power": "stream",
+      "facts": [
+        {
+          "id": "oxygen.2.a",
+          "test": "strike",
+          "observe": "The rock cracks and a string of bubbles escapes. Each one swells as it climbs.",
+          "text": "The deeper you go, the harder the water presses. As a bubble rises, the pressure on it drops, so the gas inside spreads out and takes up more room.",
+          "source": "https://openstax.org/books/chemistry-2e/pages/9-2-relating-pressure-volume-amount-and-temperature-the-ideal-gas-law",
+          "source_name": "OpenStax Chemistry, Rice University",
+          "approved": true,
+          "questions": [
+            {
+              "id": "oxygen.2.a.q1",
+              "prompt": "You let go of a big bubble of air at the bottom of a deep lake. How does it look near the top?",
+              "options": [
+                "Bigger",
+                "Smaller",
+                "Just the same",
+                "Squashed flat"
+              ],
+              "answer": 0,
+              "why": "There is less water pressing on it near the top, so the gas inside spreads out."
+            },
+            {
+              "id": "oxygen.2.a.q2",
+              "prompt": "You tie a balloon of air to a stone and drop it in deep water. What happens to the balloon as it sinks?",
+              "options": [
+                "It shrinks",
+                "It swells",
+                "It stays the same",
+                "It fills with water"
+              ],
+              "answer": 0,
+              "why": "The deeper it goes, the harder the water presses. That squeezes the air into less room."
+            }
+          ]
+        },
+        {
+          "id": "oxygen.2.b",
+          "test": "heat",
+          "observe": "You warm the water. Tiny bubbles bead on the rock, long before the water is hot enough to boil.",
+          "text": "Air dissolves in water, and that includes oxygen. Warm water holds less of it than cold water, so as water heats up, some comes out as small bubbles.",
+          "source": "https://openstax.org/books/chemistry-2e/pages/11-3-solubility",
+          "source_name": "OpenStax Chemistry, Rice University",
+          "approved": true,
+          "questions": [
+            {
+              "id": "oxygen.2.b.q1",
+              "prompt": "Fish gasp in a warm pool, but do fine in the cold stream beside it. What does the cold water hold more of?",
+              "options": [
+                "Oxygen",
+                "Heat",
+                "Sand",
+                "Light"
+              ],
+              "answer": 0,
+              "why": "Cold water can hold more dissolved oxygen than warm water, so there is more for the fish to breathe."
+            },
+            {
+              "id": "oxygen.2.b.q2",
+              "prompt": "A glass of cold water warms up on a table. Tiny bubbles cling to the inside. Where did they come from?",
+              "options": [
+                "Air dissolved in the water",
+                "Air leaking in through the glass",
+                "Water starting to boil",
+                "Water splitting into two gases"
+              ],
+              "answer": 0,
+              "why": "The cold water held dissolved air. Warm water cannot hold as much, so some comes out as bubbles."
+            }
+          ]
+        },
+        {
+          "id": "oxygen.2.c",
+          "test": "look",
+          "observe": "A fish hangs by the vent. Water goes in at its mouth and out past its gills.",
+          "text": "There is oxygen in every water molecule, but fish cannot use it. They breathe a little extra oxygen that is dissolved in the water.",
+          "source": "https://www.usgs.gov/special-topics/water-science-school/science/dissolved-oxygen-and-water",
+          "source_name": "U.S. Geological Survey",
+          "approved": true,
+          "questions": [
+            {
+              "id": "oxygen.2.c.q1",
+              "prompt": "A pond loses all its dissolved oxygen but stays full of water. Its fish breathe only with gills. What happens to them?",
+              "options": [
+                "They cannot breathe",
+                "They breathe the water itself",
+                "They turn into plants",
+                "They swim faster"
+              ],
+              "answer": 0,
+              "why": "The oxygen in water molecules is no use to fish. They need the oxygen that is dissolved in the water."
+            },
+            {
+              "id": "oxygen.2.c.q2",
+              "prompt": "You want to breathe underwater like a fish. What do your gills have to take from the water?",
+              "options": [
+                "Oxygen dissolved in it",
+                "Oxygen split from its molecules",
+                "Hydrogen dissolved in it",
+                "Water vapour trapped in it"
+              ],
+              "answer": 0,
+              "why": "Fish do not split water apart. They take in the oxygen gas that is already dissolved in it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "oxygen.3",
+      "title": "What it does to metal",
+      "study_object": "rusted anchor",
+      "model": "anchor",
+      "power": "drift",
+      "facts": [
+        {
+          "id": "oxygen.3.a",
+          "test": "strike",
+          "observe": "Red-brown flakes burst off and drift down. Under them you see bare grey iron.",
+          "text": "Rust is what iron turns into when oxygen and water join with it. It flakes off and bares fresh iron to more oxygen and water, so the rusting goes on.",
+          "source": "https://openstax.org/books/chemistry-2e/pages/17-6-corrosion",
+          "source_name": "OpenStax Chemistry, Rice University",
+          "approved": true,
+          "questions": [
+            {
+              "id": "oxygen.3.a.q1",
+              "prompt": "You scrape rust off a wet chain. What has joined with the iron to make it?",
+              "options": [
+                "Oxygen and water",
+                "Carbon and sand",
+                "Copper and salt",
+                "Nothing, it is pure iron"
+              ],
+              "answer": 0,
+              "why": "Rust is a new material. Iron, oxygen and water all go into making it."
+            },
+            {
+              "id": "oxygen.3.a.q2",
+              "prompt": "You paint an iron gate, and it does not rust. What is the paint doing?",
+              "options": [
+                "Keeping oxygen and water out",
+                "Turning the iron into steel",
+                "Soaking up the rust as it forms",
+                "Keeping the iron warm and soft"
+              ],
+              "answer": 0,
+              "why": "Iron needs oxygen and water to rust. The paint stops them from touching the metal."
+            }
+          ]
+        },
+        {
+          "id": "oxygen.3.b",
+          "test": "heat",
+          "observe": "A fireproofed rope will not catch in your flame. Then oxygen flows over it, and it burns.",
+          "text": "Some things that will not burn in air will burn in oxygen. Safe in one place does not mean safe in the other.",
+          "source": "https://cameochemicals.noaa.gov/chemical/8967",
+          "source_name": "NOAA CAMEO Chemicals",
+          "approved": true,
+          "questions": [
+            {
+              "id": "oxygen.3.b.q1",
+              "prompt": "A fireproofed rope will not burn in air. You carry it into a room full of oxygen. What should you expect?",
+              "options": [
+                "It might burn in there",
+                "It is sure to be safe",
+                "It will put fires out",
+                "It will turn to rust"
+              ],
+              "answer": 0,
+              "why": "Some things that will not burn in air will burn in oxygen, so the test in air does not prove it is safe."
+            },
+            {
+              "id": "oxygen.3.b.q2",
+              "prompt": "A tank is leaking oxygen into a workshop. Which of these makes the room safer?",
+              "options": [
+                "Put out every flame",
+                "Light a lamp to look",
+                "Weld the leak shut",
+                "Burn the oxygen off"
+              ],
+              "answer": 0,
+              "why": "Oxygen makes things burn harder, and even things that will not burn in air may catch. Keep flames away from it."
+            }
+          ]
+        },
+        {
+          "id": "oxygen.3.c",
+          "test": "look",
+          "observe": "Half the anchor is sunk in mud. You dig it clear, and that half has far less rust.",
+          "text": "The Mary Rose sank in 1545. In time the seabed covered it and cut off the oxygen, so buried iron things like its cannon could not rust.",
+          "source": "https://edu.rsc.org/feature/the-chemistry-of-shipwrecks/4015904.article",
+          "source_name": "Royal Society of Chemistry",
+          "approved": true,
+          "questions": [
+            {
+              "id": "oxygen.3.c.q1",
+              "prompt": "Two iron swords sink. One lies in the open on the seabed, the other deep under it. Which rusts less?",
+              "options": [
+                "The buried one",
+                "The one in the open",
+                "Neither, both rust the same",
+                "Neither, iron never rusts at sea"
+              ],
+              "answer": 0,
+              "why": "The buried sword is cut off from oxygen, and iron needs oxygen to turn into rust."
+            },
+            {
+              "id": "oxygen.3.c.q2",
+              "prompt": "You dig an iron cannon out of the seabed. It is in good shape. What starts once it is out in the air?",
+              "options": [
+                "It starts to rust",
+                "It starts to harden",
+                "It starts to melt",
+                "Nothing, it is safe now"
+              ],
+              "answer": 0,
+              "why": "Being buried kept oxygen away from it. Now the oxygen is back, and the rusting starts."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

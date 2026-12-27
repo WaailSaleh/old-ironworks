@@ -27,6 +27,15 @@ test("lines filled in with a material's name read right for any of them", () => 
   for (const [name, power] of Object.entries(read("powers"))) for (const line of power.how ?? []) assert.ok(!/\ban? \{material\}/i.test(line), `${name}: "a {material}" turns into "a iron"`);
 });
 
+test("talks, places and menus follow the house style and fit their boxes", () => {
+  const people = read("people"), map = read("map"), setup = read("game"), powers = read("powers"), says = (where, text, most) => { assert.ok(text.length <= most, `${where} is ${text.length} characters, the limit is ${most}`); assert.ok(!/[—–!]/.test(text), `${where}: no long dashes or exclamation marks`); };
+  for (const name of list("levels")) { const { scenes = [], end, lines = {}, goals = [] } = read(`levels/${name}`), ids = scenes.map((s) => s.id); assert.equal(new Set(ids).size, ids.length); for (const g of goals) says(`${name}: ${g.until}`, g.text, 120); for (const [k, t] of Object.entries(lines)) says(`${name}: ${k}`, t, 130); if (end) for (const t of Object.values(end)) says(`${name}: end`, t, 170);
+    for (const s of scenes) { assert.ok(s.id.startsWith(`${name}.`), `${s.id} should start with ${name}, so two places can't share one`); for (const l of s.lines) { assert.ok(!l.who || people[l.who], `${s.id}: nobody is called ${l.who}`); says(s.id, l.text, 120); for (const c of l.choices ?? []) says(s.id, c, 46); } } }
+  for (const p of map.places) for (const o of [p, p.at_first].filter(Boolean)) { says(p.id, o.name, 20); says(p.id, o.text, 70); }
+  says("the title", setup.title, 24); says("the intro", setup.intro, 80); for (const r of setup.test_rooms) says(r.level, r.name, 16);
+  for (const [k, p] of Object.entries(powers)) if (p?.name) for (const t of [p.name, p.short, ...(p.how ?? []), ...Object.values(p.fails ?? {})].filter(Boolean)) says(k, t, 120);
+});
+
 test("game code never names a material", () => {
   const words = (s) => s.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z]+/), names = new Set(materials.flatMap((m) => [m.id, ...words(m.name)]));
   for (const sample of ["iron_spike", "IronGate", "IRON_COST", "iron"]) assert.ok(words(sample).includes("iron"), sample);
@@ -52,11 +61,11 @@ test("every GitHub action is pinned to a commit and listed in TOOLS.md", () => {
 
 test("every reason a power can fail has words", () => {
   const powers = read("powers"), source = readFileSync(new URL("../src/rules.js", import.meta.url), "utf8");
-  for (const [p, whys] of Object.entries({ block: ["water", "wall", "gate", "other"], shape: ["gate"], break: ["object", "bare", "other"] })) for (const w of whys) { assert.ok(powers[p].fails[w], `${p}: ${w}`); assert.ok(source.includes(`"${w}"`), `rules.js never says "${w}"`); }
+  for (const [p, whys] of Object.entries({ block: ["water", "wall", "gate", "other"], sword: ["gate"], shape: ["other"], break: ["object", "bare", "other"], stream: ["dry"], drift: ["ground"], root: ["air", "wet"], dash: ["air", "wet"], burst: ["air", "wet"] })) for (const w of whys) { assert.ok(powers[p].fails[w], `${p}: ${w}`); assert.ok(source.includes(`"${w}"`), `rules.js never says "${w}"`); }
 });
 
 test("every sprite is complete", (t) => {
   let art; try { art = read("sprites"); } catch { return t.skip("no sprites yet"); }
-  const need = { player: ["down_0", "down_1", "down_2", "up_0", "up_1", "up_2", "side_0", "side_1", "side_2", "cast_down", "cast_up", "cast_side"], enemy_armoured: ["walk_0", "walk_1", "windup", "hit", "sleep"], enemy_bare: ["walk_0", "walk_1", "windup", "hit", "sleep"], icon_block: ["0"], icon_shape: ["0"], icon_break: ["0"], heart: ["full", "empty"] };
+  const need = { player: ["down_0", "down_1", "down_2", "up_0", "up_1", "up_2", "side_0", "side_1", "side_2", "cast_down", "cast_up", "cast_side"], enemy_armoured: ["walk_0", "walk_1", "windup", "hit", "sleep"], enemy_bare: ["walk_0", "walk_1", "windup", "hit", "sleep"], washed: ["0"], icon_sword: ["0"], icon_block: ["0"], icon_shape: ["0"], icon_break: ["0"], icon_bubble: ["0"], icon_stream: ["0"], icon_drift: ["0"], icon_root: ["0"], icon_dash: ["0"], icon_burst: ["0"], heart: ["full", "empty"], key_lock: ["0"], key_jump: ["0"], key_turn: ["0"], key_help: ["0"], key_close: ["0"], key_grid: ["0"], key_lamp: ["0"] }; for (const p of Object.values(read("people"))) if (p?.sprite) need[p.sprite] = Object.keys(art.sprites[p.sprite]?.frames ?? { missing: 1 });
   for (const [name, frames] of Object.entries(need)) for (const f of frames) { const s = art.sprites[name], rows = s?.frames[f]; assert.ok(rows, `${name} ${f} is missing`); assert.equal(rows.length, s.h, `${name} ${f} height`); for (const r of rows) { assert.equal(r.length, s.w, `${name} ${f} width`); for (const c of r) assert.ok(c === "." || art.palette[c], `${name} ${f} uses "${c}", which isn't in the palette`); } }
 });

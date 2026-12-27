@@ -23,6 +23,35 @@ function walkTo(game, to, close = 0.12) {
   return { x: Math.abs(dx) > 0.05 ? dx : 0, z: Math.abs(dz) > 0.05 ? dz : 0 };
 }
 
+// Go anywhere the level check says an ordinary player can: walk, jump or swim there, one move at a time.
+function travel(game, to, memo) {
+  const p = game.state.player, here = game.cellAt(p.x, p.z), goal = game.cellAt(to.x, to.z), toward = (at) => ({ x: Math.abs(at.x - p.x) > 0.06 ? at.x - p.x : 0, z: Math.abs(at.z - p.z) > 0.06 ? at.z - p.z : 0 });
+  if (p.lost) return { wait: true };
+  if (p.grab || (p.air && !p.swim)) return { move: { ...toward(memo.leap ?? here), jump: true } };
+  memo.leap = null;
+  if (here === goal) return { move: { ...toward(to), jump: p.swim } };
+  if (memo.plan?.here === here && memo.plan.goal === goal) return moveTo(game, here, memo.plan.next, memo);
+  const cost = new Map([[here, 0]]), came = new Map(), todo = [here];
+  while (todo.length) {
+    const cell = todo.sort((a, b) => cost.get(a) - cost.get(b)).shift(); if (cell === goal) break;
+    for (const n of game.ways(cell)) { const far = Math.abs(n.c - cell.c) + Math.abs(n.r - cell.r), c = cost.get(cell) + (walks(game, cell, n) ? 1 : far + 2); if (c < (cost.get(n) ?? Infinity)) { cost.set(n, c); came.set(n, cell); todo.push(n); } }
+  }
+  if (!came.has(goal)) return { stuck: `can't get to ${to.x}, ${to.z} from ${here.c}, ${here.r}` };
+  let next = goal; while (came.get(next) !== here) next = came.get(next);
+  memo.plan = { here, goal, next };
+  return moveTo(game, here, next, memo);
+}
+const walks = (game, a, b) => Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1 && (a.wet || game.top(b) - game.top(a) <= game.metrics.world.climb + 1e-6);
+export function moveTo(game, here, next, memo) {
+  const p = game.state.player, dir = { x: Math.sign(next.c - here.c), z: Math.sign(next.r - here.r) }, side = dir.x ? "z" : "x", along = dir.x ? "x" : "z";
+  if (Math.abs(here[side] - p[side]) > 0.12) return { move: { x: 0, z: 0, [side]: here[side] - p[side], jump: here.wet } };
+  if (walks(game, here, next)) return { move: { ...dir, jump: here.wet } }; // in water, hold it all the way across
+  const left = 0.5 - (p[along] - here[along]) * dir[along], blocked = game.top(game.cellAt(here.x + dir.x, here.z + dir.z)) > game.top(here); // how far to the edge
+  if (left > (blocked ? game.metrics.player.radius + 0.1 : 0.13)) return { move: dir };
+  if (p.holding) return { move: { x: 0, z: 0 } }; // let go first, or it isn't a new press
+  memo.leap = next; return { move: { ...dir, jump: true } };
+}
+
 // Get up a one-step ledge: raise a block at its foot, then walk up.
 function climb(game, height) {
   const { level, state } = game, around = (c) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => game.cellAt(c.x + x, c.z + z)), low = (n) => n?.kind === "floor" && n.height === height - 1;
@@ -32,8 +61,8 @@ function climb(game, height) {
   const move = walkTo(game, { x: foot.x - (ledge.x - foot.x), z: foot.z - (ledge.z - foot.z) }); return move ? { move } : { use: "block", at: ledge };
 }
 
-// Returns one of: { move }, { use: power, at }, { press: key }, { wait: true }, { stuck: why }
-export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = {} } = {}) {
+// Returns one of: { talk: which answer, or null }, { move }, { use: power, at }, { swing: at }, { press: key }, { wait: true }, { stuck: why }
+export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = {}, picks = null } = {}) {
   const { state, level } = game, p = state.player;
   if (state.mode === "study") {
     const s = state.study;
@@ -41,21 +70,30 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
     if (s.phase === "quiz") { if (s.question.picked !== null) return { next: true }; const wrong = state.stats.wrong < missFirst; return { answer: wrong ? (s.question.right + 1) % 4 : s.question.right }; }
     return { next: true };
   }
+  if (state.mode === "talk") return { talk: game.lineNow().choices ? picks?.[state.picks.length] ?? 1 : null };
   if (state.mode !== "play") return { wait: true };
+  if (level.choosing) return ashore(game, memo);
+  if (level.cells.some((c) => c.flow)) return swimOut(game, memo);
+  if (level.given.includes("root")) return tryMoves(game, memo);
+  if (!level.studies.length && !state.unlocked.length) return travel(game, level.exit, memo);
   const go = (to, then, close) => { const move = walkTo(game, to, close); return move === undefined ? (p.ground < 1 && state.unlocked.includes("block") ? climb(game, 1) : { stuck: `can't get to ${to.x}, ${to.z}` }) : move ? { move } : then; };
   const goal = level.goals.find((g) => g.text === game.goal())?.until ?? "exit", [kind, value] = goal.split(":");
   const foe = state.enemies.find((e) => e.alive), awake = foe && foe.phase !== "sleep" && foe.phase !== "return";
 
   const phase = seen ?? foe?.phase; // what the player has had time to notice
   if (awake && dodge && (phase === "windup" || phase === "charge")) { // step sideways out of its line, towards open ground, and don't change your mind
-    memo.side ??= [{ x: -foe.dir.z, z: foe.dir.x }, { x: foe.dir.z, z: -foe.dir.x }].map((v) => ({ v, room: roomFor(game, v) })).sort((a, b) => b.room - a.room)[0].v;
+    if (!memo.side) {
+      const sides = [{ x: -foe.dir.z, z: foe.dir.x }, { x: foe.dir.z, z: -foe.dir.x }].map((v) => ({ v, room: roomFor(game, v) })).sort((a, b) => b.room - a.room);
+      memo.same = memo.from && near(memo.from, foe) < 0.3 ? memo.same + 1 : 0; memo.from = { x: foe.x, z: foe.z }; // it hasn't moved, so this is the same dodge again: after a few, go the other way or you'll circle forever
+      memo.side = sides[memo.same >= 3 && memo.same % 2 ? 1 : 0].v;
+    }
     return { move: memo.side };
   }
   memo.side = null;
   if (foe && state.unlocked.includes("break") && (awake || kind === "enemy")) { // fight
     const d = near(p, foe);
     if (foe.armoured) return d < 4 ? (state.cool <= 0 ? { use: "break", at: foe } : { wait: true }) : go(foe, { wait: true }, 3.5);
-    if (d < 1.7) return state.cool <= 0 ? { use: "shape", at: foe } : { wait: true };
+    if (d < 1.7) return state.swung <= 0 ? { swing: { x: foe.x, z: foe.z } } : { wait: true };
     return go(foe, { move: { x: foe.x - p.x, z: foe.z - p.z } }, 1.4);
   }
   if (kind === "power") {
@@ -75,6 +113,57 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
   if (kind === "exit") return go(level.exit, { move: { x: 0, z: -1 } });
   return { wait: true };
 }
+// Waking up under water: learn each thing, then use it on the water that's in the way.
+function swimOut(game, memo) {
+  const { state, level } = game, p = state.player, goal = game.goalNow(), [kind, value] = goal.until.split(":"), use = (power, at) => (state.cool > 0 ? { wait: true } : { use: power, at });
+  if (p.lost || p.dash || p.push) return { wait: true };
+  const lesson = kind === "power" && level.studies.find((o) => o.layer.power === value); if (lesson && state.near === lesson) return { study: true };
+  if (kind === "used") return use(value, { x: p.x, z: p.z });
+  if (kind === "vine") { const at = level.cells[goal.mark[1] * level.cols + goal.mark[0]]; if (near(p, at) > 1.4) return travel(game, { x: at.x - 1, z: at.z }, memo); return state.swung > 0 ? { wait: true } : { swing: { x: at.x, z: at.z } }; }
+  const here = game.cellAt(p.x, p.z).flow, ahead = game.cellAt(p.x + 0.9, p.z)?.flow, at = (flow, power) => state.unlocked.includes(power) && (here === flow || ahead === flow);
+  if (at("stale", "bubble") && p.bubble < 2) return use("bubble", { x: p.x, z: p.z });
+  if (at("undertow", "drift") && p.drift < 0.5) return here ? { ...use("drift", { x: p.x + 1, z: p.z }) } : game.feet(p) > level.water - 1 ? use("drift", { x: p.x + 1, z: p.z }) : { move: { x: 0, z: 0, jump: true } };
+  if (at("current", "stream") && !p.holding && state.cool <= 0) return { use: "stream", at: { x: p.x + 1, z: p.z } };
+  if (at("current", "stream")) return { move: { x: 1, z: 0 } };
+  return travel(game, lesson ? { x: lesson.x, z: lesson.z + 1 } : kind === "column" ? { x: Number(value) + 0.5, z: 3.5 } : level.exit, memo);
+}
+// Washed up: answer the stranger, hold on in the wind, slide over the quicksand, and get up the terrace.
+function ashore(game, memo) {
+  const { state, level } = game, p = state.player, goal = game.goalNow() ?? { until: "exit" }, [kind, value] = goal.until.split(":"), here = game.cellAt(p.x, p.z), wind = game.wind(), calm = !wind.blowing && !wind.soon, mark = goal.mark && level.cells[goal.mark[1] * level.cols + goal.mark[0]];
+  if (p.lost || p.dash || p.push || p.leap) return { wait: true };
+  if (p.rooted) return calm && !p.holding ? { move: { x: 0, z: 0, jump: true } } : { wait: true };
+  if (here.hazard === "gust" && !calm && !p.air && state.unlocked.includes("root")) return state.cool <= 0 ? { use: "root", at: { x: p.x, z: p.z } } : { wait: true };
+  const foot = value === "oasis.reveal" && game.cellAt(mark.x + 1, mark.z); // up, then over
+  if (foot) {
+    if (p.air && !here.hazard) return { move: { x: game.feet(p) > game.top(mark) ? mark.x - p.x : 0, z: 0, jump: true } };
+    if (game.top(here) === game.top(mark)) return { wait: true };
+    if (here === foot && Math.abs(p.z - foot.z) <= 0.2) return state.cool <= 0 ? { use: "burst", at: { x: p.x, z: p.z } } : { wait: true };
+  }
+  const lesson = kind === "power" && level.studies.find((o) => o.layer.power === value); if (lesson && state.near === lesson) return { study: true };
+  const person = goal.over && level.people.reduce((a, b) => (near(a, mark) < near(b, mark) ? a : b)); if (person && near(p, person) < 1.8) return { wait: true };
+  const [c0, r0, c1, r1] = value?.split(",").map(Number) ?? [], area = kind === "been" && level.cells.filter((c) => c.c >= c0 && c.c <= c1 && c.r >= r0 && c.r <= r1 && !game.solid(c)).sort((a, b) => near(a, mark) - near(b, mark))[0], want = travel(game, foot ? foot : lesson ? { x: lesson.x, z: lesson.z + 1 } : person ? { x: person.x - 1.1, z: person.z + 0.2 } : area ? area : kind === "seen" && mark ? mark : level.exit, memo), next = memo.plan?.next;
+  if (next?.hazard === "gust" && !here.hazard && !calm) return { wait: true };
+  if (next && !p.air && (here.hazard === "quicksand" || next.hazard === "quicksand")) { const dir = { x: next.c - here.c, z: next.r - here.r }; if (!here.hazard && want.move && Math.abs(want.move.x * dir.z + want.move.z * dir.x) > 0.01) return want; return state.cool <= 0 && (here.hazard || p.look.x * dir.x + p.look.z * dir.z > 0.9) ? { use: "dash", at: { x: p.x + dir.x, z: p.z + dir.z } } : { move: dir }; }
+  return want;
+}
+// A room full of moves: use each one where its hint points, then get past the enemy by rooting it.
+function tryMoves(game, memo) {
+  const { state, level } = game, p = state.player, goal = game.goalNow(), [kind, power] = goal.until.split(":"), foe = state.enemies.find((e) => e.alive), wet = power === "bubble" || power === "stream";
+  if (p.lost || p.dash || p.leap || p.push) return { wait: true };
+  if (p.rooted) return p.holding ? { wait: true } : { move: { x: 0, z: 0, jump: true } };
+  if (foe && !p.air && !p.swim && foe.phase !== "stagger" && near(p, foe) < 4.4) return state.cool <= 0 ? { use: "root", at: foe } : { wait: true };
+  if (kind === "vine" || kind === "crack") { // stand back, then send a pocket at it
+    const at = level.cells[goal.mark[1] * level.cols + goal.mark[0]], stand = level.cells[goal.mark[1] * level.cols + goal.mark[0] - 3];
+    if (p.air || p.swim || near(p, stand) > 0.3) return travel(game, stand, memo);
+    return state.cool > 0 || state.pockets.length ? { wait: true } : { use: "bubble", at };
+  }
+  if (kind !== "used") return travel(game, level.exit, memo);
+  if (power === "drift" && p.air && !p.swim) return state.cool <= 0 ? { use: "drift", at: { x: p.x + 1, z: p.z } } : { wait: true };
+  const spot = level.cells[goal.mark[1] * level.cols + goal.mark[0]];
+  if (game.cellAt(p.x, p.z) !== spot || (wet ? !p.swim : p.air || p.swim)) return travel(game, spot, memo);
+  if (state.cool > 0) return { wait: true };
+  return { use: power === "drift" ? "burst" : power, at: { x: p.x + 1, z: p.z } };
+}
 function roomFor(game, v) { const p = game.state.player; let r = 0; for (let s = 0.4; s <= 1.6; s += 0.4) { const c = game.cellAt(p.x + v.x * s, p.z + v.z * s); if (!c || game.solid(c) || Math.abs(game.top(c) - p.ground) > 0.5) break; r++; } return r; }
 
 // Plays the rules directly, with no screen. Returns how it went.
@@ -88,7 +177,9 @@ export function playThrough(game, { seconds = 400, dt = 1 / 60, react = 0, ...ho
     else if (want.test !== undefined) game.runTest(game.state.study.layer.facts[want.test].test);
     else if (want.answer !== undefined) game.answer(want.answer);
     else if (want.next) { const s = game.state.study; if (s.phase === "tests") game.startQuiz(); else if (s.phase === "quiz") game.next(); else game.closeStudy(); }
+    else if (want.talk !== undefined) game.talkOn(want.talk);
     else if (want.use) game.usePower(want.use, want.at);
+    else if (want.swing) game.swing(want.swing);
     game.step(dt, want.move ?? { x: 0, z: 0 });
     for (const e of game.takeEvents()) log.push({ t: +t.toFixed(2), ...e });
     if (game.state.mode === "won") return { won: true, t, log };

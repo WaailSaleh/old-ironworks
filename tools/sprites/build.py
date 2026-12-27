@@ -2,13 +2,13 @@
 """Draws every sprite and writes data/sprites.json.
 
 Run it with: python3 tools/sprites/build.py [contact-sheet.png]
-Edit the frames in player.py, enemy.py and icons.py, and the colours in core.py.
+Edit the frames in player.py, enemy.py, people.py and icons.py, and the colours in core.py.
 The contact sheet needs Pillow. The data file doesn't.
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import PALETTE
-import player, enemy, icons
+import player, enemy, icons, people
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "data", "sprites.json"))
@@ -17,10 +17,17 @@ SPRITES = {
     "player": (20, 28, player.FRAMES),
     "enemy_armoured": (30, 24, enemy.FRAMES_A),
     "enemy_bare": (30, 24, enemy.FRAMES_B),
+    "icon_sword": (16, 16, {"0": icons.SWORD}),
     "icon_block": (16, 16, {"0": icons.BLOCK}),
     "icon_shape": (16, 16, {"0": icons.SHAPE}),
     "icon_break": (16, 16, {"0": icons.BREAK}),
+    **{f"icon_{n}": (16, 16, {"0": getattr(icons, n.upper())}) for n in ("bubble", "stream", "drift", "root", "dash", "burst")},
     "heart": (11, 10, {"full": icons.HEART_FULL, "empty": icons.HEART_EMPTY}),
+    **{f"key_{n}": (len(art[0]), len(art), {"0": art}) for n in ("lock", "jump", "turn", "help", "close", "grid", "lamp") for art in [getattr(icons, n.upper())]},
+    "figure": (20, 28, {"0": people.FIGURE}),
+    "washed": (28, 20, {"0": ["".join(col) for col in zip(*player.FRAMES["side_0"][::-1])]}),  # you, lying on your side
+    "smith": (20, 28, {"0": people.SMITH}),
+    "woman": (20, 28, {"0": people.WOMAN}),
 }
 
 
@@ -59,7 +66,9 @@ def sheet(path, scale):
     rows.append([("armoured " + k, v) for k, v in enemy.FRAMES_A.items()])
     rows.append([("bare " + k, v) for k, v in enemy.FRAMES_B.items()])
     rows.append([("icon_block", icons.BLOCK), ("icon_shape", icons.SHAPE), ("icon_break", icons.BREAK),
+                 *[(f"icon_{n}", getattr(icons, n.upper())) for n in ("bubble", "stream", "drift", "root", "dash", "burst")],
                  ("heart full", icons.HEART_FULL), ("heart empty", icons.HEART_EMPTY)])
+    rows.append([("figure", people.FIGURE), ("smith", people.SMITH), ("woman", people.WOMAN), *[(f"key_{n}", getattr(icons, n.upper())) for n in ("lock", "jump", "turn", "help", "close", "grid", "lamp")]])
     W = max(sum(len(f[0]) * scale + pad for _, f in r) for r in rows) + pad
     Ht = sum(max(len(f) for _, f in r) * scale + pad + lab for r in rows) + pad
     im = Image.new("RGB", (W, Ht), STONE)

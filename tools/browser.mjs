@@ -1,10 +1,11 @@
 // Opens the game in a real browser for the tools and tests. Works without a graphics card.
+// level: open this one instead of the first. It has to be listed in data/game.json.
 // dist: play the build in dist/ instead of the source.
 // PLAYWRIGHT_FROM: a folder whose node_modules has playwright, if it isn't installed here. CHROME: a browser to use instead of Playwright's own.
 import { createRequire } from "node:module";
 import { serve } from "../tests/serve.mjs";
 
-export async function openGame({ width = 1280, height = 720, phone = false, data = {}, dist = false } = {}) {
+export async function openGame({ width = 1280, height = 720, phone = false, data = {}, dist = false, level = null } = {}) {
   const { chromium } = createRequire(process.env.PLAYWRIGHT_FROM ?? import.meta.url)("playwright"), site = await serve(0, { dist });
   const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   const page = await (await browser.newContext({ viewport: { width, height }, ...(phone && { isMobile: true, hasTouch: true, deviceScaleFactor: 2 }) })).newPage(), problems = [], origin = new URL(site.url).origin;
@@ -15,7 +16,7 @@ export async function openGame({ width = 1280, height = 720, phone = false, data
   page.on("response", (r) => { if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`); });
   for (const [name, body] of Object.entries(data)) await page.route(`**/data/${name}.json`, (r) => r.fulfill({ json: body })); // stand-in data files
   // Load the page and take over its clock: from here on, time only passes when tick() is called.
-  const load = async () => { await page.goto(site.url); await page.waitForFunction(() => window.game || document.querySelector(".fault"), null, { timeout: 60000 }); await page.evaluate(() => window.game?.pause()); await tick(2); };
+  const load = async () => { await page.goto(site.url + (level ? `?level=${level}` : "")); await page.waitForFunction(() => window.game || document.querySelector(".fault"), null, { timeout: 60000 }); await page.evaluate(() => window.game?.pause()); await tick(2); };
   const tick = async (frames = 2, show = false) => { for (let left = frames; left > 0; left -= 60) await page.evaluate(([n, show]) => { for (let i = 0; i < n; i++) window.game.advance(1 / 60, show && i === n - 1); }, [Math.min(60, left), show && left <= 60]); };
   return { page, problems, load, tick, close: async () => { await browser.close(); site.close(); } };
 }

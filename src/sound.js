@@ -41,6 +41,12 @@ export function createSound(on = true) {
     fell: () => [330, 262, 196, 131].forEach((f, i) => tone(f, f * 0.97, 0.4, 0.2, i * 0.15, "triangle")),
     respawn: () => { tone(262, 523, 0.45, 0.4, 0, "triangle"); tone(392, 784, 0.45, 0.2, 0.08, "triangle"); },
     enemy_down: () => { for (let i = 0; i < 12; i++) noise(900 - i * 50, 160, 0.16, 0.4, i * 0.06, 1); tone(140, 32, 0.9, 0.6); [523, 659, 784].forEach((f, i) => tone(f, f, 0.5, 0.12, 0.55 + i * 0.1, "triangle")); },
+    jump: () => { tone(220, 420, 0.13, 0.22, 0, "triangle"); noise(700, 1500, 0.08, 0.2); },
+    land: () => { tone(110, 60, 0.1, 0.4); noise(420, 180, 0.09, 0.35); },
+    grab: () => noise(900, 420, 0.1, 0.45),
+    splash: () => { noise(1400, 320, 0.35, 0.7, 0, 0.6); tone(240, 90, 0.2, 0.25); },
+    lost: () => tone(300, 90, 0.35, 0.3, 0, "triangle"),
+    rescued: () => tone(262, 523, 0.3, 0.3, 0, "triangle"),
     fizzle: () => noise(500, 200, 0.12, 0.8),
     won: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 1.1, 0.14, i * 0.13, "triangle")); ring(392, 2.4, 0.18, 0.6); },
   };

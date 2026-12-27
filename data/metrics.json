@@ -1,7 +1,11 @@
 {
   "schema_version": 1,
   "player": { "walk_speed": 3.7, "radius": 0.28, "hearts": 4, "hurt_pause": 1.1 },
-  "world": { "step_height": 0.9, "climb": 0.5 },
+  "world": { "step_height": 0.9, "climb": 0.5, "pit_depth": 3, "lost": 0.35 },
+  "jump": { "height": 1.45, "rise_gravity": 22, "fall_gravity": 32, "cut": 2.6, "max_fall": 16, "grace": 0.1, "early": 0.1, "grab": 0.35, "grab_time": 0.16 },
+  "low_jump": { "height": 0.8, "grab": 0 },
+  "swim": { "speed": 3.0, "up": 3.2, "sink": 1.3, "ease": 9, "plunge": 4, "deep": 0.7, "reach": 0.6, "leap": 0.35 },
+  "camera": { "angles": [45, 37, 30], "fight": 45, "ahead": 1.6 },
   "study_reach": 1.75,
   "powers": {
     "block": { "reach": 3.2, "cooldown": 0.45, "damage": 1, "max_blocks": 4 },
@@ -11,6 +15,7 @@
   "enemy": {
     "health": 6,
     "radius": 0.42,
+    "height": 1,
     "climb": 0.3,
     "chase_speed": 2.2,
     "wake_distance": 2.6,

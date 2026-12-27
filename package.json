@@ -9,8 +9,9 @@
     "start": "node tests/serve.mjs 8080",
     "build": "node tools/build.mjs",
     "start:dist": "npm run build && node tests/serve.mjs 8080 --dist",
-    "test": "node --test tests/rules.test.mjs tests/content.test.mjs tests/build.test.mjs tests/secrets.test.mjs",
-    "playthrough": "node tests/playthrough.mjs && node tests/playthrough.mjs --phone upright && node tests/playthrough.mjs --phone sideways && node tests/playthrough.mjs --second-material",
+    "test": "node --test tests/rules.test.mjs tests/movement.test.mjs tests/content.test.mjs tests/build.test.mjs tests/secrets.test.mjs",
+    "playthrough": "node tests/playthrough.mjs && node tests/playthrough.mjs --phone upright && node tests/playthrough.mjs --phone sideways && node tests/playthrough.mjs --second-material && npm run playthrough:room",
+    "playthrough:room": "node tests/playthrough.mjs --level movement_room && node tests/playthrough.mjs --level movement_room --phone upright && node tests/playthrough.mjs --level movement_room --phone sideways",
     "playthrough:dist": "npm run build && node tests/playthrough.mjs --dist",
     "check": "npm test && npm run playthrough && npm run playthrough:dist"
   },

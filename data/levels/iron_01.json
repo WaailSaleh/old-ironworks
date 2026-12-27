@@ -5,6 +5,7 @@
   "intro": "Study iron until you can prove you understand it. Then you can raise it, shape it and break it.",
   "material": "iron",
   "enemy_wakes_on": "break",
+  "low_jump": true,
   "legend": {
     "#": "wall",
     ".": "floor",

@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "id": "movement_room",
+  "title": "Movement room",
+  "intro": "A place to try jumping and swimming. Nothing here can hurt you.",
+  "material": null,
+  "test_room": true,
+  "view": 1,
+  "height_unit": 0.5,
+  "water_level": 2.3,
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    ",": "moss",
+    "o": "pit",
+    "w": "water",
+    "P": "player",
+    "X": "exit"
+  },
+  "ground": [
+    "###########################################",
+    "#,..........,o..oo...ooooo...wwwwwwww..,.X#",
+    "#............o..oo...o.ooo...wwwwwwww....X#",
+    "#..P.........o..oo...o.o.o...wwwwwwww....X#",
+    "#............o.,oo...ooo.o...wwwwwwww....X#",
+    "#....,.......o..oo...ooooo.,.wwwwwwww....X#",
+    "###########################################"
+  ],
+  "height": [
+    "9999999999999999999999999999999999999999999",
+    "9555557799555555555555555555521003102555559",
+    "9555557799555555555555655555521003102555559",
+    "9555557799555555555555657555521003102555559",
+    "9555557799555555555555557555521003102555559",
+    "9555557799555555555555555555521003102555559",
+    "9999999999999999999999999999999999999999999"
+  ],
+  "goals": [
+    {
+      "until": "column:8",
+      "text": "Jump up both ledges. Hold the button to go higher.",
+      "mark": [8, 3]
+    },
+    {
+      "until": "column:14",
+      "text": "Jump the pit.",
+      "mark": [14, 3]
+    },
+    {
+      "until": "column:18",
+      "text": "This one is wider. Jump from the very edge.",
+      "mark": [18, 3]
+    },
+    {
+      "until": "column:26",
+      "text": "Hop across the two pillars.",
+      "mark": [26, 3]
+    },
+    {
+      "until": "column:37",
+      "text": "Swim across. Hold jump to rise, and let go to sink.",
+      "mark": [37, 3]
+    },
+    {
+      "until": "exit",
+      "text": "Walk to the light to finish.",
+      "mark": [41, 3]
+    }
+  ],
+  "lines": {
+    "rescued": "Back to solid ground."
+  }
+}

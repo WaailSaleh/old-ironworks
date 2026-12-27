@@ -12,8 +12,8 @@ const wait = (game, seconds, move = nothing) => { for (let t = 0; t < seconds; t
 const give = (game, ...powers) => { game.state.unlocked.push(...powers); game.state.selected = powers[0]; };
 
 for (const name of list("levels")) test(`${name} can be finished, and needs every power`, () => {
-  const data = read(`levels/${name}`), result = checkLevel(parseLevel(data, read(`materials/${data.material}`)), metrics);
-  assert.equal(result.exit, true, "the exit can't be reached"); assert.deepEqual(result.skippable, [], "a power can be skipped"); assert.equal(result.ok, true);
+  const data = read(`levels/${name}`), result = checkLevel(parseLevel(data, data.material ? read(`materials/${data.material}`) : null), metrics);
+  assert.equal(result.exit, true, "the exit can't be reached"); assert.deepEqual(result.skippable, [], "a power can be skipped"); assert.deepEqual(result.traps, [], "there's a spot you can't get out of"); assert.equal(result.ok, true);
 });
 
 test("the level check fails when any two study objects swap places", () => {
@@ -163,12 +163,13 @@ test("no amount of button mashing can leave you stuck", () => {
   for (let seed = 1; seed <= Number(process.env.SEEDS ?? 150); seed++) { // SEEDS=5000 for a longer soak
     let n = seed * 7919; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start({ random }), { state, level } = game;
     playThrough(game, { seconds: random() * 16 }); // get to some random point in the level
-    let move = nothing;
+    let move = nothing, jump = false;
     for (let t = 0; t < 25 && state.mode !== "won"; t += 1 / 60) {
       if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) };
       if (state.mode === "play" && state.unlocked.length && random() < 0.06) { const p = state.player; game.usePower(state.unlocked[Math.floor(random() * state.unlocked.length)], { x: p.x + random() * 8 - 4, z: p.z + random() * 8 - 4 }); }
       if (random() < 0.004) game.openStudy(); if (state.mode === "study" && random() < 0.05) { if (state.study.phase === "quiz" && state.study.question.picked === null) game.answer(Math.floor(random() * 4)); else game.closeStudy(); }
-      game.step(1 / 60, move);
+      if (random() < 0.08) jump = !jump;
+      game.step(1 / 60, { ...move, jump });
       const p = state.player, where = `seed ${seed} at ${t.toFixed(2)}s`;
       assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z), where); assert.ok(!game.solid(game.cellAt(p.x, p.z)), `${where}: inside something solid`);
       assert.ok(p.hearts >= 0 && p.hearts <= metrics.player.hearts, where); assert.ok(state.blocks.length <= metrics.powers.block.max_blocks, `${where}: too many blocks`);

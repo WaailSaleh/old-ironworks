@@ -1,4 +1,4 @@
-// Thumb controls: drag on the left half to walk, tap anywhere to use a power there.
+// Thumb controls: drag on the left half to walk, tap anywhere else to use a power there. The jump button is in ui.js.
 // The stick appears under your thumb, so you never have to look for it.
 const REACH = 46, DEAD = 0.28;
 

@@ -26,6 +26,7 @@ One small level that proves one idea: understanding a material is what gives you
 | The repo is public, on GitHub | Agreed 26 December 2026 |
 | The licence is MITNC-1.0: MIT-style rights for everyone except Anthropic. Source-available, not open source | Agreed 26 December 2026 |
 | Hosted on Jidka, your own platform, at ironworks.jidka.org | Agreed 26 December 2026 |
+| Jumping and swimming, with numbers in `data/metrics.json` | Built 26 December 2026 as a test room. Waiting for your playtest |
 | One tilted camera that never rotates, and the three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
 | An original world, with no names or characters from Fullmetal Alchemist | Proposed |
@@ -56,9 +57,10 @@ index.html                 page and title screen
 package.json               npm start, npm test, npm run playthrough, npm run build
 jidka.json                 what the host serves
 .github/workflows/         the checks, then the deploy
-data/game.json             which level loads
+data/game.json             which level loads, and which test rooms the title screen offers
 data/materials/iron.json   facts and questions
 data/levels/iron_01.json   the level
+data/levels/movement_room.json   a room for trying jumps, swimming and camera angles
 data/powers.json           power names and instructions
 data/metrics.json          speeds, reaches, timings, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
@@ -109,7 +111,7 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 ```json
 {
   "schema_version": 1, "id": "tiny_01", "title": "A tiny level",
-  "material": "iron", "enemy_wakes_on": "break",
+  "material": "iron", "enemy_wakes_on": "break", "low_jump": true,
   "legend": {
     "#": "wall", ".": "floor", "~": "gap", "G": "gate", "X": "exit",
     "P": "player", "E": "enemy", "O": "ore", "F": "forge", "R": "beam"
@@ -131,12 +133,15 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 }
 ```
 
-- `height` is in steps. One step needs a block, and two can't be climbed.
+- `height` is in steps, or in parts of a step if `height_unit` is set. An easy jump gets up 1.3 steps, or crosses 2 cells.
+- `low_jump` gives a level the lower jump, which can't get up one step. Levels from before there was jumping need it, or Block can be skipped.
+- `pit` cells put you back on the last solid ground. `water` cells need `water_level`, in steps, and their height is the bed.
+- `material` can be `null` in a level with nothing to study. `view` is the camera angle it starts with: 0, 1 or 2.
 - `enemy_wakes_on` is the power whose unlock wakes the enemy. Coming close does too.
-- `goals` are hints, in order. `until` takes `power:` or `height:` plus a value, `bridge`, `enemy`, `gate` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at.
+- `goals` are hints, in order. `until` takes `power:`, `height:` or `column:` plus a value, `bridge`, `enemy`, `gate` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at.
 - `lines` are messages for events such as `wake`.
 
-A level passes if the exit can be reached and every power is needed.
+A level passes if the exit can be reached with easy jumps, every power is needed even with perfect ones, and there's nowhere to get trapped.
 
 ## Done when
 
@@ -203,7 +208,15 @@ One thread each, in order.
 5. **Fight and pacing.** Tune `data/metrics.json` from your playtest, on desktop and on a phone. No real phone has run it yet, only a browser pretending to be one. *Done when* you say it feels right and the tests pass.
 6. **Second material.** Data only, plus models for its study objects in `src/render.js`. *Done when* you can play it to the end.
 
+**Now:** level 1, described in `briefs/level-1.md`. It's newer than this file, and wins where they disagree. Milestone 1, the movement room, is built on the `level-1` branch and waiting for your playtest: pick a camera angle, and say whether jumping feels right. Milestone 2 starts after that.
+
 Later: ten materials, plus combinations such as bronze.
+
+Also later, asked for by the owner on 26 December 2026:
+
+- AI-generated cutscene sprites in higher detail, to show emotion. The tool still needs approval.
+- Higher-level abilities, and ways to customize them.
+- Tools made with alchemy from several elements, once a player has mastered all of them.
 
 ## Still open
 

@@ -1,4 +1,5 @@
 {
   "schema_version": 1,
-  "first_level": "iron_01"
+  "first_level": "iron_01",
+  "test_rooms": [{ "level": "movement_room", "name": "Movement room" }]
 }

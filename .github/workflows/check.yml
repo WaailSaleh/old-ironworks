@@ -62,6 +62,9 @@ jobs:
           - { name: phone sideways, args: "--phone sideways" }
           - { name: second material, args: "--second-material" }
           - { name: desktop build, args: "--dist" }
+          - { name: movement room, args: "--level movement_room" }
+          - { name: "movement room, phone upright", args: "--level movement_room --phone upright" }
+          - { name: "movement room, phone sideways", args: "--level movement_room --phone sideways" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

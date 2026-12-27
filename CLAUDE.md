@@ -7,13 +7,14 @@ A small browser game: study a material, prove you understand it, then use it to 
 ```bash
 npm start                 # play at http://127.0.0.1:8080/ (Node 22 or newer, nothing to install)
 npm test                  # rules, content and the build, about two seconds
-npm run playthrough       # plays the whole game in a real browser four times: desktop, phone upright, phone sideways, and with a made-up second material
+npm run playthrough       # plays the whole game in a real browser: desktop, phone upright, phone sideways, and with a made-up second material. Then the movement room in the same three layouts
 npm run secrets           # looks for keys and passwords in the whole history
 npm run build             # writes dist/, the files players get
 npm run playthrough:dist  # builds, then plays the build on desktop
 npm run start:dist        # builds, then serves the build at http://127.0.0.1:8080/
 node tools/smoke.mjs https://ironworks.jidka.org                 # checks the live game, and that it matches dist/
 node tools/look.mjs out.png --at 20,5 --give block,shape,break   # a picture of any spot
+node tools/look.mjs out.png --level movement_room --at 5,3 --jump 18 --phone upright   # in another level, in mid-air, on a phone
 node tools/playtest.mjs shots/                                   # lets a fresh thread play blind
 python3 tools/sprites/build.py sheet.png                         # redraws every sprite
 ```
@@ -64,7 +65,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 
 **A new material.** Copy `data/materials/iron.json`, change the ids, facts and questions, and name three study objects. Add a level that uses them. `model` picks how each one looks; a new look is a new function in `shapes` in `src/render.js`. Nothing else in the code should change. If it has to, fix the system first. `node tests/playthrough.mjs --second-material` shows how little it takes.
 
-**A new level.** Write the ground and height grids. `npm test` proves it can be finished and that no power can be skipped. Height 0 to 1 is a ledge that needs Block. A bridge covers up to three canal cells in a straight line. A gate needs Break.
+**A new level.** Write the ground and height grids. `npm test` proves it can be finished and that no power can be skipped. Height 0 to 1 is a ledge that needs Block, but only with `low_jump` on: a normal jump clears it. A bridge covers up to three canal cells in a straight line. A gate needs Break.
 
 **A new sprite.** Add its frames in `tools/sprites/`, run the build, and look at the contact sheet.
 
@@ -86,6 +87,9 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 
 ## Traps
 
+- Heights in `src/rules.js` are in steps, and one step is 0.9 across. A player's feet are at `ground + lift`: `ground` is what's straight below, even in mid-air.
+- `waysFrom` works out jumps from the numbers in `data/metrics.json`. Normally it counts easy jumps, which prove a level can be finished. With `best` on it counts perfect ones, which prove no power can be skipped. If you change how jumping works, change both and run `tests/movement.test.mjs`.
+- `gap` stops you at the edge, `pit` is one you fall into, and `water` is for swimming.
 - After changing movement or powers, run `SEEDS=5000 npm test`. It mashes buttons at random and then checks the level can still be finished. It has already found three ways to get stuck.
 - With no graphics card the browser draws a few frames a second. Tests stop the loop and step time with `game.advance(1 / 60, draw)`, drawing only the frames they need.
 - Browsers block sound until the first click or key press.

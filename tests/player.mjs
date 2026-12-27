@@ -23,6 +23,35 @@ function walkTo(game, to, close = 0.12) {
   return { x: Math.abs(dx) > 0.05 ? dx : 0, z: Math.abs(dz) > 0.05 ? dz : 0 };
 }
 
+// Go anywhere the level check says an ordinary player can: walk, jump or swim there, one move at a time.
+function travel(game, to, memo) {
+  const p = game.state.player, here = game.cellAt(p.x, p.z), goal = game.cellAt(to.x, to.z), toward = (at) => ({ x: Math.abs(at.x - p.x) > 0.06 ? at.x - p.x : 0, z: Math.abs(at.z - p.z) > 0.06 ? at.z - p.z : 0 });
+  if (p.lost) return { wait: true };
+  if (p.grab || (p.air && !p.swim)) return { move: { ...toward(memo.leap ?? here), jump: true } };
+  memo.leap = null;
+  if (here === goal) return { move: { ...toward(to), jump: p.swim } };
+  if (memo.plan?.here === here && memo.plan.goal === goal) return moveTo(game, here, memo.plan.next, memo);
+  const cost = new Map([[here, 0]]), came = new Map(), todo = [here];
+  while (todo.length) {
+    const cell = todo.sort((a, b) => cost.get(a) - cost.get(b)).shift(); if (cell === goal) break;
+    for (const n of game.ways(cell)) { const far = Math.abs(n.c - cell.c) + Math.abs(n.r - cell.r), c = cost.get(cell) + (walks(game, cell, n) ? 1 : far + 2); if (c < (cost.get(n) ?? Infinity)) { cost.set(n, c); came.set(n, cell); todo.push(n); } }
+  }
+  if (!came.has(goal)) return { stuck: `can't get to ${to.x}, ${to.z} from ${here.c}, ${here.r}` };
+  let next = goal; while (came.get(next) !== here) next = came.get(next);
+  memo.plan = { here, goal, next };
+  return moveTo(game, here, next, memo);
+}
+const walks = (game, a, b) => Math.abs(a.c - b.c) + Math.abs(a.r - b.r) === 1 && (a.kind === "water" || game.top(b) - game.top(a) <= game.metrics.world.climb + 1e-6);
+export function moveTo(game, here, next, memo) {
+  const p = game.state.player, dir = { x: Math.sign(next.c - here.c), z: Math.sign(next.r - here.r) }, side = dir.x ? "z" : "x", along = dir.x ? "x" : "z";
+  if (Math.abs(here[side] - p[side]) > 0.12) return { move: { x: 0, z: 0, [side]: here[side] - p[side], jump: here.kind === "water" } };
+  if (walks(game, here, next)) return { move: { ...dir, jump: here.kind === "water" } }; // in water, hold it all the way across
+  const left = 0.5 - (p[along] - here[along]) * dir[along], blocked = game.top(game.cellAt(here.x + dir.x, here.z + dir.z)) > game.top(here); // how far to the edge
+  if (left > (blocked ? game.metrics.player.radius + 0.1 : 0.13)) return { move: dir };
+  if (p.holding) return { move: { x: 0, z: 0 } }; // let go first, or it isn't a new press
+  memo.leap = next; return { move: { ...dir, jump: true } };
+}
+
 // Get up a one-step ledge: raise a block at its foot, then walk up.
 function climb(game, height) {
   const { level, state } = game, around = (c) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => game.cellAt(c.x + x, c.z + z)), low = (n) => n?.kind === "floor" && n.height === height - 1;
@@ -42,13 +71,18 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
     return { next: true };
   }
   if (state.mode !== "play") return { wait: true };
+  if (!level.studies.length) return travel(game, level.exit, memo);
   const go = (to, then, close) => { const move = walkTo(game, to, close); return move === undefined ? (p.ground < 1 && state.unlocked.includes("block") ? climb(game, 1) : { stuck: `can't get to ${to.x}, ${to.z}` }) : move ? { move } : then; };
   const goal = level.goals.find((g) => g.text === game.goal())?.until ?? "exit", [kind, value] = goal.split(":");
   const foe = state.enemies.find((e) => e.alive), awake = foe && foe.phase !== "sleep" && foe.phase !== "return";
 
   const phase = seen ?? foe?.phase; // what the player has had time to notice
   if (awake && dodge && (phase === "windup" || phase === "charge")) { // step sideways out of its line, towards open ground, and don't change your mind
-    memo.side ??= [{ x: -foe.dir.z, z: foe.dir.x }, { x: foe.dir.z, z: -foe.dir.x }].map((v) => ({ v, room: roomFor(game, v) })).sort((a, b) => b.room - a.room)[0].v;
+    if (!memo.side) {
+      const sides = [{ x: -foe.dir.z, z: foe.dir.x }, { x: foe.dir.z, z: -foe.dir.x }].map((v) => ({ v, room: roomFor(game, v) })).sort((a, b) => b.room - a.room);
+      memo.same = memo.from && near(memo.from, foe) < 0.3 ? memo.same + 1 : 0; memo.from = { x: foe.x, z: foe.z }; // it hasn't moved, so this is the same dodge again: after a few, go the other way or you'll circle forever
+      memo.side = sides[memo.same >= 3 && memo.same % 2 ? 1 : 0].v;
+    }
     return { move: memo.side };
   }
   memo.side = null;

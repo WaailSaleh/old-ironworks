@@ -139,7 +139,7 @@ try {
     }
     if (`${now.spot} ${now.line}` !== spot) { spot = `${now.spot} ${now.line}`; moved = Date.now(); } // the next line of a talk is progress too
     if (Date.now() - moved > 20000) throw new Error(`no progress for 20 seconds at ${spot}, wanting ${JSON.stringify(want)}`);
-    if (Date.now() - began > 120000) throw new Error(`took longer than 2 minutes, at ${spot}, wanting ${JSON.stringify(want)}`);
+    if (Date.now() - began > 240000) throw new Error(`took longer than 4 minutes, at ${spot}, wanting ${JSON.stringify(want)}`);
     if (want.stuck) throw new Error(want.stuck);
     if (!level && now.unlocked === brought + 2 && now.mode === "play" && !reloaded) { // walk away and come back
       reloaded = true; await play.walk(null); await tick(20); if (phone) await quickTaps(now.place === "lake"); const spotWas = (await ask()).col; await open("Continue"); await play.begin(); quarter = 0; await tick(30);

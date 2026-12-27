@@ -137,7 +137,7 @@ try {
       await page.waitForFunction((next) => window.game?.level.id === next && !window.game.paused, next); await page.evaluate(() => { window.game.pause(); window.memo = {}; }); await tick(5);
       brought = now.unlocked; reloaded = false; quarter = 0; was = {}; began = moved = Date.now(); if ((await ask()).unlocked !== brought) problems.push("your powers didn't come with you"); if ((await page.evaluate(() => window.game.state.people)) !== who) problems.push("who you are didn't come with you"); continue;
     }
-    if (now.spot !== spot) { spot = now.spot; moved = Date.now(); }
+    if (`${now.spot} ${now.line}` !== spot) { spot = `${now.spot} ${now.line}`; moved = Date.now(); } // the next line of a talk is progress too
     if (Date.now() - moved > 20000) throw new Error(`no progress for 20 seconds at ${spot}, wanting ${JSON.stringify(want)}`);
     if (Date.now() - began > 120000) throw new Error(`took longer than 2 minutes, at ${spot}, wanting ${JSON.stringify(want)}`);
     if (want.stuck) throw new Error(want.stuck);

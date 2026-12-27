@@ -33,7 +33,7 @@ const lastPress = { x: 0, y: 0, time: -Infinity }, shut = { x: 0, y: 0, time: -I
 
 // One level, from the moment it's loaded until it's closed. where: what the rest of the page does for it.
 function run(content, { save, carried }, where) {
-  const { level: levelData, material, metrics, powers, sprites, people, art, looks, places } = content;
+  const { level: levelData, material, metrics, powers, sprites, people, materials, art, looks, places } = content;
   const stop = new AbortController(), listen = (on, type, fn, more = {}) => on.addEventListener(type, fn, { signal: stop.signal, ...more });
   const canvas = document.createElement("canvas"); canvas.id = "view"; canvas.setAttribute("aria-label", "The game"); canvas.tabIndex = -1; picture.prepend(canvas);
   const game = createGame({ levelData, material, metrics, save, carried }), { state } = game, view = createView(canvas, game, sprites, ANGLES.indexOf(settings.camera), looks, people);
@@ -93,7 +93,7 @@ function run(content, { save, carried }, where) {
       return [`${levelData.title}: ${state.mode === "won" ? `finished in ${clock(s.time)}` : `not finished yet, ${clock(s.time)} so far`}`, ...(lessons.length ? [`Right first try: ${s.firstTry} of ${lessons.flatMap((l) => l.facts).length}`, `Missed: ${s.missed.join(", ") || "none"}`] : [`Camera: view ${view.angle + 1}`]), `Falls: ${s.falls}`, "Reached:", ...marks].join("\n");
     },
   };
-  const ui = createUI({ stage, game, powers, people, art, settings, layout, act });
+  const ui = createUI({ stage, game, powers, people, materials, art, settings, layout, act });
 
   // ----- keyboard and mouse -----
   const use = (how) => { wanted = state.selected === "block" && lastUsed === "block" ? 0.2 : Math.min(how === "pointer" ? 0.9 : Infinity /* a pointer moves on, so don't keep it waiting */, Math.max(0.6, state.cool + 0.2)); aimWith = how; wantedPower = state.selected; }; // a click during the pause between uses waits its turn, except that a double click shouldn't raise a block and lower it again
@@ -193,7 +193,7 @@ function fault(text) { for (const old of stage.querySelectorAll(".fault")) old.r
 async function boot(hot = {}) {
   const guard = (fn) => async (...args) => { try { return await fn(...args); } catch (e) { console.error(e); fault(`The game couldn't start: ${e.message}. It needs a browser with WebGL 2 turned on.`); } };
   await guard(async () => {
-    const [setup, metrics, powers, sprites, chart, people, looks] = await Promise.all(["game", "metrics", "powers", "sprites", "map", "people", "looks"].map(load)), art = createArt(sprites), rooms = setup.test_rooms ?? []; paintFaces(document.documentElement);
+    const [setup, metrics, powers, sprites, chart, people, looks] = await Promise.all(["game", "metrics", "powers", "sprites", "map", "people", "looks"].map(load)), art = createArt(sprites), rooms = setup.test_rooms ?? [], materials = Object.fromEntries(await Promise.all(Object.keys(metrics.carry).map(async (id) => [id, await load(`materials/${id}`)]))) /* you can carry some from anywhere */; paintFaces(document.documentElement);
     const powerIds = Object.keys(powers), placeIds = chart.places.map((p) => p.id), placeOf = (levelId) => chart.places.find((p) => p.level === levelId)?.id, levelOf = (id) => chart.places.find((p) => p.id === id)?.level;
     const old = `save/${setup.old_level}`, kept = readJourney(hot?.trip ? JSON.stringify(hot.trip) : store.get(JOURNEY), chart.start, placeIds, powerIds) ?? fromOldSave(hot?.save ? JSON.stringify(hot.save) : store.get(old), setup.old_level, chart.start, powerIds, placeOf(setup.old_level));
     let trip = showPlaces(kept ?? newJourney(chart.start), chart) /* a place added since the save was made shows up too */, current = null, room = null, busy = false; const keepTrip = () => store.set(JOURNEY, JSON.stringify(trip)); if (kept) { keepTrip(); store.set(old, null); }
@@ -215,7 +215,7 @@ async function boot(hot = {}) {
         keep: (save) => { if (inRoom) return store.set(key, save.done ? null : JSON.stringify(save)); trip = keepPlace({ ...trip, here: placeOf(levelId) ?? trip.here }, save, chart); keepTrip(); },
         restart: guard(async () => { if (inRoom) store.set(key, null); else { trip = startOver(trip, levelId); keepTrip(); } await open(levelId); current.begin(); }),
       };
-      current = run({ level, material, metrics, powers, sprites, people, art, looks, places }, inRoom ? { save: known(roomSave ?? readSave(store.get(key), levelId)), carried: null } : openPlace(trip, levelId), where);
+      current = run({ level, material, metrics, powers, sprites, people, materials, art, looks, places }, inRoom ? { save: known(roomSave ?? readSave(store.get(key), levelId)), carried: null } : openPlace(trip, levelId), where);
     }
     // Go somewhere: carry on if it's already open behind the title, or load it.
     async function enter(levelId) { if (current?.level !== levelId || current.won) await open(levelId); map.close(); current.begin(); if (!room) { trip = { ...trip, here: placeOf(levelId) ?? trip.here }; current.keep(); } }

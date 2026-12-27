@@ -4,7 +4,7 @@ import { rowOf } from "./order.js";
 
 const SHOWN = 6, ANSWER = 3, STEADY = 0.3; // seconds: how long a hint stays, how long an answer to a tap stays, and how long the row of powers waits before it changes
 
-export function createHud({ stage, game, art, book, settings, layout, act }) {
+export function createHud({ stage, game, materials, art, book, settings, layout, act }) {
   const { state } = game, { pix } = art;
   const cap = (text) => h("kbd", {}, text), key = (cls, label, run, ...kids) => h("button", { class: `b ${cls}`, "aria-label": label, ...onTap(run) }, kids);
 
@@ -17,6 +17,8 @@ export function createHud({ stage, game, art, book, settings, layout, act }) {
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) jump.addEventListener(type, () => { jump.classList.remove("held"); act.jump(false); });
   const item = h("button", { class: "b round empty item off", "aria-label": "Item, empty", disabled: true }, h("span", { class: "name" }, "Item"), cap("C"));
 
+  const bag = h("div", { class: "bag", role: "img", hidden: true }); // how much of each material you carry. Not there at all while you carry nothing
+
   const slots = new Map(game.powers.map((p) => {
     const name = book.name(p), lock = pix("key_lock"); lock.classList.add("mark");
     return [p, h("button", { class: `b slot${name.length > 6 ? " long" : ""}`, "data-power": p, hidden: true, ...onTap(() => { if (still < 0.25 && state.unlocked.length > layout.most) return; if (state.unlocked.includes(p)) act.slot(p); else answer(book.locked(p)); }) }, h("span", { class: "sym", "aria-hidden": "true" }, book.symbol(p)), pix(`icon_${p}`), h("span", { class: "name" }, name), lock, cap(""))];
@@ -24,7 +26,7 @@ export function createHud({ stage, game, art, book, settings, layout, act }) {
   const allName = h("span", { class: "name" }, "All"), grid = pix("key_grid"), close = pix("key_close"), all = key("all", "All your powers", () => act.powers(), grid, close, allName, cap("Tab"));
   const keys = h("div", { class: "keys", role: "group", "aria-label": "Powers" }, [...slots.values()], all);
   const stick = h("div", { class: "stick" }, h("i")), pad = h("div", { class: "pad", "aria-hidden": "true" }, stick);
-  const hud = h("div", { class: "hud", hidden: true }, h("div", { class: "deck one" }), h("div", { class: "deck two" }), h("div", { class: "words" }, hearts, strip, prompt, lamp), turn, help, pad, h("div", { class: "line" }, jump, swing, keys, item));
+  const hud = h("div", { class: "hud", hidden: true }, h("div", { class: "deck one" }), h("div", { class: "deck two" }), h("div", { class: "words" }, hearts, strip, prompt, lamp), bag, turn, help, pad, h("div", { class: "line" }, jump, swing, keys, item));
   const dim = h("div", { class: "deep", "aria-hidden": "true" }); stage.querySelector("#picture").append(dim); stage.append(hud);
 
   // ----- what the strip says: an answer to what you just did, then something to study, then a hint -----
@@ -39,6 +41,8 @@ export function createHud({ stage, game, art, book, settings, layout, act }) {
     if (running) time += dt;
     const p = state.player, open = hud.classList.contains("open");
     if (changed("hearts", p.hearts)) { hearts.replaceChildren(...Array.from({ length: game.metrics.player.hearts }, (_, i) => pix("heart", 1.8, { frame: i < p.hearts ? "full" : "empty" }))); hearts.setAttribute("aria-label", `${p.hearts} of ${game.metrics.player.hearts} hearts`); }
+    const carried = Object.keys(game.metrics.carry).filter((id) => state.inventory[id] > 0).map((id) => [materials[id], state.inventory[id]]);
+    if (changed("bag", carried.map(([m, n]) => `${m.name} ${n}`).join())) { bag.hidden = !carried.length; bag.setAttribute("aria-label", `You carry: ${shown.bag}`); bag.replaceChildren(...carried.map(([m, n]) => h("span", {}, h("b", {}, m.symbol ?? m.name.slice(0, 2)), String(n)))); }
     if (changed("swim", p.swim)) { jumpName.textContent = p.swim ? "Swim up" : "Jump"; jump.setAttribute("aria-label", jumpName.textContent); }
     const air = Math.max(game.dark ? 0.6 : 0, Math.round((1 - p.breath) * 20) / 20); if (changed("air", air)) dim.style.opacity = air;
     if (changed("bare", !state.unlocked.length)) document.body.classList.toggle("bare", shown.bare);

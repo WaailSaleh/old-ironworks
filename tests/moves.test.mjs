@@ -14,12 +14,12 @@ const foe = (game) => game.state.enemies[0], fighting = (dx = 2) => { const game
 
 test("the room can be finished on foot, and by using every move", () => {
   const check = checkLevel(parseLevel(room), metrics); assert.deepEqual([check.ok, check.traps], [true, []]);
-  const game = start(), run = playThrough(game, { seconds: 90 }); assert.equal(run.won, true, run.why); assert.equal(game.state.stats.used.length, 6); assert.equal(game.state.stats.falls, 0);
+  const game = start(), run = playThrough(game, { seconds: 90 }); assert.equal(run.won, true, run.why); assert.equal(game.state.stats.used.length, 7); assert.equal(game.state.stats.falls, 0);
 });
 
 test("water moves need water, and ground moves need ground", () => {
   const land = start(3.5, 3.5), water = deep();
-  for (const m of ["bubble", "stream", "drift"]) { assert.equal(use(land, m).ok, false, m); steps(land, 60); }
+  for (const m of ["stream", "drift"]) { assert.equal(use(land, m).ok, false, m); steps(land, 60); }
   for (const m of ["root", "dash", "burst"]) { assert.equal(use(water, m).why, "wet", m); steps(water, 60); }
   assert.ok(!land.state.player.bubble && !land.state.player.dash && !water.state.player.dash && !water.state.player.rooted);
 });
@@ -78,9 +78,62 @@ test("burst at an enemy lands beside it and hits. With a wall between you, it go
   const levelData = { ...room, id: "t", ground: ["#######", "#P.#.E#", "#..#..#", "#....X#", "#######"], height: ["9999999", "9559559", "9559559", "9555559", "9999999"], goals: [] }, walled = createGame({ levelData, metrics }); assert.equal(walled.usePower("burst", { x: 5.5, z: 1.5 }).does, "burst");
 });
 
+// ----- pockets -----
+const cellsOf = (game, kind) => game.level.cells.filter((c) => c.kind === kind), sendTo = (game, at) => game.usePower("bubble", { x: at.x, z: at.z });
+
+test("in water, close by is a bubble for you, and further off is a pocket. On land it's always a pocket", () => {
+  const wet = deep(); assert.equal(use(wet, "bubble", 1).does, "bubble"); steps(wet, 60); assert.equal(use(wet, "bubble", 3).does, "pocket"); assert.ok(wet.state.pockets[0].wet);
+  const land = start(18, 3.5); assert.equal(use(land, "bubble", 2).does, "pocket"); assert.ok(!land.state.pockets[0].wet && !land.state.player.bubble); assert.ok(steps(land, 60 * P.pocket.time + 2).includes("fade")); assert.equal(land.state.pockets.length, 0);
+});
+
+test("a pocket left in the water rises, and swimming into it gives you a bubble", () => {
+  const game = deep(), p = game.state.player; steps(game, 200); const breath = p.breath; assert.ok(breath < 0.9); use(game, "bubble", 2); const y = game.state.pockets[0].y; steps(game, 25); assert.ok(game.state.pockets[0].y > y);
+  steps(game, 60, { x: 1 }); assert.ok(p.bubble > 0); assert.equal(game.state.pockets.length, 0); assert.equal(p.breath, 1);
+});
+
+test("only so many pockets can hang about, and none go through walls", () => {
+  const game = start(18, 3.5); for (let i = 0; i < 6; i++) { use(game, "bubble", 2, i % 3 - 1); steps(game, 90); } assert.ok(game.state.pockets.length <= P.pocket.most);
+  const wall = start(18, 1.5); use(wall, "bubble", 0, -4); assert.ok(wall.state.pockets[0].z >= 1);
+});
+
+test("a pocket bursts on a flame: the cracked wall falls, and you're thrown back unhurt", () => {
+  const game = start(48.5, 3.5), p = game.state.player, fire = cellsOf(game, "fire")[0]; assert.ok(cellsOf(game, "crack").every(game.solid)); assert.equal(sendTo(game, fire).does, "pocket"); const log = steps(game, 60); assert.ok(log.includes("flare") && log.includes("breach")); assert.ok(cellsOf(game, "crack").every((c) => !game.solid(c))); assert.ok(game.solid(fire));
+  const close = start(50.6, 3.5), q = close.state.player; sendTo(close, fire); steps(close, 60); assert.ok(q.x < 50); assert.equal(q.hearts, 4); assert.equal(p.x, 48.5);
+  const far = start(47, 1.5); use(far, "bubble", 1.5); assert.ok(!steps(far, 60 * P.pocket.time + 5).includes("flare")); // away from a flame, it only fades
+});
+
+test("a pocket smothers a plant slowly, and the whole hedge goes. It's still gone after a reload", () => {
+  const game = start(42, 3.5), vines = cellsOf(game, "vine"); sendTo(game, vines[2]); assert.ok(steps(game, 40).includes("wilt")); assert.ok(vines.every(game.solid)); steps(game, 60 * (P.pocket.wilt + 5 * P.pocket.spread)); assert.ok(vines.every((c) => !game.solid(c)));
+  const back = start(0, 0, { save: readSave(JSON.stringify(game.toSave()), room.id) }); assert.ok(cellsOf(back, "vine").every((c) => !back.solid(c)));
+});
+
+test("an enemy with its armour off is alight, so a pocket bursts on it. With armour on it doesn't", () => {
+  const game = fighting(3), e = foe(game), hp = e.hp; e.phase = "stagger"; e.t = 3; sendTo(game, e); assert.ok(steps(game, 40).includes("flare")); assert.equal(e.hp, hp - P.pocket.damage); assert.equal(e.phase, "stagger");
+  const armoured = fighting(3), a = foe(armoured); Object.assign(a, { armoured: true, phase: "stagger", t: 9 }); sendTo(armoured, a); assert.ok(!steps(armoured, 60).includes("flare"));
+});
+
+test("a pocket can't pass through a cliff, and whoever is after you is aimed at before a plant", () => {
+  const foot = start(26.9, 2.5); foot.usePower("bubble", { x: 31.4, z: 2.5 }); assert.ok(foot.state.pockets[0].x < 28);
+  const game = start(43, 3.5), e = foe(game); Object.assign(e, { x: 40.6, z: 3.5, phase: "chase" }); assert.equal(game.autoAim("bubble").x, 40.6); e.phase = "sleep"; e.x = 37; assert.equal(game.autoAim("bubble").x, 44.5);
+});
+
+test("the hedge explains itself even if you skipped the moves before it, and a reload finishes the wilting", () => {
+  const game = start(3.5, 3.5); assert.equal(game.goalNow().until, "used:bubble"); game.state.player.x = 42.5; assert.equal(game.goalNow().until, "vine");
+  const vines = cellsOf(game, "vine"); sendTo(game, vines[2]); steps(game, 40); const back = start(0, 0, { save: readSave(JSON.stringify(game.toSave()), room.id) }); assert.ok(cellsOf(back, "vine").every((c) => !back.solid(c)));
+});
+
+test("one burst sets off the pockets around it", () => {
+  const game = start(48, 3.5); game.usePower("bubble", { x: 49.4, z: 3.5 }); steps(game, 90); sendTo(game, cellsOf(game, "fire")[0]); assert.equal(steps(game, 60).filter((e) => e === "flare").length, 2);
+});
+
+test("a level needs a flame beside a cracked wall, and the power to use it", () => {
+  assert.throws(() => parseLevel({ ...room, ground: room.ground.map((r) => r.replace("F", ".")) }), /flame/);
+  assert.equal(checkLevel(parseLevel({ ...room, powers: room.powers.filter((p) => p !== "bubble") }), metrics).ok, false);
+});
+
 test("no amount of mashing the moves can break the room or leave you stuck", () => {
   for (let seed = 1; seed <= Number(process.env.SEEDS ?? 150); seed++) {
-    let n = seed * 7919, move = {}, jump = false; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start(), p = game.state.player; playThrough(game, { seconds: random() * 18 });
+    let n = seed * 7919, move = {}, jump = false; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start(), p = game.state.player; playThrough(game, { seconds: random() * 34 });
     for (let t = 0; t < 20 && game.state.mode !== "won"; t += DT) {
       if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) }; if (random() < 0.08) jump = !jump; if (random() < 0.08) use(game, game.powers[Math.floor(random() * 6)], random() * 10 - 5, random() * 10 - 5);
       steps(game, 1, { ...move, jump }); const where = `seed ${seed} at ${t.toFixed(2)}s`;

@@ -240,6 +240,27 @@ export function createView(canvas, game, art, startAngle) {
     const l = new THREE.PointLight("#ffd98a", 7, 6, 1.5); l.position.set(x, yOf(e.height) + 1.2, e.z + 0.6); scene.add(l);
   }
 
+  // ----- flames, plants and cracked walls -----
+  const licks = [], growth = [], cracked = [];
+  for (const c of level.cells) {
+    if (!["fire", "vine", "crack"].includes(c.kind)) continue;
+    const g = new THREE.Group(); g.position.set(c.x, yOf(c.height), c.z); scene.add(g);
+    if (c.kind === "fire") {
+      const metal = lambert("#4b3f49"), rim = lambert("#7a6672"), bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.26, 0.3, 8), metal), lip = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 8), rim); bowl.position.y = 0.55; lip.position.y = 0.7; bowl.castShadow = lip.castShadow = true; g.add(bowl, lip); part(g, 0.16, 0.42, 0.16, 0, 0.21, 0, metal); part(g, 0.5, 0.08, 0.5, 0, 0.04, 0, rim);
+      for (const [r, h, x, z, colour] of [[0.3, 0.85, 0, 0, "#ff8a2b"], [0.18, 0.6, 0.17, 0.08, "#ffb03c"], [0.17, 0.55, -0.17, 0.06, "#ffb03c"], [0.15, 0.5, 0, 0.12, "#fff1c4"]]) { const cone = new THREE.ConeGeometry(r, h, 6); cone.translate(0, h / 2, 0); const m = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: colour })); m.position.set(x, 0.7, z); g.add(m); licks.push(m); }
+      const light = new THREE.PointLight("#ff8a35", 6, 6.5, 1.6); light.position.set(0, 1.4, 0.3); g.add(light); fires.push({ light, g });
+    } else if (c.kind === "vine") {
+      const stem = lambert("#3f7a3c"), leaf = lambert("#64a848"), pale = lambert("#8cc65a"), mats = [stem, leaf, pale].map((m) => ({ m, from: m.color.clone() }));
+      for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * 0.32 + (rnd() - 0.5) * 0.12, z = (i > 2 ? 0.22 : -0.22) + (rnd() - 0.5) * 0.12, h = 1.1 + rnd() * 0.6; part(g, 0.09, h, 0.09, x, h / 2, z, stem).rotation.z = (rnd() - 0.5) * 0.35; for (let k = 0; k < 3; k++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17 + rnd() * 0.1, 0), k % 2 ? pale : leaf); o.position.set(x + (rnd() - 0.5) * 0.3, 0.25 + (k / 2.4) * h, z + (rnd() - 0.5) * 0.3); o.scale.y = 0.7; o.castShadow = o.receiveShadow = true; g.add(o); } }
+      growth.push({ c, g, mats });
+    } else {
+      part(g, 0.94, 1.9, 1, 0, 0.95, 0, worldMapped({ map: brick })); part(g, 1, 0.12, 1.02, 0, 1.95, 0, lambert("#d3ba8e")); const dark = new THREE.MeshBasicMaterial({ color: "#2a1418" });
+      for (const s of [-1, 1]) [[0.1, 1.55, 0.5], [-0.06, 1.15, -0.55], [0.12, 0.75, 0.6], [-0.02, 0.36, -0.4], [0.3, 1.0, 1.1], [-0.28, 0.6, -1.1]].forEach(([z, y, a]) => (part(g, 0.02, 0.5, 0.07, s * 0.48, y, z, dark).rotation.x = a));
+      cracked.push({ c, g });
+    }
+  }
+  const DEAD = new THREE.Color("#8a6a3c"), clearAway = (cells) => { for (const o of [...growth, ...cracked]) if (cells.includes(o.c)) o.g.visible = false; };
+
   // ----- characters -----
   const frames = {};
   for (const [name, s] of Object.entries(art.sprites)) { frames[name] = { w: s.w, h: s.h, t: {} }; for (const [f, rows] of Object.entries(s.frames)) frames[name].t[f] = texture(s.w, s.h, (g) => rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== "." && art.palette[ch]) { g.fillStyle = art.palette[ch]; g.fillRect(x, y, 1, 1); } })), false); }
@@ -331,6 +352,7 @@ export function createView(canvas, game, art, startAngle) {
   // ----- what the moves leave on people: a bubble, a cap of air, and stone round the feet -----
   const airy = (opacity) => new THREE.MeshBasicMaterial({ color: "#c9fff6", transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
   const bubble = new THREE.Group(); { const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 2), airy(0.2)), shine = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.03, 4, 28), airy(0.85)), glint = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.24), airy(0.95)); glint.position.set(-0.45, 0.5, 0.35); bubble.add(shell, shine, glint); for (const m of bubble.children) m.renderOrder = 7; bubble.visible = false; scene.add(bubble); }
+  const pockets = Array.from({ length: game.metrics.powers.pocket.most }, () => { const g = bubble.clone(); g.visible = false; scene.add(g); return g; });
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.38), airy(0.6)); cap.renderOrder = 7; cap.visible = false; scene.add(cap);
   function claws() { const g = new THREE.Group(), m = lambert("#d9bd86"), dark = lambert("#b89a66"); for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.85, 4), i % 2 ? m : dark); c.position.set(Math.cos(a) * 0.52, 0.3, Math.sin(a) * 0.46); c.rotation.set(-Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5); c.castShadow = true; g.add(c); } g.visible = false; g.scale.y = 0.01; scene.add(g); return g; }
   const holds = [claws(), ...state.enemies.map(claws)];
@@ -381,6 +403,14 @@ export function createView(canvas, game, art, startAngle) {
     ray.setFromCamera({ x: (px / width) * 2 - 1, y: 1 - (py / height) * 2 }, camera); plane.constant = -yOf(footing);
     return ray.ray.intersectPlane(plane, hit) ? { x: hit.x, z: hit.z } : null;
   }
+  // What's under the pointer, when that's something tall? The ground behind it is what groundAt would say. things: x, z, how high it starts and ends in steps, and half its width.
+  function thingAt(px, py, things) {
+    const flat = (x, z, y) => screenAt(x, z, yOf(y));
+    return things.filter((t) => {
+      const a = flat(t.x, t.z, t.low), b = flat(t.x, t.z, t.high), e = flat(t.x + right.x * t.half, t.z + right.z * t.half, t.low), wide = Math.hypot(e.x - a.x, e.y - a.y), dx = b.x - a.x, dy = b.y - a.y, k = clamp(((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      return Math.hypot(px - a.x - dx * k, py - a.y - dy * k) < wide;
+    }).sort((a, b) => b.x * near.x + b.z * near.z - a.x * near.x - a.z * near.z)[0] ?? null; // the one in front
+  }
   function screenAt(x, z, y = yOf(footing)) { const v = new THREE.Vector3(x, y, z).project(camera); return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height }; }
 
   // ----- react to what just happened -----
@@ -400,6 +430,13 @@ export function createView(canvas, game, art, startAngle) {
     if (e.type === "land") burst(e.x, y(e.x, e.z), e.z, { ...FX.dust, n: 5, size: 0.08 });
     if (e.type === "splash") burst(e.x, yOf(level.water), e.z, { colours: ["#dcfff6", "#8fdcd6", "#58b8b6"], speed: 1.8, up: 3, size: 0.09, life: 0.5, n: 16, spread: 0.5 });
     const feet = yOf(game.feet(state.player));
+    if (e.type === "pocket" || e.type === "fade") { const k = e.type === "fade" ? e : state.pockets.at(-1); if (k) burst(k.x, yOf(k.y), k.z, FX.air); }
+    if (e.type === "flare") {
+      burst(e.x, yOf(e.y), e.z, { ...FX.spark, n: 60, speed: 6, up: 5, size: 0.12, life: 0.7, spread: 0.8 }); burst(e.x, yOf(e.y), e.z, { ...FX.dust, n: 16, up: 2.4, size: 0.18 }); shake = 0.32;
+      for (const [size, colour, all] of [[2.1, "#ff8a2b", 0.34], [1.4, "#ffd27a", 0.26], [0.8, "#fffbe8", 0.18]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: colour, transparent: true, depthWrite: false })); o.renderOrder = 7; o.position.set(e.x, yOf(e.y), e.z); scene.add(o); brief.push({ o, t: 0, all, at: (k) => { o.scale.setScalar(size * (0.3 + 0.7 * Math.sqrt(k))); o.material.opacity = 0.75 * (1 - k); } }); }
+    }
+    if (e.type === "breach") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.8, c.z, { ...FX.rust, n: 26, spread: 1.1, life: 1.1, size: 0.15 }); shake = 0.36; }
+    if (e.type === "withered") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.3, c.z, { ...FX.dust, colours: ["#8a6a3c", "#a98a52", "#6d5430"], n: 14 }); }
     if (["bubble", "drift", "stream", "pop"].includes(e.type)) burst(e.x, feet + 0.4, e.z, FX.air);
     if (["root", "anchor", "dash", "loose"].includes(e.type)) burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.sand, n: e.type === "loose" ? 8 : 18, up: 2 });
     if (["burst", "pounce", "slam"].includes(e.type)) { burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.sand, n: 36, up: 5 }); shake = 0.2; }
@@ -455,6 +492,9 @@ export function createView(canvas, game, art, startAngle) {
 
     const middle = hero.y + 0.62, sway = calm ? 0 : Math.sin(time * 5) * 0.04; bubble.visible = p.bubble > 0; bubble.position.set(stand.x + near.x * 0.1, middle, stand.z + near.z * 0.1); bubble.rotation.y = yaw; bubble.scale.set(1 + sway, 1 - sway, 1 + sway);
     if (p.bubble && p.bubble < 1.5 && !calm) bubble.visible = Math.floor(time * 10) % 2 === 0; // about to pop
+    pockets.forEach((g, i) => { const k = state.pockets[i]; g.visible = !!k && (k.t > 1.2 || calm || Math.floor(time * 10) % 2 === 0); if (!k) return; const size = 0.72 * clamp(k.age / 0.3, 0.15, 1); g.position.set(k.x, yOf(k.y) + sway, k.z); g.rotation.y = yaw; g.scale.set(size * (1 + sway), size * (1 - sway), size * (1 + sway)); });
+    for (const { c, g, mats } of growth) if (c.wilt !== undefined && g.visible) { const k = clamp(1 - c.wilt / game.metrics.powers.pocket.wilt, 0, 1); g.scale.y = 1 - k * 0.6; for (const { m, from } of mats) m.color.lerpColors(from, DEAD, Math.min(1, k * 1.5)); }
+    if (!calm) licks.forEach((m, i) => { m.scale.y = 1 + Math.sin(time * 11 + i * 2.1) * 0.18 + Math.sin(time * 27 + i) * 0.08; });
     cap.visible = p.drift > 0 && (p.air || p.swim) && !p.bubble; cap.position.set(stand.x, hero.y + 1.35 + sway, stand.z);
     if (p.dash) burst(p.x, yOf(feet) + 0.35, p.z, p.dash.wet ? { ...FX.air, n: 3 } : { ...FX.sand, n: 3, up: 1.4 });
     holding(holds[0], p.rooted > 0, p.x, yOf(p.ground), p.z, dt); state.enemies.forEach((e, i) => holding(holds[i + 1], e.alive && e.rooted > 0, e.x, yOf(e.ground), e.z, dt));
@@ -528,12 +568,13 @@ export function createView(canvas, game, art, startAngle) {
   // put back anything a save already built
   for (const c of level.cells) { if (c.block) makeBlock(c, true); if (c.bridge) makeBridge(c, true); }
   if (gateCells.some((c) => c.broken)) bars.visible = false;
+  clearAway(level.cells.filter((c) => c.broken));
   for (const s of studies) if (s.cell.broken) s.g.visible = false;
   resize(); const watch = new ResizeObserver(resize); watch.observe(canvas);
   const heights = new Map(studies.map((s) => [s.name, new THREE.Box3().setFromObject(s.g).max.y + 0.35]));
 
   return {
-    draw, handle, groundAt, screenAt, renderer, scene, camera,
+    draw, handle, groundAt, thingAt, screenAt, renderer, scene, camera,
     icon: (name, frame = "0") => frames[name].t[frame].image,
     topOf: (s) => heights.get(s.name),
     get angle() { return angle; }, get tilt() { return (tilt * 180) / Math.PI; }, get landing() { return landing; },

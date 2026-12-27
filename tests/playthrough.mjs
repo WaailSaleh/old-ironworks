@@ -114,7 +114,7 @@ try {
   await play.jump(false); await play.walk(null); await tick(20); await note("the end");
   if (!(await page.evaluate(() => { const e = new KeyboardEvent("keydown", { code: "Space", key: " ", repeat: true, bubbles: true, cancelable: true }); document.activeElement.dispatchEvent(e); return e.defaultPrevented; }))) problems.push("holding Space into the end would press Play again");
   const s = now.stats; console.log(`  finished: ${JSON.stringify({ time: Math.round(s.time), firstTry: s.firstTry, wrong: s.wrong, falls: s.falls })}`);
-  if (moves ? !(now.used === 6 && reloaded) : given ? !(now.bridge && now.gate && now.foe && reloaded) : jumpy ? jumps < 5 : s.firstTry !== 8 || s.wrong !== 1) problems.push(`the score is wrong: ${JSON.stringify(s)}`);
+  if (moves ? !(now.used === 7 && reloaded) : given ? !(now.bridge && now.gate && now.foe && reloaded) : jumpy ? jumps < 5 : s.firstTry !== 8 || s.wrong !== 1) problems.push(`the score is wrong: ${JSON.stringify(s)}`);
   if (await page.evaluate(() => localStorage.getItem("save/" + window.game.level.id))) problems.push("a finished game left its save behind");
   await page.locator(".end .main").click(); await page.waitForTimeout(100); if (await page.evaluate(() => window.game.state.unlocked.length !== window.game.level.given.length || window.game.level.cells.some((c) => c.bridge || c.broken) || window.game.state.mode !== "play")) problems.push("Play again didn't start a fresh game");
 } catch (e) { failed = e; if (shots) await page.screenshot({ path: `${shots}/failed.png` }).catch(() => {}); }

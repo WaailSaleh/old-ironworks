@@ -30,6 +30,7 @@ One small level that proves one idea: understanding a material is what gives you
 | One key turns the view a quarter turn, in every level | You asked for it 26 December 2026. Built, waiting for your playtest |
 | One tilted camera, 30 degrees by default. 45 and 60 are options in the Help menu | Agreed 27 December 2026 |
 | Oxygen gives Bubble, Dash and Slow fall. Silicon gives Root, Dash and Burst | You chose these 27 December 2026. They replace the oxygen and sand abilities in the brief. Built in the element room, waiting for your playtest |
+| Bubble also leaves pockets of oxygen, made from water or air. Flames make them burst, which hurts enemies and brings down cracked walls. Plants wilt in them | You asked for it 27 December 2026. Built in the element room, waiting for your playtest. Oxygen feeds a flame but doesn't burn, and plants die because it pushes out carbon dioxide. Study facts on both need sources |
 | The three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
 | An original world, with no names or characters from Fullmetal Alchemist | Proposed |
@@ -141,10 +142,11 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `height` is in steps, or in parts of a step if `height_unit` is set. An easy jump gets up 1.3 steps, or crosses 2 cells.
 - `low_jump` gives a level the lower jump, which can't get up one step. Levels from before there was jumping need it, or Block can be skipped.
 - `pit` cells put you back on the last solid ground. `water` cells need `water_level`, in steps, and their height is the bed.
+- `vine` cells are plants that block the way until a pocket smothers them. `crack` cells are walls that a burst brings down, and need a `fire` cell beside them.
 - `material` can be `null` in a level with nothing to study. The camera's angles, and which one it starts with, are in `data/metrics.json`.
-- `powers` lists the powers you have from the start. Nothing in the level has to teach those. The level check ignores the oxygen and silicon moves, so for now a level that gives them has to be possible without them. `enemy_armour` set to `false` starts enemies without armour.
+- `powers` lists the powers you have from the start. Nothing in the level has to teach those. The level check knows a pocket can clear plants and cracked walls. It ignores the other oxygen and silicon moves, so a level that gives them has to be possible without them. `enemy_armour` set to `false` starts enemies without armour.
 - `enemy_wakes_on` is the power whose unlock wakes the enemy. Coming close does too.
-- `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy`, `gate` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at.
+- `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy`, `gate`, `vine`, `crack` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at. With `close`, a hint shows whenever you're that near its mark, ahead of earlier ones.
 - `lines` are messages for events such as `wake`.
 
 A level passes if the exit can be reached with easy jumps, every power is needed even with perfect ones, and there's nowhere to get trapped.
@@ -215,6 +217,13 @@ One thread each, in order.
 6. **Second material.** Data only, plus models for its study objects in `src/render.js`. *Done when* you can play it to the end.
 
 **Now:** level 1, described in `briefs/level-1.md`. It's newer than this file, and wins where they disagree. Milestone 1, the movement room, is built on the `level-1` branch and waiting for your playtest: pick a camera angle, and say whether jumping feels right. Milestone 2 starts after that.
+
+**Next, asked for by the owner on 27 December 2026.** Not started. The owner is writing the prompt for it:
+
+- Swords cut plants. Today a blade only hurts enemies, and only a pocket or a burst clears `vine` cells.
+- Swinging is separate from making a bridge. Today Shape does both, and picks one by what you aim at.
+- Buttons for hands and items, which never use alchemy. The brief's "Controls" section has a first layout.
+- After that, a new look and layout for the powers and the rest of the screen.
 
 Later: ten materials, plus combinations such as bronze.
 

@@ -10,10 +10,10 @@ const stage = document.getElementById("stage"), title = document.getElementById(
 const load = async (name) => { const r = await fetch(new URL(`../data/${name}.json`, import.meta.url)); if (!r.ok) throw new Error(`data/${name}.json didn't load (${r.status})`); return r.json(); };
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* private windows can refuse; the game still works */ } } };
 const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const SAVES_ON = new Set(["test", "unlock", "block", "lowered", "bridge", "strip", "gate", "crumble", "enemy_down", "respawn"]);
+const SAVES_ON = new Set(["test", "unlock", "block", "lowered", "bridge", "strip", "gate", "crumble", "breach", "wilt", "withered", "enemy_down", "respawn"]);
 const QUALITY = [[0.75, 512], [1, 1024], [1.5, 1024], [2, 1024], [2, 2048]]; // how sharp, and how fine the shadows are: steps down by itself on a slow device
 let touching = matchMedia("(hover: none) and (pointer: coarse)").matches;
-const FREEZE = { clang: 0.04, hit: 0.07, strip: 0.09, crash: 0.09, hurt: 0.08, crumble: 0.06, enemy_down: 0.12 };
+const FREEZE = { clang: 0.04, hit: 0.07, strip: 0.09, crash: 0.09, hurt: 0.08, crumble: 0.06, enemy_down: 0.12, flare: 0.07 };
 const sound = createSound(store.get("sound") !== "off");
 
 function run(content, save, open) {
@@ -58,7 +58,7 @@ function run(content, save, open) {
 
   // ----- keyboard and mouse -----
   const use = (how) => { wanted = state.selected === "block" ? 0.2 : 0.6; aimWith = how; }; // a click during the pause between uses waits its turn, except that a double click shouldn't raise a block and lower it again
-  const aimPoint = () => { const p = state.player, at = pointer.used && view.groundAt(pointer.x, pointer.y); return at || { x: p.x + p.look.x * 1.5, z: p.z + p.look.z * 1.5 }; };
+  const aimPoint = () => { const p = state.player, at = pointer.used && (view.thingAt(pointer.x, pointer.y, game.aimable(state.selected)) ?? view.groundAt(pointer.x, pointer.y)); return at || { x: p.x + p.look.x * 1.5, z: p.z + p.look.z * 1.5 }; };
   listen(window, "keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (KEYS[e.code]) keys.add(e.code); // always track what's held, so walking carries on after a panel closes

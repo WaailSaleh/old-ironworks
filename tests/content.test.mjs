@@ -52,7 +52,7 @@ test("every GitHub action is pinned to a commit and listed in TOOLS.md", () => {
 
 test("every reason a power can fail has words", () => {
   const powers = read("powers"), source = readFileSync(new URL("../src/rules.js", import.meta.url), "utf8");
-  for (const [p, whys] of Object.entries({ block: ["water", "wall", "gate", "other"], shape: ["gate"], break: ["object", "bare", "other"], bubble: ["dry"], stream: ["dry"], drift: ["ground"], root: ["air", "wet"], dash: ["air", "wet"], burst: ["air", "wet"] })) for (const w of whys) { assert.ok(powers[p].fails[w], `${p}: ${w}`); assert.ok(source.includes(`"${w}"`), `rules.js never says "${w}"`); }
+  for (const [p, whys] of Object.entries({ block: ["water", "wall", "gate", "other"], shape: ["gate"], break: ["object", "bare", "other"], stream: ["dry"], drift: ["ground"], root: ["air", "wet"], dash: ["air", "wet"], burst: ["air", "wet"] })) for (const w of whys) { assert.ok(powers[p].fails[w], `${p}: ${w}`); assert.ok(source.includes(`"${w}"`), `rules.js never says "${w}"`); }
 });
 
 test("every sprite is complete", (t) => {

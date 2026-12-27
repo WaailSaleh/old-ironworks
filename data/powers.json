@@ -40,8 +40,7 @@
   "bubble": {
     "name": "Bubble",
     "element": "Oxygen",
-    "how": ["Underwater, wrap yourself in air.", "You can breathe, and you stop sinking."],
-    "fails": { "dry": "You need to be in water for a bubble." }
+    "how": ["In water, use it on yourself to breathe and stop sinking.", "Aim further off, in water or air, to leave a pocket of oxygen.", "A flame makes it burst. Plants wilt in it, because it pushes out the carbon dioxide they need."]
   },
   "stream": {
     "name": "Dash",

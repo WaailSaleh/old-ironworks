@@ -116,6 +116,11 @@ function tryMoves(game, memo) {
   if (p.lost || p.dash || p.leap || p.push) return { wait: true };
   if (p.rooted) return p.holding ? { wait: true } : { move: { x: 0, z: 0, jump: true } };
   if (foe && !p.air && !p.swim && foe.phase !== "stagger" && near(p, foe) < 4.4) return state.cool <= 0 ? { use: "root", at: foe } : { wait: true };
+  if (kind === "vine" || kind === "crack") { // stand back, then send a pocket at it
+    const at = level.cells[goal.mark[1] * level.cols + goal.mark[0]], stand = level.cells[goal.mark[1] * level.cols + goal.mark[0] - 3];
+    if (p.air || p.swim || near(p, stand) > 0.3) return travel(game, stand, memo);
+    return state.cool > 0 || state.pockets.length ? { wait: true } : { use: "bubble", at };
+  }
   if (kind !== "used") return travel(game, level.exit, memo);
   if (power === "drift" && p.air && !p.swim) return state.cool <= 0 ? { use: "drift", at: { x: p.x + 1, z: p.z } } : { wait: true };
   const spot = level.cells[goal.mark[1] * level.cols + goal.mark[0]];

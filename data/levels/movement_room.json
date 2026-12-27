@@ -5,7 +5,7 @@
   "intro": "A place to try jumping and swimming. Nothing here can hurt you.",
   "material": null,
   "test_room": true,
-  "view": 2,
+  "view": 0,
   "height_unit": 0.5,
   "water_level": 2.3,
   "legend": {

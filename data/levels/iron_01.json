@@ -6,6 +6,7 @@
   "material": "iron",
   "enemy_wakes_on": "break",
   "low_jump": true,
+  "view": 1,
   "legend": {
     "#": "wall",
     ".": "floor",

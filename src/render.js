@@ -229,8 +229,13 @@ export function createView(canvas, game, art) {
     const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = true;
     const blob = new THREE.Mesh(new THREE.PlaneGeometry(s.w * PX * 0.95, 0.62), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false })); blob.rotation.x = -Math.PI / 2;
     scene.add(mesh, blob);
-    const corner = geo.attributes.position, half = (s.w * PX) / 2;
-    const upright = () => { const depth = (camera.position.y - mesh.position.y) * Math.sin(tilt) + (camera.position.z - mesh.position.z) * Math.cos(tilt), lean = ((camera.position.x - mesh.position.x) * s.h * PX * tall() * Math.sin(tilt)) / depth * mesh.scale.x; corner.setX(0, lean - half); corner.setX(1, lean + half); corner.needsUpdate = true; };
+    mesh.matrixAutoUpdate = false;
+    // Turn first, then stretch for the camera's tilt, then cancel perspective's lean. Any other order skews a turned sprite.
+    const upright = () => {
+      const { position: at, scale, rotation } = mesh, depth = (camera.position.y - at.y) * Math.sin(tilt) + (camera.position.z - at.z) * Math.cos(tilt), lean = ((camera.position.x - at.x) * Math.sin(tilt)) / depth;
+      const c = Math.cos(rotation.z), s = Math.sin(rotation.z), up = [s * scale.x * scale.y, c * scale.y];
+      mesh.matrix.set(c * scale.x + lean * up[0], -s + lean * up[1], 0, at.x, up[0], up[1], 0, at.y, 0, 0, 1, at.z, 0, 0, 0, 1); mesh.matrixWorldNeedsUpdate = true;
+    };
     return { mesh, mat, blob, y: null, upright, show(name, frame, flip) { const t = frames[name]?.t; mat.map = t?.[frame] ?? Object.values(t)[0]; mesh.scale.x = flip ? -1 : 1; } };
   }
   const dropMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (Math.hypot(x - 7.5, y - 7.5) < 8) g.fillRect(x, y, 1, 1); }, false), ringMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 8 && d > 5.6) g.fillRect(x, y, 1, 1); } }, false);

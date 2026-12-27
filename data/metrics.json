@@ -5,7 +5,7 @@
   "jump": { "height": 1.45, "rise_gravity": 22, "fall_gravity": 32, "cut": 2.6, "max_fall": 16, "grace": 0.1, "early": 0.1, "grab": 0.35, "grab_time": 0.16 },
   "low_jump": { "height": 0.8, "grab": 0 },
   "swim": { "speed": 3.0, "up": 3.2, "sink": 1.3, "ease": 9, "plunge": 4, "deep": 0.7, "reach": 0.6, "leap": 0.35 },
-  "camera": { "angles": [45, 37, 30], "fight": 45, "ahead": 1.6 },
+  "camera": { "angles": [60, 45, 30], "fight": 45, "ahead": 1.6 },
   "study_reach": 1.75,
   "powers": {
     "block": { "reach": 3.2, "cooldown": 0.45, "damage": 1, "max_blocks": 4 },

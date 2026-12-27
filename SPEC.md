@@ -8,7 +8,9 @@ A fresh AI thread needs only this file, `TOOLS.md` and the repo.
 
 A small game that proves one idea: understanding a material is what gives you power over it.
 
-**Out for now:** open world, crafting, multiplayer, image generators.
+**Out for now:** image generators.
+
+**Reopened, but not built:** crafting, multiplayer and an open world. The decisions table says how far each has got.
 
 ## Decisions
 
@@ -48,6 +50,9 @@ A small game that proves one idea: understanding a material is what gives you po
 | The three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
 | An original world, with no names or characters from Fullmetal Alchemist | Proposed |
+| Crafting | Reopened 27 December 2026. It was out for now. The order is fixed: an inventory with a limit on what you can carry, then items whose recipes you learn by using them, then powers that can spend what you carry. Each waits until the one before has shipped and been checked |
+| Multiplayer | Reopened 27 December 2026. It was out for now. Co-op dungeons come first and need a design before any code. Player against player waits for that design. Everything must still be possible to finish alone |
+| Open world, with places made by a generator | Reopened 27 December 2026. It was out for now. A short trial comes first, to measure how many generated levels pass the level check and how long each takes. The oasis and the ironworks stay built by hand |
 
 ## The loop
 

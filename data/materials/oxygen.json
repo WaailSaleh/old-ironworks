@@ -8,6 +8,7 @@
       "id": "oxygen.1",
       "title": "What it is",
       "study_object": "water weed",
+      "model": "weed",
       "power": "bubble",
       "facts": [
         {
@@ -121,6 +122,7 @@
       "id": "oxygen.2",
       "title": "How it moves",
       "study_object": "bubble vent",
+      "model": "vent",
       "power": "stream",
       "facts": [
         {
@@ -234,6 +236,7 @@
       "id": "oxygen.3",
       "title": "What it does to metal",
       "study_object": "rusted anchor",
+      "model": "anchor",
       "power": "drift",
       "facts": [
         {

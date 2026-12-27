@@ -1,6 +1,6 @@
-# The old ironworks
+# Ironworks
 
-A short browser game for desktop and phone. You study iron by striking it, heating it and looking closely, then answer questions to prove you understand it. Each proof unlocks a power: raise blocks, shape bridges, or break rusted gates and armour.
+A short browser game for desktop and phone. You study a material by striking it, heating it and looking closely, then answer questions to prove you understand it. Each proof unlocks a power. Oxygen lets you breathe under water, dash through a current and fall slowly. Iron lets you raise blocks, shape bridges, and break rusted gates and armour.
 
 **Play it:** https://ironworks.jidka.org (coming soon)
 

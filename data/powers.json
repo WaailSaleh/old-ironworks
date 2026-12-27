@@ -78,7 +78,7 @@
       "Hold jump as you do it to shoot up and out."
     ],
     "fails": {
-      "dry": "This is the water dash. On land, use the silicon one."
+      "dry": "This only works in water."
     }
   },
   "drift": {

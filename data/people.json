@@ -7,5 +7,9 @@
   "figure": {
     "name": "Hooded stranger",
     "sprite": "figure"
+  },
+  "woman": {
+    "name": "A kind woman",
+    "sprite": "woman"
   }
 }

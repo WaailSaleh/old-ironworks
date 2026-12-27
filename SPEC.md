@@ -1,14 +1,14 @@
-# Spec: the iron level
+# Spec: Ironworks
 
-Draft for your approval, 25 December 2026. A first playable exists: one iron level in a browser, on desktop and phone, waiting for your playtest. The repo is public, and a workflow tests every pull request. It covers three study objects with quizzes, three powers, one enemy and saving.
+Draft for your approval, first written 25 December 2026. Two places can be played in a browser, on desktop and phone: the lake, where you wake under water and learn oxygen, and the ironworks, where you learn iron and fight. Both wait for your playtest. The repo is public, and a workflow tests every pull request.
 
 A fresh AI thread needs only this file, `TOOLS.md` and the repo.
 
 ## What we're building
 
-One small level that proves one idea: understanding a material is what gives you power over it.
+A small game that proves one idea: understanding a material is what gives you power over it.
 
-**Out for now:** open world, crafting, multiplayer, image generators. The story, and levels for oxygen and silicon, come next: see "Now" below.
+**Out for now:** open world, crafting, multiplayer, image generators. The oasis and silicon come next: see "Now" below.
 
 ## Decisions
 
@@ -17,6 +17,7 @@ One small level that proves one idea: understanding a material is what gives you
 | Runs in the browser, mainly on desktop computers | Agreed 25 December 2026 |
 | Phones too: lighter combat, everything else the same | Agreed 25 December 2026 |
 | Godot as the engine | Reopened. Agreed before the browser target. The first playable is web code because Godot couldn't be run where it was built |
+| The game is called Ironworks | You chose it 27 December 2026 |
 | Iron first, with layers that every material reuses | Agreed |
 | Quiz on materials and how they're made, written with AI | Agreed |
 | Pixel sprites in a real 3D world | Agreed |
@@ -34,9 +35,11 @@ One small level that proves one idea: understanding a material is what gives you
 | The player has a sword from the start. It never uses alchemy, does nothing to armour, and cuts a hedge in one swing | Agreed 27 December 2026. Built. It also works under water, which is a guess |
 | Shape only makes bridges | Agreed 27 December 2026. Built |
 | Screen layout: Handheld. A panel holds every button and word, with nothing written over the picture on a phone. Powers can be sorted by element, type, newest, most used or your own order | You picked it 27 December 2026 from mock-ups. Built, waiting for your playtest |
-| The main game runs lake, oasis, ironworks and back. The oasis is the hub, and replaces the town in the brief | Drafts approved 27 December 2026. Not built |
-| Pressing Start opens a map that shows only the places you know | Drafts approved 27 December 2026. Built, waiting for your playtest. Only the ironworks can be visited so far |
-| Everyone's words go in one shared box. Pausing has three tabs: Game, Map and Powers | Drafts approved 27 December 2026. Built, waiting for your playtest. The box is in the speech room until the story needs it |
+| The main game runs lake, oasis, ironworks and back. The oasis is the hub, and replaces the town in the brief | Drafts approved 27 December 2026. The lake is built, waiting for your playtest. Until the oasis exists, finishing the lake opens the ironworks |
+| Waking under water never hurts you. Each kind of bad water gives way to one oxygen power | Built 27 December 2026, waiting for your playtest |
+| The first breath brings back a short memory of a kind woman. It plays once and can be skipped | Script waiting for your approval |
+| Pressing Start opens a map that shows only the places you know | Drafts approved 27 December 2026. Built, waiting for your playtest. The lake and the ironworks can be visited so far |
+| Everyone's words go in one shared box. Pausing has three tabs: Game, Map and Powers | Drafts approved 27 December 2026. Built, waiting for your playtest. The memory at the lake uses it |
 | Progress is kept in the player's browser, and carries between places. The game asks the browser not to clear it, and the title says so when a browser refuses to save | You asked for it 27 December 2026. Built. It doesn't follow a player to another browser or device |
 | Oxygen is learned from water weed, a bubble vent and a rusted anchor. Silicon is learned from sand, lightning glass and sandstone | Drafts approved 27 December 2026. The 18 facts are written, and a second reader checked them. Waiting for your approval |
 | Power buttons light up when they'd do something from where you stand | Agreed 27 December 2026 for the normal game. Built. A later hard mode won't light them: players have to know |
@@ -56,10 +59,23 @@ One small level that proves one idea: understanding a material is what gives you
 | How is it made? | Forge | Shape | Nothing. The sword does the hitting | Bridge a gap |
 | How does it fail? | Rusted beam | Break | Strips armour | Crumble a gate |
 
+**In the lake,** the same loop with oxygen, and no enemy:
+
+| Layer | Study | Power | Gets you through |
+|---|---|---|---|
+| What is it? | Water weed | Bubble | Stale water, which has no oxygen left to breathe |
+| How is it made? | Bubble vent | Dash | A current that's faster than you can swim |
+| How does it fail? | Rusted anchor | Slow fall | Water that drags you to the bottom |
+
+- It's dark, with a heartbeat, until the first bubble. You can't die: bad water turns you back or carries you back.
+- A hedge of weeds teaches the sword before any power is needed.
+
 ## World and look
 
 - A real 3D scene, drawn with three.js. Blocks, iron shapes, textures and sounds are made in code, with no 3D models.
 - Characters are flat pixel cards, drawn by Claude. They cast shadows but don't take light.
+- `data/looks.json` holds the colours, light and fog of each kind of place. A level names one with `look`. `src/scenery.js` makes the plants, rocks and other props, which are only for show.
+- A memory shows its own small place, described in `data/scenes/`. The pictures can be changed there without touching code.
 - Later art needs a style guide first. Record each file's tool, prompt, date and licence.
 
 ## Content is data
@@ -70,10 +86,14 @@ index.html                 page and title screen
 package.json               npm start, npm test, npm run playthrough, npm run build
 jidka.json                 what the host serves
 .github/workflows/         the checks, then the deploy
-data/game.json             which level loads, and which test rooms the title screen offers
+data/game.json             the name, which level a new game and an old save load, and which test rooms the title screen offers
 data/materials/iron.json   facts and questions
 data/levels/iron_01.json   the level
-data/materials/oxygen.json, silicon.json   written, but no level uses them yet
+data/materials/oxygen.json    learned in the lake
+data/materials/silicon.json   written, but no level uses it yet
+data/levels/lake.json      the lake, where a new game starts
+data/scenes/memory.json    the place shown in the memory
+data/looks.json            colours, light and fog
 data/map.json              the places, where they are, and which one you start at
 data/people.json           who can speak, and their pictures
 data/levels/speech_room.json     a room for the box everyone's words go in
@@ -109,7 +129,7 @@ A material, cut to one fact and question:
       }]}]}]}
 ```
 
-A real layer has three facts (`strike`, `heat`, `look`, in order) with two questions each. The game shuffles the options. `model` picks how the study object looks: `rock`, `hearth` or `girder`.
+A real layer has three facts (`strike`, `heat`, `look`, in order) with two questions each. The game shuffles the options. `model` picks how the study object looks: `rock`, `hearth` or `girder`, or `weed`, `vent` or `anchor` under water.
 
 ## Quiz and AI
 
@@ -155,13 +175,15 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `height` is in steps, or in parts of a step if `height_unit` is set. An easy jump gets up 1.3 steps, or crosses 2 cells.
 - `low_jump` gives a level the lower jump, which can't get up one step. Levels from before there was jumping need it, or Block can be skipped.
 - `pit` cells put you back on the last solid ground. `water` cells need `water_level`, in steps, and their height is the bed.
+- `stale`, `current` and `undertow` cells are water that only Bubble, Dash and Slow fall get through. `current` in the level is the way it pushes, as `[x, z]`. Its speeds are in `data/metrics.json`.
+- `dark_until_breath` keeps a level dark until the first bubble. `props` and `people` are only for show.
 - `vine` cells are plants that block the way until the sword cuts them or a pocket smothers them. They never need a power. `crack` cells are walls that a burst brings down, and need a `fire` cell beside them.
 - `material` can be `null` in a level with nothing to study. The camera's angles, and which one it starts with, are in `data/metrics.json`.
 - `powers` lists the powers you have from the start. Nothing in the level has to teach those. The level check knows the sword clears plants, and a pocket clears cracked walls. It ignores the other oxygen and silicon moves, so a level that gives them has to be possible without them. `enemy_armour` set to `false` starts enemies without armour.
 - `enemy_wakes_on` is the power whose unlock wakes the enemy. Coming close does too.
 - `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy`, `gate`, `vine`, `crack` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at. With `close`, a hint shows whenever you're that near its mark, ahead of earlier ones.
 - `lines` are messages for events such as `wake`, and `try` is the advice after a fall. `end` is what the last screen says.
-- `scenes` are talks. `when` is `arrive`, or anything `until` takes. Each line has `text`, and may have `who` and up to three `choices`. `skip` allows skipping. Each scene plays once, and its `id` starts with the level's.
+- `scenes` are talks. `when` is `arrive`, or anything `until` takes. Each line has `text`, and may have `who` and up to three `choices`. `skip` allows skipping. `after` waits that many seconds, and `place` shows a place from `data/scenes/` instead of the level. Each scene plays once, and its `id` starts with the level's.
 
 A level passes if the exit can be reached with easy jumps, every power is needed even with perfect ones, and there's nowhere to get trapped.
 
@@ -241,7 +263,7 @@ One thread each, in order.
 
 **Now:** the main game, in four milestones, described in `briefs/main-game.md`. The owner keeps that file outside the repo. It's newer than this one, and wins where they disagree. In order: the frame (the new look, map, menus and saves that carry between places), the lake, the oasis, then the ironworks and home.
 
-**Next, agreed with the owner on 27 December 2026.** Steps 1 and 2 are done, and the owner has played step 2. Step 3 is part of the frame, the first milestone above, which is built and waiting to be played.
+**Next, agreed with the owner on 27 December 2026.** Steps 1 and 2 are done, and the owner has played step 2. Step 3 is part of the frame. The frame and the lake are built and waiting to be played. The oasis is next.
 
 1. **Mock-ups** of the whole screen, in this order: phone upright in a fight, phone sideways, desktop, choosing between many powers, then the Help and powers screen.
 2. **Hands apart from alchemy**, built to the layout the owner picked:
@@ -273,5 +295,5 @@ Also later, asked for by the owner on 26 December 2026:
 - **Engine:** any thread can run and test web-native, and it's already where players are. Godot brings an editor and easier desktop and console export, but every thread has to install it.
 - **Should powers use the facts?** A blind tester finished the level and liked the powers, but learned nothing from using them. For example, salt water could weaken the gate before Break works on it.
 - **Should a wrong answer cost something?** Today you can guess your way through.
-- **Powers in the ironworks:** players will arrive with Dash and Burst, which could skip the ledge or the canal. The plan is to redesign the level, not take powers away.
-- **Name:** none yet. "The old ironworks" is only the level's title.
+- **Powers in the ironworks:** a test shows the lake's powers can't skip anything there. Silicon's Dash and Burst could. The plan is to redesign the level, not take powers away.
+- **The sword under water:** it works there, and the lake's hedge needs it. That was a guess.

@@ -5,7 +5,7 @@ import { openGame } from "../tools/browser.mjs";
 
 const shots = process.argv[2]; if (shots) mkdirSync(shots, { recursive: true });
 const SIZES = [[320, 568, 1], [360, 640, 1], [390, 780, 1], [430, 932, 1], [568, 320, 1], [667, 375, 1], [740, 330, 1], [800, 360, 1], [932, 430, 1], [768, 1024, 1], [1024, 768, 1], [500, 900, 0], [960, 540, 0], [1280, 720, 0], [1920, 1080, 0]];
-const SCREENS = ["title", "rooms", "settings", "map", "play", "one power", "four powers", "nine powers", "study", "studied", "quiz", "answered", "unlock", "menu", "menu map", "menu powers", "powers", "fell", "end"], TALKS = ["talk", "choices"];
+const SCREENS = ["title", "rooms", "settings", "map", "play", "one power", "four powers", "nine powers", "study", "studied", "quiz", "answered", "unlock", "menu", "menu map", "menu powers", "powers", "fell", "end"], TALKS = ["talk", "choices"], LAKE = ["title", "map", "play", "one breath", "study", "unlock", "three powers", "memory", "end"], WORKS = { schema_version: 2, here: "ironworks", known: ["lake", "ironworks"], people: null, carried: { unlocked: [], learned: [], selected: null, uses: {}, seen: [] }, places: {} };
 
 const measure = (touch) => {
   const out = [], name = (e) => `"${(e.getAttribute("aria-label") || e.textContent || e.className).trim().slice(0, 30)}"`, seen = (e) => e.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) ?? e.offsetParent !== null;
@@ -35,7 +35,7 @@ const measure = (touch) => {
 const show = (want) => {
   const press = (text) => [...document.querySelectorAll("#title button")].find((b) => b.textContent === text).click(); if (["title", "rooms", "settings", "map"].includes(want)) return want !== "title" && press({ map: "Start", rooms: "Test rooms", settings: "Settings" }[want]);
   const g = window.game, a = g.act, s = g.state, know = (...p) => { s.unlocked = p; s.selected = p.at(-1); }; g.begin();
-  if (want === "one power") know("block"); if (want === "four powers") know("block", "shape", "break", "drift"); if (["nine powers", "powers", "menu powers"].includes(want)) know("block", "shape", "break", "bubble", "stream", "drift", "root", "dash", "burst");
+  if (want === "one power") know("block"); if (want === "one breath") know("bubble"); if (want === "three powers") { know("bubble", "stream", "drift"); s.stats.used.push("bubble"); s.seen = g.level.scenes.map((o) => o.id); } if (want === "memory") { s.stats.used.push("bubble"); for (let i = 0; i < 120; i++) g.advance(1 / 60, false); } if (want === "four powers") know("block", "shape", "break", "drift"); if (["nine powers", "powers", "menu powers"].includes(want)) know("block", "shape", "break", "bubble", "stream", "drift", "root", "dash", "burst");
   if (["study", "studied", "quiz", "answered", "unlock"].includes(want)) { const o = g.level.studies[0]; Object.assign(s.player, { x: o.x, z: o.z + 1 }); s.player.ground = g.top(g.cellAt(o.x, o.z + 1)); g.advance(1 / 60, false); a.openStudy(); a.runTest("strike"); if (want !== "study") { a.runTest("heat"); a.runTest("look"); } if (!/^stud/.test(want)) a.startQuiz(); if (want === "answered") a.answer((s.study.question.right + 1) % 4); if (want === "unlock") while (s.study.phase === "quiz") { a.answer(s.study.question.right); a.next(); } }
   if (want === "menu") a.menu(); if (want === "menu map") a.menu("Map"); if (want === "menu powers") a.menu("Powers"); if (want === "powers") a.powers(); if (want === "fell") { s.mode = "dead"; s.dead = 0; } if (want === "end") { const x = g.level.exit; Object.assign(s.player, { x: x.x, z: x.z, ground: g.top(g.cellAt(x.x, x.z)) }); }
   if (want === "choices") { g.advance(1 / 60, false); a.skip(); s.player.x = 6.5; }
@@ -48,19 +48,19 @@ let wrong = 0;
   await page.locator("#play").tap(); await page.locator(".map-screen .main").tap(); await page.waitForFunction(() => !window.game.paused).catch(() => problems.push("the game won't start without saves"));
   for (const p of problems) { wrong++; console.log(`  no saves: ${p}`); } await close();
 }
-const jobs = SIZES.flatMap((size) => [[...size, null, SCREENS], [...size, "speech_room", TALKS]]), work = async () => { for (let job; (job = jobs.shift()); ) {
-  const [width, height, touch, level, screens] = job;
+const jobs = SIZES.flatMap((size) => [[...size, null, SCREENS, WORKS], [...size, null, LAKE], [...size, "speech_room", TALKS]]), work = async () => { for (let job; (job = jobs.shift()); ) {
+  const [width, height, touch, level, screens, trip] = job, where = level ?? (trip ? "works" : "lake");
   const { page, problems, load, tick, close } = await openGame({ width, height, phone: !!touch, level });
-  await page.addInitScript(() => { try { if (!sessionStorage.getItem("keep")) localStorage.clear(); localStorage.setItem("hints", "Always on"); } catch { /* the blank page before the first load */ } }); // each screen starts fresh
+  await page.addInitScript((trip) => { try { if (!sessionStorage.getItem("keep")) { localStorage.clear(); if (trip) localStorage.setItem("save/game", trip); } localStorage.setItem("hints", "Always on"); } catch { /* the blank page before the first load */ } }, trip ? JSON.stringify(trip) : null); // each screen starts fresh
   for (const screen of screens) {
     await page.evaluate(() => { if (location.protocol !== "about:") sessionStorage.removeItem("keep"); }); await load(); await page.evaluate(show, screen);
-    if (/^(four|nine|menu p|powers)/.test(screen)) { // buttons are made when a place opens, so arrive knowing them
+    if (/^(three|four|nine|menu p|powers)/.test(screen)) { // buttons are made when a place opens, so arrive knowing them
       await page.evaluate(() => { sessionStorage.setItem("keep", "1"); window.game.act.leave(); }); await load(); await page.evaluate((w) => { window.game.begin(); if (w === "powers") window.game.act.powers(); if (w === "menu powers") window.game.act.menu("Powers"); }, screen);
     }
     await tick(30); await page.evaluate(() => document.fonts.ready);
-    const wrongScreen = await page.evaluate((w) => { const g = window.game, n = g.state.unlocked.length, slots = [...document.querySelectorAll(".keys .slot:not([hidden])")].length; return { "nine powers": n !== 9 || slots < 2, "four powers": n !== 4 || slots < 3, choices: !document.querySelector(".choices button"), powers: g.cover !== "powers", fell: g.cover !== "fell", end: g.cover !== "end", talk: g.state.mode !== "talk" }[w] ?? false; }, screen); if (wrongScreen) problems.push("this isn't the screen it should be"); if (screen === "map") await page.waitForTimeout(50);
-    for (const p of [...(await page.evaluate(measure, !!touch)), ...problems.splice(0)]) { wrong++; console.log(`  ${width}x${height}${touch ? " touch" : ""}, ${screen}: ${p}`); }
-    if (shots) { await tick(1, true); await page.screenshot({ path: `${shots}/${width}x${height}-${screen.replace(" ", "-")}.png` }); }
+    const wrongScreen = await page.evaluate((w) => { const g = window.game, n = g.state.unlocked.length, slots = [...document.querySelectorAll(".keys .slot:not([hidden])")].length; return { "nine powers": n !== 9 || slots < 2, "four powers": n !== 4 || slots < 3, "three powers": n !== 3 || slots < 3, memory: g.state.talk?.scene.place !== "memory" || !g.away?.view, choices: !document.querySelector(".choices button"), powers: g.cover !== "powers", fell: g.cover !== "fell", end: g.cover !== "end", talk: g.state.mode !== "talk" }[w] ?? false; }, screen); if (wrongScreen) problems.push("this isn't the screen it should be"); if (screen === "map") await page.waitForTimeout(50);
+    for (const p of [...(await page.evaluate(measure, !!touch)), ...problems.splice(0)]) { wrong++; console.log(`  ${width}x${height}${touch ? " touch" : ""}, ${where}, ${screen}: ${p}`); }
+    if (shots) { await tick(1, true); await page.screenshot({ path: `${shots}/${width}x${height}-${where}-${screen.replace(" ", "-")}.png` }); }
   }
   await close();
 } };

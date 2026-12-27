@@ -4,7 +4,7 @@ import { createGame, parseLevel, checkLevel, readSave } from "../src/rules.js";
 import { playThrough } from "./player.mjs";
 import { read, list, secondMaterial } from "./data.mjs";
 
-const metrics = read("metrics"), first = read(`levels/${read("game").first_level}`), material = read(`materials/${first.material}`);
+const metrics = read("metrics"), first = read(`levels/${read("game").old_level}`), material = read(`materials/${first.material}`);
 const start = (more = {}) => createGame({ levelData: first, material, metrics, ...more });
 const nothing = { x: 0, z: 0 };
 const place = (game, x, z) => { const p = game.state.player; Object.assign(p, { x, z }); p.ground = game.top(game.cellAt(x, z)); };

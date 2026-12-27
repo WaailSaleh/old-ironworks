@@ -1,8 +1,9 @@
 {
   "schema_version": 1,
-  "title": "Name to come",
+  "title": "Ironworks",
   "intro": "Learn what things are made of. Then ask them to change.",
-  "first_level": "iron_01",
+  "first_level": "lake",
+  "old_level": "iron_01",
   "test_rooms": [
     {
       "level": "movement_room",

@@ -6,7 +6,7 @@ import { newJourney, readJourney, fromOldSave, keepPlace, openPlace, startOver }
 import { playThrough } from "./player.mjs";
 import { read } from "./data.mjs";
 
-const metrics = read("metrics"), { start, places } = read("map"), first = read(`levels/${read("game").first_level}`), material = read(`materials/${first.material}`), talk = read("levels/speech_room");
+const metrics = read("metrics"), { start, places } = read("map"), first = read(`levels/${read("game").old_level}`), material = read(`materials/${first.material}`), talk = read("levels/speech_room");
 const still = { x: 0, z: 0 }, wait = (game, seconds, move = still) => { for (let t = 0; t < seconds; t += 1 / 60) game.step(1 / 60, move); return game.takeEvents(); };
 const again = (game, levelData, m = null) => createGame({ levelData, material: m ?? undefined, metrics, save: readSave(JSON.stringify(game.toSave()), levelData.id) });
 const chat = (more) => createGame({ levelData: talk, metrics, ...more });

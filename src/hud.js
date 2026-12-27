@@ -40,7 +40,7 @@ export function createHud({ stage, game, art, book, settings, layout, act }) {
     const p = state.player, open = hud.classList.contains("open");
     if (changed("hearts", p.hearts)) { hearts.replaceChildren(...Array.from({ length: game.metrics.player.hearts }, (_, i) => pix("heart", 1.8, { frame: i < p.hearts ? "full" : "empty" }))); hearts.setAttribute("aria-label", `${p.hearts} of ${game.metrics.player.hearts} hearts`); }
     if (changed("swim", p.swim)) { jumpName.textContent = p.swim ? "Swim up" : "Jump"; jump.setAttribute("aria-label", jumpName.textContent); }
-    const air = Math.round((1 - p.breath) * 20) / 20; if (changed("air", air)) dim.style.opacity = air;
+    const air = Math.max(game.dark ? 0.6 : 0, Math.round((1 - p.breath) * 20) / 20); if (changed("air", air)) dim.style.opacity = air;
     if (changed("bare", !state.unlocked.length)) document.body.classList.toggle("bare", shown.bare);
 
     // The row of powers. With more than fit, it holds what works here, and it waits a moment before changing so a key can't jump out from under a thumb.

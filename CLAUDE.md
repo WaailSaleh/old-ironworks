@@ -16,7 +16,7 @@ npm run start:dist        # builds, then serves the build at http://127.0.0.1:80
 node tools/smoke.mjs https://ironworks.jidka.org                 # checks the live game, and that it matches dist/
 node tools/look.mjs out.png --at 20,5 --give block,shape,break   # a picture of any spot
 node tools/look.mjs out.png --level movement_room --at 5,3 --jump 18 --phone upright   # in another level, in mid-air, on a phone
-node tools/look.mjs out.png --show menu --phone sideways           # or title, map, rooms, settings, study, quiz, unlock, menumap, menupowers, powers, fell, end
+node tools/look.mjs out.png --show menu --phone sideways           # or title, map, rooms, settings, talk, study, quiz, unlock, menumap, menupowers, powers, fell, end
 node tools/playtest.mjs shots/                                   # lets a fresh thread play blind
 python3 tools/sprites/build.py sheet.png                         # redraws every sprite
 ```
@@ -30,11 +30,14 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `data/materials/` | Facts, questions and which power each layer gives |
 | `data/levels/` | Ground, heights, goals and spoken lines for each level |
 | `data/map.json`, `data/people.json` | The places on the map, and who can speak |
+| `data/scenes/`, `data/looks.json` | Places only seen in a memory; colours, light and fog |
+| `data/game.json` | The name. `first_level` starts a new game, `old_level` is where saves from before the map belong |
 | `data/metrics.json` | Every speed, reach, timing and health number. `enemy_light` is the gentler enemy for touch screens |
 | `data/powers.json` | Names and instructions for the powers |
 | `data/sprites.json` | Pixel art as text. Generated: edit `tools/sprites/`, never this file |
 | `src/rules.js` | The whole game with no graphics. Runs in Node |
 | `src/render.js` | Draws the game state in 3D. Never changes it |
+| `src/scenery.js` | Props, underwater study objects and moving water. Only for show |
 | `src/hud.js`, `src/screens.js` | The play screen; everything that covers it. `src/ui.js` joins them for one level, and `src/dom.js` has the shared pieces |
 | `src/layout.js`, `src/style.css` | Which of the three layouts, and what each looks like |
 | `src/map.js`, `src/journey.js` | The map; what you carry between places and the save |
@@ -99,6 +102,9 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - Heights in `src/rules.js` are in steps, and one step is 0.9 across. A player's feet are at `ground + lift`: `ground` is what's straight below, even in mid-air.
 - `waysFrom` works out jumps from the numbers in `data/metrics.json`. Normally it counts easy jumps, which prove a level can be finished. With `best` on it counts perfect ones, which prove no power can be skipped. If you change how jumping works, change both and run `tests/movement.test.mjs`.
 - The sword (`swing` in `src/rules.js`) isn't a power: it has its own pause, and works with nothing learned. `ready` decides which power buttons are lit, by asking what a tap would do. Keep it that way, or a lit button will do nothing.
+- `stale`, `current` and `undertow` water each need one power (`FLOWS` in `src/rules.js`). `waysFrom` knows them too, so change both. `tests/lake.test.mjs` checks each one with and without its power.
+- Saves keep a swimming spot only in levels where you start in water. Elsewhere they keep the last solid ground.
+- A memory is drawn by a second view, `window.game.away`, over the first. Give the fade time before taking a picture.
 - `gap` stops you at the edge, `pit` is one you fall into, and `water` is for swimming.
 - After changing movement or powers, run `SEEDS=5000 npm test`. It mashes buttons at random and then checks the level can still be finished. It has already found three ways to get stuck.
 - With no graphics card the browser draws a few frames a second. Tests stop the loop and step time with `game.advance(1 / 60, draw)`, drawing only the frames they need.

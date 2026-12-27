@@ -31,12 +31,12 @@ const settings = { hints: oneOf(["A few seconds", "Always on", "Off"], store.get
 
 // One level, from the moment it's loaded until it's closed. where: what the rest of the page does for it.
 function run(content, { save, carried }, where) {
-  const { level: levelData, material, metrics, powers, sprites, people, art } = content;
-  const stop = new AbortController(), listen = (on, type, fn) => on.addEventListener(type, fn, { signal: stop.signal });
+  const { level: levelData, material, metrics, powers, sprites, people, art, looks, places } = content;
+  const stop = new AbortController(), listen = (on, type, fn, more = {}) => on.addEventListener(type, fn, { signal: stop.signal, ...more });
   const canvas = document.createElement("canvas"); canvas.id = "view"; canvas.setAttribute("aria-label", "The game"); canvas.tabIndex = -1; picture.prepend(canvas);
-  const game = createGame({ levelData, material, metrics, save, carried }), { state } = game, view = createView(canvas, game, sprites, ANGLES.indexOf(settings.camera));
+  const game = createGame({ levelData, material, metrics, save, carried }), { state } = game, view = createView(canvas, game, sprites, ANGLES.indexOf(settings.camera), looks, people);
   const keys = new Set(), steer = createSteering(), pointer = { x: 0, y: 0, used: false };
-  let cover = "title", behind = null, wanted = 0, slash = 0, slashWith = "pointer", lastUsed = null, aimWith = "pointer", freeze = 0, now = 0, last = 0, frame = 0, saveIn = 3, aim = null; // cover: what's in front of the game, which stops it. behind: what's under that
+  let cover = "title", behind = null, wanted = 0, wantedPower = null, slash = 0, slashWith = "pointer", lastUsed = null, aimWith = "pointer", freeze = 0, now = 0, last = 0, frame = 0, saveIn = 3, aim = null; // cover: what's in front of the game, which stops it. behind: what's under that
   const jump = { keys: false, thumb: false, pressed: false }; // pressed stays on until a step has seen it, so a very quick tap still counts
   const onTitle = () => cover === "title" || behind === "title", paused = () => cover !== null, playing = () => !paused() && state.mode === "play", focus = () => canvas.focus({ preventScroll: true });
   const keep = () => where.keep(game.toSave());
@@ -46,7 +46,18 @@ function run(content, { save, carried }, where) {
     const asks = String(!!game.lineNow()?.choices); if (d.asks !== asks) d.asks = asks; ui.hud.show(scene === "play"); ui.hud.rest(cover !== null && cover !== "powers");
   }
 
+  // Some talks happen somewhere else, like a memory. That place gets a picture of its own over this one, for as long as the talk lasts.
+  let away = null;
+  const veil = document.createElement("div"); veil.className = "veil"; veil.setAttribute("aria-hidden", "true"); picture.append(veil);
+  const fade = () => { veil.classList.remove("lift"); void veil.offsetWidth; veil.classList.add("lift"); };
+  function goAway() {
+    const place = !onTitle() && state.talk?.scene.place; if (away?.place === place || (!away && !place)) return;
+    away?.view?.dispose(); away?.canvas.remove(); away = null; fade(); if (!place) return;
+    const canvas = document.createElement("canvas"); canvas.className = "elsewhere"; canvas.setAttribute("aria-hidden", "true"); picture.insertBefore(canvas, veil); away = { place, canvas, view: null };
+    try { away.view = createView(canvas, createGame({ levelData: places[place], metrics }), sprites, 0, looks, people); away.view.setQuality(...QUALITY[Math.min(quality, 3)]); away.view.setCalm(calm.matches); } catch (e) { console.error(e); } // without a picture, the words still work
+  }
   let quality = layout.touch ? 3 : 4; view.setQuality(...QUALITY[quality]);
+  const lastPress = { x: 0, y: 0, time: -Infinity }, shut = { x: 0, y: 0, time: -Infinity }; let eaten = false; const closed = () => Object.assign(shut, lastPress); // where the last press was, and where the one that closed a panel was
   const act = {
     chart: where.chart, trip: where.trip, paused,
     auto: () => { if (!playing()) return; sound.wake(); use("closest"); },
@@ -58,8 +69,8 @@ function run(content, { save, carried }, where) {
     startQuiz: () => { if (game.startQuiz()) { keep(); ui.drawStudy(); } },
     answer: (i) => { if (game.answer(i) !== null) ui.drawStudy(); },
     next: () => { game.next(); ui.drawStudy(); keep(); },
-    closeStudy: () => { game.closeStudy(); ui.drawStudy(); dress(); focus(); keep(); },
-    talk: (pick) => { sound.wake(); game.talkOn(pick); }, skip: () => game.skipTalk(),
+    closeStudy: () => { game.closeStudy(); closed(); ui.drawStudy(); dress(); focus(); keep(); },
+    talk: (pick) => { sound.wake(); game.talkOn(pick); if (state.mode !== "talk") closed(); }, skip: () => { game.skipTalk(); closed(); },
     menu: (tab = "Game") => { if (!playing()) return; letGo(); put("menu"); ui.drawMenu(tab); },
     settings: () => { behind = "title"; put("menu"); ui.drawMenu("Game", true); },
     powers: () => { if (cover === "powers") return act.back(); if (!playing() || !state.unlocked.length) return; letGo(); put("powers"); ui.drawPowers(true); },
@@ -82,7 +93,7 @@ function run(content, { save, carried }, where) {
   const ui = createUI({ stage, game, powers, people, art, settings, layout, act });
 
   // ----- keyboard and mouse -----
-  const use = (how) => { wanted = state.selected === "block" && lastUsed === "block" ? 0.2 : Math.min(0.9, Math.max(0.6, state.cool + 0.2)); aimWith = how; }; // a click during the pause between uses waits its turn, except that a double click shouldn't raise a block and lower it again
+  const use = (how) => { wanted = state.selected === "block" && lastUsed === "block" ? 0.2 : Math.min(how === "pointer" ? 0.9 : Infinity /* a pointer moves on, so don't keep it waiting */, Math.max(0.6, state.cool + 0.2)); aimWith = how; wantedPower = state.selected; }; // a click during the pause between uses waits its turn, except that a double click shouldn't raise a block and lower it again
   const swing = (how) => { slash = Math.max(0.3, state.swung + 0.2); slashWith = how; };
   const aimPoint = (what = state.selected) => { const p = state.player, at = pointer.used && (view.thingAt(pointer.x, pointer.y, game.aimable(what)) ?? view.groundAt(pointer.x, pointer.y)); return at || { x: p.x + p.look.x * 1.5, z: p.z + p.look.z * 1.5 }; };
   listen(window, "keydown", (e) => {
@@ -124,6 +135,9 @@ function run(content, { save, carried }, where) {
   window.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") setTouch(true); }, { signal: stop.signal, capture: true }); // before any button hears it, so the first tap already counts as one
   listen(window, "pointermove", (e) => { if (e.pointerType === "mouse") { if (e.movementX || e.movementY) setTouch(false); track(e); } });
   setTouch(layout.touch);
+  // The second half of a double tap on a button that closed its panel would land on whatever was behind it. Only that same spot is ignored.
+  listen(window, "pointerdown", (e) => { eaten = e.pointerType !== "mouse" && e.timeStamp - shut.time < 450 /* when they were pressed, however late a slow phone gets to them */ && Math.hypot(e.clientX - shut.x, e.clientY - shut.y) < 40; if (eaten) e.stopPropagation(); else Object.assign(lastPress, { x: e.clientX, y: e.clientY, time: e.timeStamp }); }, { capture: true });
+  listen(window, "click", (e) => { if (eaten && e.detail) { eaten = false; e.preventDefault(); e.stopPropagation(); } }, { capture: true });
   // Left button: the sword. Right button: the chosen power. Pressing one while the other is held arrives as a move, not a press.
   const press = (e) => {
     if (e.pointerType !== "mouse" || ![0, 2].includes(e.button) || !(e.buttons & (e.button ? 2 : 1))) return;
@@ -147,16 +161,17 @@ function run(content, { save, carried }, where) {
       else for (let left = dt; left > 1e-6; left -= 1 / 60) { game.step(Math.min(left, 1 / 60), { ...move, jump: jump.keys || jump.thumb || jump.pressed, press: jump.pressed }); jump.pressed = false; }
     }
     const armed = playing() && state.selected;
+    if (wantedPower !== state.selected) wanted = 0; // choosing another power isn't asking for it
     if (wanted > 0) { if (armed && state.cool <= 0 && game.usePower(state.selected, aimWith === "closest" ? game.autoAim(state.selected) : aimPoint())) { lastUsed = state.selected; wanted = 0; } else wanted -= dt; } // refused in the middle of a dash or a knock: keep trying until it runs out
     if (slash > 0) { if (playing() && game.swing(slashWith === "closest" ? game.swingAim() : aimPoint("sword"))) slash = 0; else slash -= dt; }
     aim = armed ? game.target(state.selected, layout.touch ? game.autoAim(state.selected) : aimPoint()) : null;
     let save = false;
     for (const e of game.takeEvents()) {
       view.handle(e); sound.handle(e); ui.handle(e); save ||= SAVES_ON.has(e.type); freeze = Math.max(freeze, FREEZE[e.type] ?? 0);
-      if (e.type === "won") { put("end"); ui.drawEnd(); } else if (e.type === "respawn") { letGo(); put("fell"); ui.drawFell(); } else if (e.type === "talked") focus();
+      if (e.type === "won") { put("end"); ui.drawEnd(); } else if (e.type === "respawn") { letGo(); put("fell"); ui.drawFell(); } else if (e.type === "talk") letGo(); else if (e.type === "talked") focus();
     }
     if (save || (saveIn -= dt) <= 0) { saveIn = 3; if (save || !paused()) keep(); }
-    dress(); view.draw(dt, now, aim, cover === "title" || behind === "title", show && cover !== "menu" && !where.mapOpen()); ui.update(dt, running);
+    const seen = show && cover !== "menu" && !where.mapOpen(); dress(); goAway(); view.draw(dt, now, aim, cover === "title" || behind === "title", seen && !away?.view); away?.view?.draw(dt, now, null, false, seen); ui.update(dt, running);
   }
   let slow = 0, counted = 0;
   const tick = (t) => { frame = requestAnimationFrame(tick); const gap = t - (last || t); if (gap < 400) { slow += gap; if (++counted === 50) { if (slow / counted > 27 && quality > 0) view.setQuality(...QUALITY[--quality]); slow = counted = 0; } } const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t; advance(dt); };
@@ -165,8 +180,8 @@ function run(content, { save, carried }, where) {
 
   const begin = () => { sound.wake(); keepStorage(); title.hidden = true; put(null); (stage.querySelector(".study:not([hidden]) .main, .talk:not([hidden]) button") ?? canvas).focus({ preventScroll: true }); };
   // For tests: read the state, find things on screen, and step the clock by hand.
-  window.game = { ...game, view, act, layout, begin, advance, row: () => ui.hud.row(), pause: () => cancelAnimationFrame(frame), get aim() { return aim; }, get paused() { return paused(); }, get cover() { return cover; } };
-  return { begin, keep, settings: act.settings, get level() { return levelData.id; }, get won() { return state.mode === "won"; }, get playing() { return !onTitle(); }, snapshot: () => game.toSave(), toTitle: () => { ui.drawMenu(null); ui.drawPowers(false); ui.clear(); behind = null; put("title"); }, close() { cancelAnimationFrame(frame); stop.abort(); ui.remove(); view.dispose(); canvas.remove(); } };
+  window.game = { ...game, view, act, layout, begin, advance, row: () => ui.hud.row(), pause: () => cancelAnimationFrame(frame), get aim() { return aim; }, get away() { return away; }, get paused() { return paused(); }, get cover() { return cover; } };
+  return { begin, keep, settings: act.settings, get level() { return levelData.id; }, get won() { return state.mode === "won"; }, get playing() { return !onTitle(); }, snapshot: () => game.toSave(), toTitle: () => { ui.drawMenu(null); ui.drawPowers(false); ui.clear(); behind = null; put("title"); }, close() { cancelAnimationFrame(frame); stop.abort(); ui.remove(); away?.view?.dispose(); away?.canvas.remove(); veil.remove(); view.dispose(); canvas.remove(); } };
 }
 
 function fault(text) { for (const old of stage.querySelectorAll(".fault")) old.remove(); const p = document.createElement("p"); p.className = "fault"; p.setAttribute("role", "alert"); p.textContent = text; stage.append(p); if (store.locked) return; playButton.textContent = "Can't start"; playButton.disabled = true; }
@@ -174,9 +189,9 @@ function fault(text) { for (const old of stage.querySelectorAll(".fault")) old.r
 async function boot(hot = {}) {
   const guard = (fn) => async (...args) => { try { return await fn(...args); } catch (e) { console.error(e); fault(`The game couldn't start: ${e.message}. It needs a browser with WebGL 2 turned on.`); } };
   await guard(async () => {
-    const [setup, metrics, powers, sprites, chart, people] = await Promise.all(["game", "metrics", "powers", "sprites", "map", "people"].map(load)), art = createArt(sprites), rooms = setup.test_rooms ?? []; paintFaces(document.documentElement);
+    const [setup, metrics, powers, sprites, chart, people, looks] = await Promise.all(["game", "metrics", "powers", "sprites", "map", "people", "looks"].map(load)), art = createArt(sprites), rooms = setup.test_rooms ?? []; paintFaces(document.documentElement);
     const powerIds = Object.keys(powers), placeIds = chart.places.map((p) => p.id), placeOf = (levelId) => chart.places.find((p) => p.level === levelId)?.id, levelOf = (id) => chart.places.find((p) => p.id === id)?.level;
-    const old = `save/${setup.first_level}`, kept = readJourney(hot?.trip ? JSON.stringify(hot.trip) : store.get(JOURNEY), chart.start, placeIds, powerIds) ?? fromOldSave(hot?.save ? JSON.stringify(hot.save) : store.get(old), setup.first_level, chart.start, powerIds);
+    const old = `save/${setup.old_level}`, kept = readJourney(hot?.trip ? JSON.stringify(hot.trip) : store.get(JOURNEY), chart.start, placeIds, powerIds) ?? fromOldSave(hot?.save ? JSON.stringify(hot.save) : store.get(old), setup.old_level, chart.start, powerIds, placeOf(setup.old_level));
     let trip = kept ?? newJourney(chart.start), current = null, room = null, busy = false; const keepTrip = () => store.set(JOURNEY, JSON.stringify(trip)); if (kept) { keepTrip(); store.set(old, null); }
     const known = (s) => (s && Array.isArray(s.unlocked) && s.unlocked.every((p) => powerIds.includes(p)) ? s : null);
     // Two tabs would overwrite each other's saves, so the one that didn't save last stops.
@@ -185,15 +200,16 @@ async function boot(hot = {}) {
 
     async function open(levelId, roomSave = null) {
       const level = await load(`levels/${levelId}`), material = level.material ? await load(`materials/${level.material}`) : NO_MATERIAL;
+      const places = Object.fromEntries(await Promise.all([...new Set((level.scenes ?? []).map((s) => s.place).filter(Boolean))].map(async (id) => [id, await load(`scenes/${id}`)])));
       const problems = checkMaterial(material); if (problems.length) throw new Error(problems[0]);
       if (!checkLevel(parseLevel(level, material), metrics).ok) throw new Error(`the level "${level.id}" can't be finished`);
       current?.close(); current = null; room = rooms.find((r) => r.level === levelId) ?? null; const key = `save/${levelId}`, inRoom = room;
       const where = {
         chart, trip: () => (inRoom ? null : trip), title: showTitle, map: showMap, mapOpen: () => map.isOpen,
-        keep: (save) => { if (inRoom) return store.set(key, save.done ? null : JSON.stringify(save)); trip = keepPlace({ ...trip, here: placeOf(levelId) ?? trip.here }, save); keepTrip(); },
+        keep: (save) => { if (inRoom) return store.set(key, save.done ? null : JSON.stringify(save)); trip = keepPlace({ ...trip, here: placeOf(levelId) ?? trip.here }, save, chart); keepTrip(); },
         restart: guard(async () => { if (inRoom) store.set(key, null); else { trip = startOver(trip, levelId); keepTrip(); } await open(levelId); current.begin(); }),
       };
-      current = run({ level, material, metrics, powers, sprites, people, art }, inRoom ? { save: known(roomSave ?? readSave(store.get(key), levelId)), carried: null } : openPlace(trip, levelId), where);
+      current = run({ level, material, metrics, powers, sprites, people, art, looks, places }, inRoom ? { save: known(roomSave ?? readSave(store.get(key), levelId)), carried: null } : openPlace(trip, levelId), where);
     }
     // Go somewhere: carry on if it's already open behind the title, or load it.
     async function enter(levelId) { if (current?.level !== levelId || current.won) await open(levelId); map.close(); current.begin(); if (!room) { trip = { ...trip, here: placeOf(levelId) ?? trip.here }; current.keep(); } }
@@ -203,7 +219,7 @@ async function boot(hot = {}) {
     const once = (fn) => async () => { if (busy) return; busy = true; try { await fn(); } finally { busy = false; } };
     async function showTitle(list = false) {
       map.close(); current?.toTitle(); if (current?.won) await open(current.level); title.hidden = false; const saved = room && readSave(store.get(`save/${room.level}`), room.level);
-      document.title = document.getElementById("game-name").textContent = room ? room.name : setup.title ?? "Name to come"; document.getElementById("intro").textContent = list ? "Small rooms for trying one thing at a time. Nothing here changes your game." : room ? "A test room. Nothing here changes your game." : setup.intro ?? "";
+      document.title = document.getElementById("game-name").textContent = room ? room.name : setup.title ?? "Ironworks"; document.getElementById("intro").textContent = list ? "Small rooms for trying one thing at a time. Nothing here changes your game." : room ? "A test room. Nothing here changes your game." : setup.intro ?? "";
       document.getElementById("unsaved").hidden = store.works;
       playButton.textContent = room ? (saved ? "Continue" : "Play") : "Start"; playButton.disabled = false; playButton.onclick = room ? () => current.begin() : showMap;
       const toRoom = (r) => wide(r.name, once(guard(async () => { await open(r.level); await showTitle(); })), false, { "data-room": r.level }), main = wide("Main game", once(guard(async () => { await open(levelOf(trip.here) ?? setup.first_level); await showTitle(); })));

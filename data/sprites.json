@@ -55,7 +55,10 @@
   "K": "#120c18",
   "V": "#2b1f3a",
   "N": "#46305c",
-  "M": "#6a4a86"
+  "M": "#6a4a86",
+  "U": "#3f5a4d",
+  "I": "#5f7f6d",
+  "J": "#87a88c"
  },
  "sprites": {
   "player": {
@@ -1171,6 +1174,42 @@
      "...ktTTkkTTtk.......",
      "...ktTkkkkTtk.......",
      "..kqqqkkkkqqqk......"
+    ]
+   }
+  },
+  "woman": {
+   "w": 20,
+   "h": 28,
+   "frames": {
+    "0": [
+     "....................",
+     ".......kkkkk........",
+     ".....kkHHHHHkk......",
+     "....kHHjjjjHHHk.....",
+     "...kHjjHHHHjjHhk....",
+     "...kHjHHHHHHHHhk....",
+     "..kHjHSSSSSHHHhhk...",
+     "..kHHSSSSSSSHHhhk...",
+     "..kHHSkSSSkSsHhhk...",
+     "..kHHSkSSSkSsHhhk...",
+     "..kHHSSSSSSSsHhhk...",
+     "..kHHsSS88SSsHhhk...",
+     "..kHHHsSSSSsHHhhk...",
+     "..kHHHHsssshHhhhk...",
+     "..kHHJJWSSWJJIhhk...",
+     "..kHJJJJWWJJJJIhk...",
+     "..kHJJJJJJJJJIIhk...",
+     ".kJJIJJJJJJJIJIIk...",
+     ".kJJIJJJJJJJIJIIk...",
+     ".kJIIIRRRRRRIIIUk...",
+     ".kSSUIIJJJIIIUSsk...",
+     ".ksSUIJJJJJIIUSsk...",
+     "..kkUIJJJJJIIUkk....",
+     "...kIJJJJJJJIUk.....",
+     "...kIJJJJJJJIIUk....",
+     "..kIIJJJJJJJJIUk....",
+     "..kIIJJJJJJJJIIUk...",
+     "...kUUUffUffUUUk...."
     ]
    }
   }

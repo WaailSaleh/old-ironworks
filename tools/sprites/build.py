@@ -26,6 +26,7 @@ SPRITES = {
     **{f"key_{n}": (len(art[0]), len(art), {"0": art}) for n in ("lock", "jump", "turn", "help", "close", "grid", "lamp") for art in [getattr(icons, n.upper())]},
     "figure": (20, 28, {"0": people.FIGURE}),
     "smith": (20, 28, {"0": people.SMITH}),
+    "woman": (20, 28, {"0": people.WOMAN}),
 }
 
 
@@ -66,7 +67,7 @@ def sheet(path, scale):
     rows.append([("icon_block", icons.BLOCK), ("icon_shape", icons.SHAPE), ("icon_break", icons.BREAK),
                  *[(f"icon_{n}", getattr(icons, n.upper())) for n in ("bubble", "stream", "drift", "root", "dash", "burst")],
                  ("heart full", icons.HEART_FULL), ("heart empty", icons.HEART_EMPTY)])
-    rows.append([("figure", people.FIGURE), ("smith", people.SMITH), *[(f"key_{n}", getattr(icons, n.upper())) for n in ("lock", "jump", "turn", "help", "close", "grid", "lamp")]])
+    rows.append([("figure", people.FIGURE), ("smith", people.SMITH), ("woman", people.WOMAN), *[(f"key_{n}", getattr(icons, n.upper())) for n in ("lock", "jump", "turn", "help", "close", "grid", "lamp")]])
     W = max(sum(len(f[0]) * scale + pad for _, f in r) for r in rows) + pad
     Ht = sum(max(len(f) for _, f in r) * scale + pad + lab for r in rows) + pad
     im = Image.new("RGB", (W, Ht), STONE)

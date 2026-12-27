@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createGame, checkLevel, parseLevel, readSave } from "../src/rules.js";
 import { read } from "./data.mjs";
 
-const metrics = read("metrics"), first = read(`levels/${read("game").first_level}`), material = read(`materials/${first.material}`), room = read("levels/element_room"), S = metrics.sword, DT = 1 / 60;
+const metrics = read("metrics"), first = read(`levels/${read("game").old_level}`), material = read(`materials/${first.material}`), room = read("levels/element_room"), S = metrics.sword, DT = 1 / 60;
 const make = (levelData, x, z, more = {}) => { const game = createGame({ levelData, material: levelData.material ? material : null, metrics, ...more }), p = game.state.player; if (x) { Object.assign(p, { x, z }); p.ground = game.top(game.cellAt(x, z)); } return game; };
 const steps = (game, n, move = {}) => { for (let i = 0; i < n; i++) game.step(DT, { x: 0, z: 0, ...move }); return game.takeEvents().map((e) => e.type); };
 const bare = (dx, dz = 0) => { const game = make(first, 17.5, 5.5), e = game.state.enemies[0]; Object.assign(e, { x: 17.5 + dx, z: 5.5 + dz, armoured: false, phase: "stagger", t: 9 }); return { game, e }; };

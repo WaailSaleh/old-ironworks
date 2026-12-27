@@ -8,7 +8,7 @@ import { read, secondMaterial } from "./data.mjs";
 
 const phone = process.argv.includes("--phone") ? process.argv[process.argv.indexOf("--phone") + 1] : null, shots = process.argv[2]?.startsWith("--") ? null : process.argv[2]; if (shots) mkdirSync(shots, { recursive: true });
 const dist = process.argv.includes("--dist"); // plays the build instead of the source
-const other = process.argv.includes("--second-material") && secondMaterial(read(`levels/${read("game").first_level}`)), data = other ? { game: { schema_version: 1, first_level: other.level.id }, map: other.map, [`levels/${other.level.id}`]: other.level, [`materials/${other.material.id}`]: other.material } : {};
+const other = process.argv.includes("--second-material") && secondMaterial(read(`levels/${read("game").old_level}`)), data = other ? { game: { schema_version: 1, first_level: other.level.id }, map: other.map, [`levels/${other.level.id}`]: other.level, [`materials/${other.material.id}`]: other.material } : {};
 const level = process.argv.includes("--level") ? process.argv[process.argv.indexOf("--level") + 1] : null; // a level with nothing to study: jump and swim to the end
 const { page, problems, load, tick, close } = await openGame({ data, dist, level, ...(phone === "upright" ? { width: 390, height: 780, phone: true } : phone === "sideways" ? { width: 800, height: 360, phone: true } : { width: 960, height: 540 }) });
 
@@ -22,7 +22,7 @@ const open = async (label) => {
 const ask = () => page.evaluate(() => {
   const g = window.game, s = g.state, want = scripted.decide(g, { memo, missFirst: 1 });
   const to = want.at ?? want.swing, at = to && g.view.screenAt(to.x, to.z);
-  return { want, at, spot: [s.player.x.toFixed(1), s.player.z.toFixed(1), s.enemies[0]?.hp, s.unlocked.length, s.learned.length, s.stats.asked, s.mode].join(" "), row: g.row(), used: s.stats.used?.length ?? 0, angle: g.view.angle, mode: s.mode, selected: s.selected, unlocked: s.unlocked.length, bridge: g.level.cells.some((c) => c.bridge), gate: g.level.cells.some((c) => c.kind === "gate" && c.broken), foe: s.enemies.every((e) => !e.alive), armoured: s.enemies[0]?.armoured ?? true, cover: g.cover, line: s.talk && `${s.talk.scene.id} ${s.talk.line}`, seen: s.seen.length, air: s.player.air, swim: s.player.swim, lost: s.player.lost > 0, col: Math.floor(s.player.x), blocks: s.blocks.length, stats: s.stats };
+  return { want, at, spot: [s.player.x.toFixed(1), s.player.z.toFixed(1), s.enemies[0]?.hp, s.unlocked.length, s.learned.length, s.stats.asked, s.mode].join(" "), row: g.row(), used: s.stats.used?.length ?? 0, angle: g.view.angle, mode: s.mode, place: g.level.id, away: g.away && { place: g.away.place, drawn: !!g.away.view }, selected: s.selected, unlocked: s.unlocked.length, bridge: g.level.cells.some((c) => c.bridge), gate: g.level.cells.some((c) => c.kind === "gate" && c.broken), foe: s.enemies.every((e) => !e.alive), armoured: s.enemies[0]?.armoured ?? true, cover: g.cover, line: s.talk && `${s.talk.scene.id} ${s.talk.line}`, seen: s.seen.length, air: s.player.air, swim: s.player.swim, lost: s.player.lost > 0, col: Math.floor(s.player.x), blocks: s.blocks.length, stats: s.stats };
 });
 
 let failed = null;
@@ -75,12 +75,12 @@ try {
       for (const [name, m, ok] of [["right", { x: 1, z: 0 }, (a, b) => a.x - b.x > 3], ["left", { x: -1, z: 0 }, (a, b) => b.x - a.x > 3]]) { await page.evaluate(() => { window.from = null; }); await where(); await walk(m); await tick(9); await walk(null); const [a, b] = await where(); if (!ok(a, b)) problems.push(`at quarter ${quarter}, walking ${name} went from ${JSON.stringify(b)} to ${JSON.stringify(a)}`); }
     }
   };
-  const quickTaps = async () => { // a locked power does nothing at all, and a second tap soon after a first still counts. Puts the level back afterwards
+  let triedLocked = false; const quickTaps = async (swimming = false) => { // a locked power does nothing at all, and a second tap soon after a first still counts. Puts the level back afterwards
     const cool = () => page.evaluate(() => window.game.state.cool), tap = async (p) => { const b = await page.locator(`.slot[data-power=${p}]`).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
     await tick(60); await page.evaluate(() => { const g = window.game; window.kept = { blocks: [...g.state.blocks], cells: g.level.cells.map((c) => [c.block, c.bridge]) }; });
-    const locked = await page.evaluate(() => window.game.powers.find((p) => !window.game.state.unlocked.includes(p))), open = await page.evaluate(() => [...window.game.state.unlocked].sort((a, b) => window.game.ready(b) - window.game.ready(a)).reverse());
-    await tap(locked); await tick(3); if ((await cool()) > 0) problems.push("tapping a locked power used another one");
-    await tap(open[1]); await tick(6); const before = await cool(); await tap(open[0]); await tick(Math.ceil(before * 60) + 3); if (!(before > 0) || !((await cool()) > 0)) problems.push("a power tapped soon after another was lost");
+    const locked = await page.evaluate(() => window.game.powers.find((p) => !window.game.state.unlocked.includes(p) && document.querySelector(`.slot[data-power=${p}]:not([hidden])`))), open = await page.evaluate(() => window.game.row().filter(window.game.ready));
+    if (locked) { triedLocked = true; await tap(locked); await tick(3); if ((await cool()) > 0) problems.push("tapping a locked power used another one"); } if (swimming) return; if (open.length < 2) return problems.push(`not enough powers to tap: ${open}`);
+    await tap(open[1]); await tick(6); const before = await cool(); await tap(open[0]); await tick(Math.ceil(before * 60) + 3); if (!(before > 0) || !((await cool()) > 0)) problems.push(`a power tapped soon after another was lost: ${open[1]}, then ${open[0]}, pause ${before}`);
     await page.evaluate(() => { const g = window.game; g.state.blocks = window.kept.blocks; g.level.cells.forEach((c, i) => { [c.block, c.bridge] = window.kept.cells[i]; }); }); await tick(60);
   };
   await open("Play"); await note("title");
@@ -89,7 +89,7 @@ try {
   if (other) { const words = await page.locator("#title").innerText(); if (/iron(?!works)/i.test(words)) problems.push(`the title screen still talks about the first material: ${words}`); }
   if ((await page.evaluate(() => Math.round(window.game.view.tilt))) !== 30) problems.push("the camera should start at view 3");
   await play.begin();
-  const began = Date.now(); let moved = began, spot = "";
+  let began = Date.now(), moved = began, spot = "", brought = 0; const places = []; // brought: how many powers you arrived here with. places: the ones you've finished
   const left = new Set(); let was = {}, reloaded = false, now, jumps = 0;
   for (;;) {
     now = await ask(); const { want } = now;
@@ -120,14 +120,20 @@ try {
     }
     if (now.seen > (was.seen ?? now.seen)) { await open("Continue"); await play.begin(); quarter = 0; await tick(30); const back = await ask(); if (back.seen !== now.seen || (back.mode === "talk" && back.line !== now.line)) problems.push("a talk played again after a reload"); }
     was = now;
-    if (now.mode === "won") break;
+    if (now.line && now.place === "lake" && !(now.away?.place === "memory" && now.away.drawn)) problems.push(`the memory has no picture: ${JSON.stringify(now.away)}`); if (!now.line && now.away) problems.push("the memory's picture stayed behind");
+    if (now.mode === "won") {
+      places.push(now.place); if (now.place !== "lake") break; // on from the lake to the next place, with everything you learned
+      if (now.stats.firstTry !== 8 || now.stats.wrong !== 1 || now.unlocked !== 3 || now.seen !== 1) problems.push(`the lake's score is wrong: ${now.spot} ${JSON.stringify(now.stats)}`);
+      await play.jump(false); await play.walk(null); await tick(20); await note("out of the lake"); await play.press(".end .main"); await note("a new place on the map"); await play.press('.pin[data-place="ironworks"]'); await play.press(".map-screen .main"); await page.waitForFunction(() => window.game?.level.id !== "lake" && !window.game.paused); await page.evaluate(() => { window.game.pause(); window.memo = {}; }); await tick(5);
+      brought = now.unlocked; reloaded = false; quarter = 0; was = {}; began = moved = Date.now(); if ((await ask()).unlocked !== brought) problems.push("your powers didn't come with you"); continue;
+    }
     if (now.spot !== spot) { spot = now.spot; moved = Date.now(); }
     if (Date.now() - moved > 20000) throw new Error(`no progress for 20 seconds at ${spot}, wanting ${JSON.stringify(want)}`);
-    if (Date.now() - began > 90000) throw new Error(`took longer than 90 seconds, at ${spot}, wanting ${JSON.stringify(want)}`);
+    if (Date.now() - began > 120000) throw new Error(`took longer than 2 minutes, at ${spot}, wanting ${JSON.stringify(want)}`);
     if (want.stuck) throw new Error(want.stuck);
-    if (!level && now.unlocked === 2 && now.mode === "play" && !reloaded) { // walk away and come back
-      reloaded = true; await play.walk(null); await tick(20); if (phone) await quickTaps(); await open("Continue"); await play.begin(); quarter = 0; await tick(30);
-      const back = await ask(); if (back.unlocked !== 2 || !back.blocks) problems.push(`reloading lost progress: ${JSON.stringify(back)}`); await note("reloaded and continued"); await lookRound(); await turn(); await turn(); continue; // then from behind
+    if (!level && now.unlocked === brought + 2 && now.mode === "play" && !reloaded) { // walk away and come back
+      reloaded = true; await play.walk(null); await tick(20); if (phone) await quickTaps(now.place === "lake"); const spotWas = (await ask()).col; await open("Continue"); await play.begin(); quarter = 0; await tick(30);
+      const back = await ask(); if (back.unlocked !== brought + 2 || (now.place === "lake" ? back.col !== spotWas : !back.blocks)) problems.push(`reloading lost progress: ${JSON.stringify(back)}`); await note("reloaded and continued"); await lookRound(); await turn(); await turn(); continue; // then from behind
     }
     await play.walk(want.move && (want.move.x || want.move.z) ? want.move : null); await play.jump(!!want.move?.jump);
     if (want.study) await play.study(); else if (want.test !== undefined) await play.test(want.test); else if (want.answer !== undefined) await play.answer(want.answer); else if (want.next) await play.next(); else if (want.talk !== undefined) await play.talk(want.talk); else if (want.use) await play.use(want.use, now); else if (want.swing) await play.swing(now);
@@ -140,7 +146,7 @@ try {
   if (moves ? !(now.used === 7 && reloaded) : given ? !(now.bridge && now.gate && now.foe && reloaded) : jumpy ? jumps < 5 : chatty ? now.seen !== 2 : s.firstTry !== 8 || s.wrong !== 1) problems.push(`the score is wrong: ${JSON.stringify(s)}`);
   if (!level) { // the main game keeps what you did: back to the map, and in again
     await play.press(".end .main"); await note("back on the map"); await play.press(".map-screen .main"); await page.waitForFunction(() => window.game && !window.game.paused); await page.evaluate(() => window.game.pause()); await tick(5);
-    const kept = () => page.evaluate(() => { const g = window.game, s = g.state; return s.mode === "play" && s.unlocked.length === 3 && g.level.cells.some((c) => c.bridge) && s.enemies.every((e) => !e.alive) && Math.hypot(s.player.x - g.level.start.x, s.player.z - g.level.start.z) < 0.5; });
+    if (phone && !triedLocked) problems.push("never tapped a locked power"); const kept = () => page.evaluate((n) => { const g = window.game, s = g.state; return s.mode === "play" && s.unlocked.length === n && g.level.cells.some((c) => c.bridge) && s.enemies.every((e) => !e.alive) && Math.hypot(s.player.x - g.level.start.x, s.player.z - g.level.start.z) < 0.5; }, brought + 3);
     if (!(await kept())) problems.push("going back in after finishing lost something"); await note("in again"); await open("Start"); await play.begin(); if (!(await kept())) problems.push("reloading after finishing lost something");
   } else if (await page.evaluate(() => localStorage.getItem("save/" + window.game.level.id))) problems.push("a finished room left its save behind");
   if (level) { const old = await page.evaluateHandle(() => window.game); await play.press(".end .main"); await page.waitForFunction((old) => window.game !== old, old, { timeout: 10000 }).catch(() => {}); } if (level && (await page.evaluate(() => window.game.pause()), true) && (await page.evaluate(() => window.game.state.unlocked.length !== window.game.level.given.length || window.game.level.cells.some((c) => c.bridge || c.broken) || !["play", ...(window.game.level.scenes.some((o) => o.when === "arrive") ? ["talk"] : [])].includes(window.game.state.mode)))) problems.push("Play again didn't start a fresh game");

@@ -22,12 +22,14 @@ export function readJourney(text, start, places = null, powers = null) {
     return { ...newJourney(start), ...j, known, here: known.includes(j.here) ? j.here : start.here, carried: clean(j.carried, powers), places: Object.fromEntries(Object.entries(j.places).filter(([, p]) => object(p))) };
   } catch { return null; }
 }
-// A save from before there was a map held one level and nothing else.
-export function fromOldSave(text, levelId, start, powers = null) { const s = readSave(text, levelId), trip = s && keepPlace(newJourney(start), s); return trip && { ...trip, carried: clean(trip.carried, powers) }; }
+// A save from before there was a map held one level and nothing else. here: that level's place on the map, so you carry on where you were.
+export function fromOldSave(text, levelId, start, powers = null, here = start.here) { const s = readSave(text, levelId), trip = s && keepPlace({ ...newJourney(start), here, known: [...new Set([...start.known, here])] }, s); return trip && { ...trip, carried: clean(trip.carried, powers) }; }
 
-export function keepPlace(journey, save) {
+// chart: the map. Finishing a place can show you the way to others.
+export function keepPlace(journey, save, chart = null) {
   const carried = { ...journey.carried }, place = { ...save }; for (const k of CARRIED) { carried[k] = save[k]; delete place[k]; }
-  return { ...journey, carried, places: { ...journey.places, [save.level]: place } };
+  const opens = save.done ? chart?.places.find((p) => p.level === save.level)?.opens ?? [] : [];
+  return { ...journey, carried, known: [...new Set([...journey.known, ...opens])], places: { ...journey.places, [save.level]: place } };
 }
 // What createGame needs to open a level: the save it left behind, if any, and what you bring with you.
 export function openPlace(journey, levelId) {

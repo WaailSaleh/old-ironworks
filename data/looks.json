@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "bricks": {
+    "haze": "#b9d8cd", "fog": 42, "sun": ["#ffe0ae", 3.1], "sky": ["#cfeaf0", "#b58a5c", 1.55],
+    "floor": ["#ffffff", "#fbf3e6", "#fffaf0", "#f4ead8"], "wall": ["#ffffff", "#f3e6dc", "#fff4ea"], "cap": ["#dcc59b", "#d3ba8e", "#e3cfa9"],
+    "kerb": "#f0dfb8", "sea": "#ffffff", "chimneys": true
+  },
+  "lake": {
+    "haze": "#0f3a4e", "fog": 26, "sun": ["#a8e6e0", 1.7], "sky": ["#5fb4c0", "#1c3d52", 1.5],
+    "grain": ["#b8ad86", "#a1976f", "#cbc199", "#8e8763"], "wall_grain": ["#4f6672", "#40545f", "#637b86", "#37474f"], "earth": ["#8b8468", "#777156", "#9b9477"],
+    "floor": ["#ffffff", "#eef6ec", "#f6fff6"], "wall": ["#ffffff", "#dfeaf0", "#eef6fa"], "cap": ["#6f8890", "#64808a", "#7d979d"],
+    "kerb": "#e8dcae", "sea": "#4a8d9c", "glow": "#fff0b0"
+  },
+  "night": {
+    "haze": "#1d1430", "fog": 42, "sun": ["#8f86d8", 0.55], "sky": ["#5a4d8c", "#3a2434", 0.95],
+    "grain": ["#6d5a5e", "#5d4b52", "#7f6a6a", "#4f3f48"], "wall_grain": ["#4a3b4e", "#3d3043", "#58475a"], "earth": ["#4a3b4e", "#3d3043", "#58475a"],
+    "floor": ["#ffffff"], "wall": ["#ffffff"], "cap": ["#5a485c", "#524156"],
+    "kerb": "#6d5a5e", "outside": ["#3b2f45", "#33283d", "#463850"], "outside_at": 0.7
+  }
+}

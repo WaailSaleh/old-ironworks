@@ -58,5 +58,7 @@ export function createMapScreen({ stage, chart, art, layout, calm, go, back }) {
   }
   async function leave() { if (leaving) return; leaving = true; for (const b of screen.querySelectorAll("button")) b.disabled = true; if (!calm()) { cloth?.classList.add("into"); await new Promise((done) => setTimeout(done, 850)); } try { await go(chosen); } finally { leaving = false; } }
   layout.watch(() => draw());
-  return { open(where) { trip = where; chosen = where.here; screen.hidden = false; draw(true); }, close: () => (screen.hidden = true), get isOpen() { return !screen.hidden; } };
+  // Once you've finished a place, point at one it opened that you haven't been to.
+  const next = ({ here, known, places }) => { const at = chart.places.find((p) => p.id === here); return (places[at?.level]?.done && at.opens?.find((id) => known.includes(id) && !places[chart.places.find((p) => p.id === id)?.level])) || here; };
+  return { open(where) { trip = where; chosen = next(where); screen.hidden = false; draw(true); }, close: () => (screen.hidden = true), get isOpen() { return !screen.hidden; } };
 }

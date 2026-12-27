@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "start": {
-    "here": "ironworks",
+    "here": "lake",
     "known": [
-      "ironworks"
+      "lake"
     ]
   },
   "places": [
@@ -15,7 +15,10 @@
         "name": "Somewhere wet",
         "text": "You don't know where this is yet."
       },
-      "level": null,
+      "level": "lake",
+      "opens": [
+        "ironworks"
+      ],
       "art": "lake",
       "upright": [
         0.27,

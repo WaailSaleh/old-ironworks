@@ -1,0 +1,72 @@
+// Things that make a place look like itself. Levels and scenes list theirs under props, and none of it changes the rules.
+import * as THREE from "../vendor/three/three.min.js";
+
+let n = 11; const rnd = () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646;
+const box = new THREE.BoxGeometry(1, 1, 1);
+const part = (g, w, h, d, x, y, z, m) => { const o = new THREE.Mesh(box, m); o.scale.set(w, h, d); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+const ball = (g, r, x, y, z, m, flat = 1) => { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); o.position.set(x, y, z); o.scale.y = flat; o.rotation.set(r * 9, r * 5, 0); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+const lambert = (color, more = {}) => new THREE.MeshLambertMaterial({ color, flatShading: true, ...more });
+
+// Bubbles that rise from something and start again at the bottom. moving: the list that createScenery runs every frame.
+function rising(g, moving, { count, from, to, wide, size, z = 0 }) {
+  const m = new THREE.MeshBasicMaterial({ color: "#dffcf6", transparent: true, opacity: 0.78, depthWrite: false }), round = new THREE.SphereGeometry(1, 8, 6);
+  const all = Array.from({ length: count }, (_, i) => { const o = new THREE.Mesh(round, m); o.scale.setScalar(size * (0.6 + (i % 4) * 0.28)); o.renderOrder = 6; g.add(o); return { o, at: i / count, side: Math.sin(i * 2.4) * wide }; });
+  moving.push((time) => { for (const b of all) { const k = (b.at + time * 0.16) % 1; b.o.position.set(b.side + Math.sin(k * 14 + b.at * 9) * 0.06, from + (to - from) * k, z); } });
+}
+
+// How each thing to study can look. A material names one with "model".
+export const underwater = (moving) => ({
+  weed: (g) => {
+    const stem = lambert("#4fa04c"), leaf = lambert("#8fd05f");
+    for (let i = 0; i < 7; i++) { const x = (i - 3) * 0.13, h = 0.9 + ((i * 7) % 5) * 0.16, z = ((i % 3) - 1) * 0.15; for (let j = 0; j < 4; j++) { const sway = Math.sin(j + i) * 0.06; part(g, 0.08, h / 4 + 0.03, 0.08, x + sway, (j + 0.5) * h / 4, z, stem); part(g, 0.26, 0.06, 0.12, x + sway, (j + 0.9) * h / 4, z + 0.05, leaf); } }
+    rising(g, moving, { count: 12, from: 0.4, to: 2.5, wide: 0.45, size: 0.055, z: 0.25 });
+  },
+  vent: (g) => { const pale = lambert("#6d5c62"), dark = lambert("#4b3f49"); for (const [w, y, m] of [[0.95, 0.15, pale], [0.7, 0.42, dark], [0.5, 0.68, pale]]) part(g, w, 0.3, w * 0.9, 0, y, 0, m); rising(g, moving, { count: 14, from: 0.85, to: 3.3, wide: 0.16, size: 0.08 }); },
+  anchor: (g) => {
+    const rust = lambert("#a5532c"), dark = lambert("#7c3c24"), a = new THREE.Group();
+    for (const [w, h, d, x, y, m, turn = 0] of [[0.16, 1.7, 0.16, 0, 0.95, rust], [0.8, 0.14, 0.14, 0, 1.55, dark], [1.2, 0.18, 0.16, 0, 0.14, rust], [0.3, 0.12, 0.12, 0, 1.95, dark], [0.12, 0.3, 0.12, -0.14, 1.86, dark], [0.12, 0.3, 0.12, 0.14, 1.86, dark], ...[-1, 1].flatMap((s) => [[0.18, 0.5, 0.16, s * 0.56, 0.36, dark, s * -0.35], [0.3, 0.14, 0.2, s * 0.62, 0.6, rust]])]) part(a, w, h, d, x, y, 0, m).rotation.z = turn;
+    a.rotation.z = 0.3; g.add(a);
+  },
+});
+
+const KINDS = {
+  weeds: (g, { size = 6, colours = ["#3f8a5a", "#63b06a"] }) => { const m = colours.map((c) => lambert(c)); for (let i = 0; i < size; i++) { const h = 0.7 + rnd() * 1.5, x = rnd() - 0.5, z = (rnd() - 0.5) * 0.6; for (let j = 0; j < 4; j++) part(g, 0.13, h / 4 + 0.03, 0.05, x + Math.sin(j * 1.6 + i) * 0.09, ((j + 0.5) * h) / 4, z, m[(i + j) % 2]); } },
+  stone: (g, { size = 0.4, colour = "#5a717c" }) => { const m = lambert(colour); ball(g, size, 0, size * 0.5, 0, m, 0.8); ball(g, size * 0.6, size, size * 0.3, size * 0.5, m, 0.8); },
+  shell: (g) => ball(g, 0.12, 0, 0.08, 0, lambert("#e8c9b0"), 0.7),
+  ray: (g, { size = 1.4 }) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(size, 9), new THREE.MeshBasicMaterial({ color: "#bff5ea", transparent: true, opacity: 0.09, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); o.position.y = 3; o.rotation.z = -0.35; g.add(o); g.position.y = 0; }, // light coming down through the water
+  palm: (g, { size = 3.3, lean = 0.5 }) => {
+    const bark = lambert("#9a6a3e"), dark = lambert("#7d5230"), leaf = lambert("#5f9a45"), pale = lambert("#83b956"); let top = 0;
+    for (let i = 0; i < 8; i++) { top = lean * (i / 8) ** 1.7; part(g, 0.24 - i * 0.012, size / 8 + 0.03, 0.24 - i * 0.012, top, ((i + 0.5) * size) / 8, 0, i % 2 ? bark : dark); }
+    for (let i = 0; i < 8; i++) { const f = new THREE.Group(); f.position.set(top, size, 0); f.rotation.y = (i / 8) * 6.283 + 0.4; let x = 0, y = 0.05; for (let k = 0; k < 5; k++) { const t = 0.35 - k * 0.26; part(f, 0.39, 0.07, 0.36 - Math.abs(k - 1.4) * 0.08, x + Math.cos(t) * 0.165, y + Math.sin(t) * 0.165, 0, k % 2 ? pale : leaf).rotation.z = t; x += Math.cos(t) * 0.33; y += Math.sin(t) * 0.33; } g.add(f); }
+    for (const [x, z] of [[0.14, 0.1], [-0.12, 0.12], [0.02, -0.15]]) ball(g, 0.11, top + x, size - 0.12, z, dark);
+  },
+  reeds: (g, { size = 7 }) => { const a = lambert("#6f9440"), b = lambert("#93b45a"), t = lambert("#7d5230"); for (let i = 0; i < size; i++) { const h = 0.6 + rnd() * 0.7, x = (rnd() - 0.5) * 0.8, z = (rnd() - 0.5) * 0.6; part(g, 0.05, h, 0.05, x, h / 2, z, i % 2 ? a : b).rotation.z = (rnd() - 0.5) * 0.25; if (i % 3 === 0) part(g, 0.1, 0.22, 0.1, x, h, z, t); } },
+  stars: (g, { size = 90 }) => { const m = new THREE.MeshBasicMaterial({ color: "#cfc6f2", fog: false }); for (let i = 0; i < size; i++) { const s = 0.05 + rnd() * 0.09, o = part(g, s, s, s, -24 + rnd() * 48, 1.5 + rnd() * 11, 0, m); o.castShadow = o.receiveShadow = false; } g.position.y = 0; },
+  log: (g) => part(g, 0.5, 0.42, 1.7, 0, 0.21, 0, lambert("#6b452c")),
+  bowl: (g) => { const disc = (top, bottom, h, y, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(top, bottom, h, 10), m); o.position.y = y; o.castShadow = o.receiveShadow = true; g.add(o); }; disc(0.44, 0.22, 0.26, 0.13, lambert("#a9674a")); disc(0.36, 0.36, 0.04, 0.26, lambert("#7fd0d0", { emissive: "#1f5a64" })); },
+};
+
+export function createScenery({ scene, level, yOf, cellAt, moving }) {
+  for (const p of level.props) {
+    if (!KINDS[p.kind]) throw new Error(`nothing knows how to draw "${p.kind}"`);
+    const cell = cellAt(Math.floor(p.x), Math.floor(p.z)), g = new THREE.Group(); g.position.set(p.x, cell ? yOf(cell.height) : 0, p.z); KINDS[p.kind](g, p); scene.add(g);
+  }
+
+  // Water with a will of its own has to show it: streaks that run along, streaks that run down, and a murk with nothing alive in it.
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = (x, y, z) => new THREE.Vector3(x, y, z), top = yOf(level.water ?? 0);
+  const streaks = (flow, { each, colour, opacity, size, place }) => {
+    const cells = level.cells.filter((c) => c.flow === flow); if (!cells.length) return;
+    const list = cells.flatMap((c) => Array.from({ length: each }, () => ({ c, at: rnd(), a: rnd() - 0.5, b: rnd(), long: 0.6 + rnd() * 0.7 }))), mesh = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false }), list.length);
+    mesh.frustumCulled = false; mesh.renderOrder = 5; scene.add(mesh);
+    moving.push((time) => { list.forEach((s, i) => { const [x, y, z] = place(s, (s.at + time * (0.7 + s.b * 0.5)) % 1); mesh.setMatrixAt(i, M.compose(V(x, y, z), Q, V(size[0] * (size[0] > size[1] ? s.long : 1), size[1] * (size[1] > size[0] ? s.long : 1), size[2]))); }); mesh.instanceMatrix.needsUpdate = true; });
+  };
+  const [px, pz] = level.pull;
+  streaks("current", { each: 7, colour: "#c9fff4", opacity: 0.5, size: pz ? [0.04, 0.04, 0.8] : [0.8, 0.04, 0.04], place: ({ c, a, b }, k) => { const low = yOf(c.height) + 0.15; return [c.x + (px ? px * (k - 0.5) * 1.4 : a), low + (top - low) * b, c.z + (pz ? pz * (k - 0.5) * 1.4 : a)]; } });
+  streaks("undertow", { each: 7, colour: "#9fd8ea", opacity: 0.5, size: [0.045, 0.7, 0.045], place: ({ c, a, b }, k) => { const low = yOf(c.height) + 0.2; return [c.x + a, top - 0.2 - (top - low - 0.4) * k, c.z + b - 0.5]; } });
+  const bad = level.cells.filter((c) => c.flow === "stale");
+  if (bad.length) {
+    const x0 = Math.min(...bad.map((c) => c.c)), x1 = Math.max(...bad.map((c) => c.c)) + 1, z0 = Math.min(...bad.map((c) => c.r)), z1 = Math.max(...bad.map((c) => c.r)) + 1, low = yOf(Math.min(...bad.map((c) => c.height)));
+    const murk = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ color: "#2b2a12", transparent: true, opacity: 0.5, depthWrite: false })); murk.scale.set(x1 - x0, top - low - 0.05, z1 - z0); murk.position.set((x0 + x1) / 2, (top + low) / 2, (z0 + z1) / 2); murk.renderOrder = 3; scene.add(murk);
+    streaks("stale", { each: 5, colour: "#a59a4a", opacity: 0.55, size: [0.07, 0.07, 0.07], place: ({ c, a, b, at }, k) => [c.x + a + Math.sin(k * 6.283) * 0.12, low + 0.2 + (top - low - 0.4) * b, c.z + at - 0.5 + Math.cos(k * 6.283) * 0.1] });
+  }
+}

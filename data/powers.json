@@ -141,5 +141,21 @@
       "roof": "There's no room above you. Find open sky.",
       "wet": "This only works out of the water."
     }
+  },
+  "lamp": {
+    "name": "Lamp",
+    "element": "Sodium",
+    "symbol": "Na",
+    "type": "Move",
+    "short": "A sealed yellow light for dark places.",
+    "how": [
+      "Light it near the dark, and you can walk in.",
+      "It shows you pits, and anyone hiding in there.",
+      "It goes out by itself once the dark is behind you."
+    ],
+    "fails": {
+      "bright": "It's bright enough here. Save it for the dark.",
+      "lit": "Your lamp is already lit."
+    }
   }
 }

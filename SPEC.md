@@ -117,6 +117,7 @@ data/looks.json            colours, light and fog
 data/map.json              the places, where they are, and which one you start at
 data/people.json           who can speak, and their pictures
 data/levels/speech_room.json     a room for the box everyone's words go in
+data/levels/sodium_room.json     a room for the powers that sodium gives
 data/levels/movement_room.json   a room for trying jumps, swimming and camera angles
 data/levels/power_room.json      a room with every power from the start
 data/levels/element_room.json    a room for the oxygen and silicon moves

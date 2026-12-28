@@ -19,7 +19,8 @@
     "drift": { "reach": 1, "cooldown": 0.3, "time": 3, "fall": 1.3, "sink": 0.4 },
     "root": { "reach": 4.6, "cooldown": 0.5, "hold": 3, "self": 4 },
     "dash": { "reach": 1, "cooldown": 0.55, "speed": 14, "time": 0.28, "damage": 1, "stun": 0.6 },
-    "burst": { "reach": 6, "cooldown": 0.7, "height": 3, "arc": 1.4, "damage": 2, "stun": 1, "shock": 1.6 }
+    "burst": { "reach": 6, "cooldown": 0.7, "height": 3, "arc": 1.4, "damage": 2, "stun": 1, "shock": 1.6 },
+    "lamp": { "reach": 1, "cooldown": 0.4, "see": 3.6, "near": 4 }
   },
   "enemy": {
     "health": 6,

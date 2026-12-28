@@ -21,6 +21,10 @@
     {
       "level": "speech_room",
       "name": "Speech room"
+    },
+    {
+      "level": "sodium_room",
+      "name": "Sodium room"
     }
   ]
 }

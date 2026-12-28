@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "id": "sodium_room",
+  "title": "Sodium room",
+  "intro": "A lamp for dark places, ready to use.",
+  "material": null,
+  "powers": [
+    "bubble",
+    "lamp"
+  ],
+  "enemy_wakes_on": "lamp",
+  "enemy_plain": true,
+  "test_room": true,
+  "dark_areas": [
+    [7, 0, 16, 6]
+  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    ",": "moss",
+    "o": "pit",
+    "P": "player",
+    "E": "enemy",
+    "X": "exit"
+  },
+  "ground": [
+    "#######################",
+    "#,.....,..o......,...,#",
+    "#.......o.o...E.......#",
+    "#..P....o.o.o..o....X.#",
+    "#...........o..o......#",
+    "#,...,...o.......,.,..#",
+    "#######################"
+  ],
+  "height": [
+    "33333333333333333333333",
+    "31111111111111111111113",
+    "31111111111111111111113",
+    "31111111111111111111113",
+    "31111111111111111111113",
+    "31111111111111111111113",
+    "33333333333333333333333"
+  ],
+  "goals": [
+    {
+      "until": "used:lamp",
+      "text": "Lamp: light it at the edge of the dark.",
+      "mark": [6, 3]
+    },
+    {
+      "until": "column:17",
+      "text": "Lamp: find a way round the pits, and see who's hiding.",
+      "mark": [17, 5]
+    },
+    {
+      "until": "exit",
+      "text": "Try anything you like. The light is the way out.",
+      "mark": [20, 3]
+    }
+  ],
+  "lines": {
+    "toodark": "Too dark to see where you'd put your feet.",
+    "dimmed": "Your lamp goes out. It's bright enough here.",
+    "lost": "A pit. Your light only reaches so far.",
+    "rescued": "Back to solid ground.",
+    "wake": "It heard you.",
+    "enemy_down": "It falls apart. Start over to bring it back.",
+    "gasp": "Out of breath. Swim up."
+  }
+}

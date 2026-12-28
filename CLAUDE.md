@@ -111,6 +111,7 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - `data/levels/oasis.json` is the hub: every trip comes back to it, so a finished oasis has to work as a place to walk round.
 - Saves keep a swimming spot only in levels where you start in water. Elsewhere they keep the last solid ground.
 - A memory is drawn by a second view, `window.game.away`, over the first. Give the fade time before taking a picture.
+- `dark_areas` in a level are like walls to anyone without a lit lamp, on foot, in the air or in a dash (`unlit` in `src/rules.js`). `waysFrom` knows them, so change both. The lamp goes out by itself once no dark is near. `tests/sodium.test.mjs` checks it.
 - `gap` stops you at the edge, `pit` is one you fall into, and `water` is for swimming.
 - After changing movement or powers, run `SEEDS=5000 npm test`. It mashes buttons at random and then checks the level can still be finished. It has already found three ways to get stuck.
 - With no graphics card the browser draws a few frames a second. Tests stop the loop and step time with `game.advance(1 / 60, draw)`, drawing only the frames they need.

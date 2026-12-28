@@ -80,7 +80,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 
 **A new material.** Copy `data/materials/iron.json`, change the ids, facts and questions, and name three study objects. Add its id to `materials` in `data/game.json`, so it can be carried anywhere. Add a level that uses them. `model` picks how each one looks; a new look is a new function in `shapes` in `src/render.js`. Nothing else in the code should change. If it has to, fix the system first. `node tests/playthrough.mjs --second-material` shows how little it takes.
 
-**A new level.** Write the ground and height grids. `npm test` proves it can be finished and that no power can be skipped. Height 0 to 1 is a ledge that needs Block, but only with `low_jump` on: a normal jump clears it. A bridge covers up to three canal cells in a straight line. A gate needs Break.
+**A new level.** Write the ground and height grids. `npm test` proves it can be finished and that no power can be skipped. Height 0 to 1 is a ledge that needs Block, but only with `low_jump` on: a normal jump clears it. There, one Block gets you up 1 step and a stack of two gets you up 1.5. A bridge covers up to three canal cells in a straight line. A gate needs Break.
 
 **A new sprite.** Add its frames in `tools/sprites/`, run the build, and look at the contact sheet.
 
@@ -113,6 +113,7 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - `enemy_fire` in a level file lets an enemy that has lost its armour breathe gas, light it and steer the flame. It works in any level. Sword hits stop the enemy only while it steers, so the sword alone can't beat it before it lights its gas. Dash, Burst, Root and oxygen pockets can. After each breath it walks into sword reach and waits (`press`, `close` and `linger`), so somebody who stands still can win too. If a wall or block is in the way, or it has no room to breathe out, it charges instead, so standing on a block is no hiding place. Without it, and while armoured, nothing changes: `tests/fire.test.mjs` checks each of these.
 - A cell's `roof` is a height you can't rise past or come in above. `waysFrom` knows it too. The pipes at the ironworks are all that stops Burst from skipping Block: `tests/home.test.mjs` checks it.
 - Sparks, heat and wire (`CHARGED` in `src/rules.js`): `waysFrom` swings from hooks with `swingPath`, the same function the game uses, and opens doors with `doorOpens`. If you change how far a glow or a wire takes you, `tests/currents.test.mjs` checks both.
+- Blocks stack. `stack` in `data/metrics.json` is the limit everyone starts with, and `state.stack` is this player's, so an upgrade only has to change that. `cell.block` is how many are on a spot, and `state.blocks` has the spot once for each. `roomForBlocks` says how many fit, for the game and for `waysFrom`. To ask if a level would be safe at another limit, use `checkLevel(level, withStack(metrics, 3))`. `tests/stack.test.mjs` checks every level at 2, 3 and 4.
 - `solveLevel` also proves that a talk named in `exit_needs` can happen. A scene with `needs` waits until they're all true.
 - `data/levels/oasis.json` is the hub: every trip comes back to it, so a finished oasis has to work as a place to walk round.
 - Saves keep a swimming spot only in levels where you start in water. Elsewhere they keep the last solid ground.

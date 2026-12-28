@@ -1323,7 +1323,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   }
   function restore(from) {
     const s = structuredClone(from);
-    s.blocks = s.blocks.filter((i) => { const c = level.cells[i], fits = c.block < roomForBlocks(M, c, state.stack); if (fits) c.block++; return fits; }); // a stack is the same cell once for each Block in it. Any that don't fit are left out, such as from before there was a roof there
+    s.blocks = s.blocks.filter((i) => { const c = level.cells[i], fits = Number.isInteger(i) && c.block < roomForBlocks(M, c, state.stack); if (fits) c.block++; return fits; }); // a stack is the same cell once for each Block in it. Any that don't fit are left out, such as from before there was a roof there
     for (const i of s.bridges) level.cells[i].bridge = true;
     for (const i of s.broken) level.cells[i].broken = level.cells[i].kind !== "coil"; // a coil never runs out
     for (const c of level.cells) if (c.kind === "motor" && c.broken) for (const d of doorsOf(level, c)) d.broken = true; // a running motor always has its door open

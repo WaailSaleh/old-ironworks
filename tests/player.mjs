@@ -76,6 +76,7 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
   if (level.cells.some((c) => c.flow)) return swimOut(game, memo);
   if (level.given.includes("mark")) return tryCarbon(game, memo);
   if (level.given.includes("lamp")) return downTheMine(game, memo);
+  if (level.hooks.length) return tryWires(game, memo);
   if (level.given.includes("root")) return tryMoves(game, memo);
   if (!level.studies.length && !state.unlocked.length) return travel(game, level.exit, memo);
   const go = (to, then, close) => { const move = walkTo(game, to, close); return move === undefined ? (p.ground < 1 && state.unlocked.includes("block") ? climb(game, 1) : { stuck: `can't get to ${to.x}, ${to.z}` }) : move ? { move } : then; };
@@ -212,6 +213,26 @@ function tryCarbon(game, memo) {
     if (state.coals.some((k) => k.hot > 0) || state.pockets.length || level.cells.some((c) => c.char !== undefined)) return { wait: true }; return state.coals.length ? use("bubble", spot) : use("burn", spot);
   }
   return travel(game, level.exit, memo);
+}
+
+// A room of sparks and wires: wake the motor along the rail, swing over the pit, carry a spark to the far motor, then fight on the rail.
+function tryWires(game, memo) {
+  const { state, level } = game, p = state.player, goal = game.goalNow() ?? { until: "exit" }, [kind, value] = goal.until.split(":"), foe = state.enemies.find((e) => e.alive), at = (c, r) => level.cells[r * level.cols + c], here = game.cellAt(p.x, p.z);
+  if (p.lost || p.dash || p.leap || p.push) return { wait: true };
+  const go = (cell, then, close = 0.3) => (near(p, cell) < close && !p.air ? then : travel(game, cell, memo)), ready = (then) => (state.cool > 0 ? { wait: true } : then), cut = (cell) => (state.swung > 0 ? { wait: true } : { swing: { x: cell.x, z: cell.z } });
+  if (kind === "open" && level.cells.some((c) => c.metal && near(c, at(...goal.mark)) < 0.5)) return go(at(goal.mark[0], goal.mark[1] + 1), ready({ use: "conduct", at: at(...goal.mark) }));
+  const pit = level.hooks[0]; if (kind === "column" || p.x < pit.x) return go(at(Math.floor(pit.x) - 5, Math.floor(pit.z)), ready({ use: "wire", at: pit }), 0.2); // you may be back on this side of it
+  if (kind === "open") { // take the spark, and run
+    const coil = at(...goal.mark), [c, r] = value.split(",").map(Number), motor = level.cells.filter((o) => o.kind === "motor").sort((a, b) => near(a, at(c, r)) - near(b, at(c, r)))[0];
+    return p.glow ? go(at(motor.c - 1, motor.r), cut(motor)) : go(at(coil.c, coil.r - 1), ready({ use: "afterglow", at: coil }));
+  }
+  if (kind !== "enemy" || !foe) return travel(game, level.exit, memo);
+  const hook = level.hooks.at(-1), on = (o) => game.cellAt(o.x, o.z).metal && Math.abs(o.x - hook.x) < 0.5, d = near(p, foe);
+  if (on(foe) && !here.metal && !state.live.length && d < 4) return ready({ use: "conduct", at: foe });
+  if ((foe.phase === "windup" || foe.phase === "charge") && d < 4) { const t = game.target("wire", hook); if (t.ok) return ready({ use: "wire", at: hook }); }
+  if (d < 1.7 && state.swung <= 0) return { swing: { x: foe.x, z: foe.z } };
+  if (foe.phase === "sleep" || foe.phase === "return") return travel(game, at(42, 3), memo);
+  const post = at(p.x < hook.x ? 38 : 42, 3); return go(post, { wait: true });
 }
 function roomFor(game, v) { const p = game.state.player; let r = 0; for (let s = 0.4; s <= 1.6; s += 0.4) { const c = game.cellAt(p.x + v.x * s, p.z + v.z * s); if (!c || game.solid(c) || Math.abs(game.top(c) - p.ground) > 0.5) break; r++; } return r; }
 

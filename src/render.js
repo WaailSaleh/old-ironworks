@@ -2,6 +2,7 @@
 import * as THREE from "../vendor/three/three.min.js";
 import { toScreen } from "./turn.js";
 import { createScenery, underwater, insand, inmine } from "./scenery.js";
+import { createCurrents, wired, LIT } from "./currents.js";
 
 const FOV = 28;
 const PX = 1 / 19; // one sprite pixel in world units
@@ -284,7 +285,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       for (const [x, z] of [[-0.62, 0.42], [-0.46, 0.52], [-0.74, 0.3]]) part(g, 0.13, 0.05, 0.1, x, 0.03, z, ash);
     },
     ...underwater(moving), ...insand(),
-    ...inmine(),
+    ...inmine(), ...wired(),
   }, models = ["rock", "hearth", "girder"];
   const studies = level.studies.map((s, i) => {
     const g = new THREE.Group(); (shapes[s.layer.model] ?? shapes[models[i % models.length]])(g); // a material can name a model, or take the next one
@@ -498,11 +499,11 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     for (const [dx, dz, h] of [[0, 0, 1.25], [0.3, 0.16, 0.8], [-0.3, 0.12, 0.85], [0.05, -0.32, 0.7]]) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.17, h, 4), material); m.position.set(dx, h / 2, dz); m.castShadow = true; g.add(m); }
     g.position.set(x, y, z); scene.add(g); brief.push({ o: g, t: 0, all: 0.55, at: (k) => { g.scale.y = Math.max(0.01, k < 0.2 ? k / 0.2 : 1 - Math.max(0, k - 0.55) / 0.45); } });
   }
-  function sweep(x, y, z, dir) {
+  function sweep(x, y, z, dir, element) { // element: what the sword carries, if anything
     const r = game.metrics.sword.reach, a = Math.atan2(-dir.z, dir.x), geo = new THREE.RingGeometry(r * 0.42, r + 0.15, 28, 1, a - 1.05, 2.1); geo.rotateX(-Math.PI / 2);
-    const material = new THREE.MeshBasicMaterial({ color: "#fff0c9", transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), m = new THREE.Mesh(geo, material);
-    m.position.set(x, y + 0.55, z); scene.add(m); brief.push({ o: m, t: 0, all: 0.22, at: (k) => { material.opacity = 0.6 * (1 - k); m.scale.setScalar(0.82 + k * 0.22); m.rotation.y = 0.55 - k * 1.1; material.color.lerpColors(new THREE.Color("#fff0c9"), HOT, k); } });
-    const blade = new THREE.Group(), edge = lambert("#c9d4de"), grip = lambert("#8d5a20");
+    const material = new THREE.MeshBasicMaterial({ color: "#fff0c9", transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }), m = new THREE.Mesh(geo, material), [pale, deep] = (LIT[element] ?? ["#fff0c9", HOT]).map((c) => new THREE.Color(c));
+    m.position.set(x, y + 0.55, z); scene.add(m); brief.push({ o: m, t: 0, all: 0.22, at: (k) => { material.opacity = 0.6 * (1 - k); m.scale.setScalar(0.82 + k * 0.22); m.rotation.y = 0.55 - k * 1.1; material.color.lerpColors(pale, deep, k); } });
+    const blade = new THREE.Group(), edge = element ? new THREE.MeshBasicMaterial({ color: pale, toneMapped: false }) : lambert("#c9d4de"), grip = lambert("#8d5a20");
     part(blade, r - 0.62, 0.08, 0.2, 0.62 + (r - 0.62) / 2, 0, 0, edge); part(blade, 0.15, 0.08, 0.15, r, 0, 0, edge).rotation.y = Math.PI / 4; part(blade, 0.09, 0.12, 0.5, 0.62, 0, 0, grip); part(blade, 0.24, 0.09, 0.11, 0.46, 0, 0, grip);
     blade.position.set(x, y + 0.6, z); scene.add(blade); brief.push({ o: blade, t: 0, all: 0.27, at: (k) => { blade.rotation.y = a + 1.2 - 2.4 * Math.min(1, k * 1.3); blade.scale.setScalar(k > 0.8 ? Math.max(0.01, (1 - k) / 0.2) : 1); } });
   }
@@ -537,6 +538,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     const g = new THREE.Group(), gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshLambertMaterial({ color: "#dffaff", emissive: "#6fb4c4", flatShading: true })), a = Math.atan2(-dir.z, dir.x), edge = { x: c.x - dir.x * 0.6, z: c.z - dir.z * 0.6 }; gem.scale.set(2.2, 0.8, 0.8); g.add(gem); g.rotation.y = a; scene.add(g);
     brief.push({ o: g, t: 0, all: 0.4, at: (k) => { const back = 0.9 * (1 - Math.min(1, k * 4)); g.position.set(edge.x - dir.x * back, yOf(c.height) + 0.8, edge.z - dir.z * back); g.scale.setScalar(k > 0.7 ? Math.max(0.01, (1 - k) / 0.3) : 1); } });
   }
+  const currents = createCurrents({ scene, level, state, yOf, burst, metrics: game.metrics }), hand = V(0, 0, 0);
 
   // ----- where a power would land -----
   const marks = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98), new THREE.MeshBasicMaterial({ map: marks0, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.visible = false; scene.add(m); return m; });
@@ -602,7 +604,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (e.type === "lowered") { const m = made.get("block" + cells[0].i); if (m) { m.gone = true; burst(e.x, yOf(cells[0].height), e.z, FX.dust); } }
     if (e.type === "bridge") { const near = [...cells].sort((a, b) => Math.abs(a.x - state.player.x) + Math.abs(a.z - state.player.z) - Math.abs(b.x - state.player.x) - Math.abs(b.z - state.player.z)); near.forEach((c, i) => makeBridge(c, false, i * 0.9)); for (const c of cells) burst(c.x, yOf(c.height), c.z, { ...FX.spark, n: 10 }); shake = 0.1; }
     if (e.type === "spike") spikes(e.x, y(e.x, e.z), e.z);
-    if (e.type === "swing") sweep(state.player.x, yOf(game.feet(state.player)), state.player.z, e.dir);
+    if (e.type === "swing") sweep(state.player.x, yOf(game.feet(state.player)), state.player.z, e.dir, e.element);
     if (e.type === "clang") { burst(e.x, y(e.x, e.z) + 0.9, e.z, FX.spark); shake = 0.08; }
     if (e.type === "strip") { burst(e.x, y(e.x, e.z) + 0.8, e.z, FX.rust); shake = 0.18; }
     if (e.type === "hit") { burst(e.x, y(e.x, e.z) + 0.7, e.z, { ...FX.spark, n: 22 }); shake = 0.14; }
@@ -611,6 +613,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (e.type === "hurt") shake = 0.25;
     if (e.type === "land") burst(e.x, y(e.x, e.z), e.z, { ...FX.dust, n: 5, size: 0.08 });
     if (e.type === "splash") burst(e.x, yOf(level.water), e.z, { colours: ["#dcfff6", "#8fdcd6", "#58b8b6"], speed: 1.8, up: 3, size: 0.09, life: 0.5, n: 16, spread: 0.5 });
+    currents.handle(e); if (e.type === "started") shake = 0.16; if (e.type === "shock") shake = 0.1;
     const feet = yOf(game.feet(state.player));
     if (e.type === "pocket" || e.type === "fade") { const k = e.type === "fade" ? e : state.pockets.at(-1); if (k) burst(k.x, yOf(k.y), k.z, FX.air); }
     if (e.type === "flare") {
@@ -699,6 +702,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     holding(holds[0], p.rooted > 0, p.x, yOf(p.ground), p.z, dt); state.enemies.forEach((e, i) => holding(holds[i + 1], e.alive && e.rooted > 0, e.x, yOf(e.ground), e.z, dt));
 
     drawMark(p, time); drawCoals(dt, time);
+    currents.draw(dt, time, { hand: hand.set(stand.x, hero.y + 0.85, stand.z), right, near, yaw, calm });
 
     // enemies
     state.enemies.forEach((e, i) => {

@@ -246,5 +246,57 @@
       "letgo": "You let go. The heat stayed where it was.",
       "lapsed": "You let go. The heat stayed where it was."
     }
+  },
+  "conduct": {
+    "name": "Conduct",
+    "element": "Copper",
+    "symbol": "Cu",
+    "type": "Fight",
+    "short": "Sends a spark or heat along metal that's already there.",
+    "how": [
+      "{Click} metal that touches a spark or a flame. All of it goes live for a moment.",
+      "A spark starts any motor the metal reaches, and stuns whoever is standing on it.",
+      "Stand clear of the metal first, or you'll feel it too."
+    ],
+    "fails": {
+      "other": "There's no metal there to carry it.",
+      "dead": "No spark or flame is touching that metal.",
+      "on": "You're standing on that metal. Step off it first."
+    }
+  },
+  "wire": {
+    "name": "Wire",
+    "element": "Copper",
+    "symbol": "Cu",
+    "type": "Move",
+    "short": "A {material} wire to swing on, from any hook overhead.",
+    "how": [
+      "{Click} a hook to throw a wire over it. You swing under it and land on the far side.",
+      "You land about as far past the hook as you were in front of it.",
+      "Nothing can hurt you on the way, so you can swing right over a charge."
+    ],
+    "fails": {
+      "other": "There's no hook near enough to swing from.",
+      "far": "The hook is out of reach. Get closer.",
+      "under": "You're right under the hook. Step back a little.",
+      "land": "There's nowhere to land on the far side. Try from another spot.",
+      "air": "You need your feet on the ground.",
+      "wet": "This only works out of the water."
+    }
+  },
+  "afterglow": {
+    "name": "Afterglow",
+    "element": "Copper",
+    "symbol": "Cu",
+    "type": "Fight",
+    "short": "After a spark or flame touches you or your sword, your blows carry it for a few seconds.",
+    "how": [
+      "Swing your sword through a spark or a flame, and your blows carry it for a few seconds.",
+      "It works by itself when a spark or heat hurts you. A spark on your sword can start a motor.",
+      "This part is alchemy. Real {material} can't hold on to a spark."
+    ],
+    "fails": {
+      "other": "There's no spark or flame close enough to swing through."
+    }
   }
 }

@@ -82,6 +82,8 @@ kbd { display: none; }
 .up .strip, .up .prompt { left: 116px; right: 62px; height: 47px; bottom: calc(var(--low) - 54px); } .up .strip { display: grid; align-content: center; } .up .hearts[hidden] ~ .strip, .up .hearts[hidden] ~ .prompt { left: 14px; }
 .up .keys { left: 8px; right: 8px; top: calc(100% - var(--low) + 57px); height: 62px; display: flex; gap: 5px; } .up .slot { flex: 1; } .up .all { flex: 0 0 54px; order: 9; }
 .up .bag { left: 14px; right: 110px; bottom: 159px; }
+/* Leave the same two rows between the hints or powers and the stick, even on a narrow phone. */
+.up .bag:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(3, max-content); grid-auto-rows: 14px; gap: 0 14px; bottom: 156px; font-size: 16px; line-height: 14px; }
 .up .pad { left: 0; bottom: 0; height: 188px; width: calc(60.5% - var(--round) / 2 - 4px); } .up .stick { left: 26px; bottom: 37px; }
 .up .swing { left: calc(60.5% - var(--round) / 2); bottom: calc(74px - var(--round) / 2); } .up .jump { right: 11px; bottom: calc(138px - var(--round) / 2); } .up .item { right: 26px; bottom: 12px; }
 

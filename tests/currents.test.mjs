@@ -21,7 +21,7 @@ test("the room can be finished, and each new power opens a way that nothing else
 });
 
 test("none of them can skip a puzzle in the places that were here first", () => {
-  for (const id of list("levels").filter((l) => l !== room.id)) {
+  for (const id of list("levels").filter((l) => l !== room.id && l !== "winding_house")) {
     const data = read(`levels/${id}`), stuff = data.material ? read(`materials/${data.material}`) : undefined, plain = checkLevel(parseLevel(data, stuff), metrics), more = checkLevel(parseLevel({ ...data, brings: [...(data.brings ?? []), ...NEW] }, stuff), metrics);
     assert.deepEqual([more.ok, more.order, more.skippable, more.traps], [plain.ok, plain.order, plain.skippable, plain.traps], id); assert.equal(more.ok, true, id);
     const game = createGame({ levelData: data, material: stuff, metrics, carried: { unlocked: [...NEW], learned: [], selected: null, uses: {}, seen: [] } }), p = game.state.player; assert.ok(NEW.every((n) => game.state.unlocked.includes(n)), id); // and wherever you stand, there's nothing there for two of them to work on

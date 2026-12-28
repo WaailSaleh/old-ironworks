@@ -1,3 +1,4 @@
+import { storey, packFloor, ride } from "./storeys.js";
 // Loads the data, keeps the trip and its saves, runs the loop, and passes messages between the rules, the view, the interface and the sound.
 import { createGame, checkMaterial, checkLevel, parseLevel, readSave, NO_MATERIAL } from "./rules.js";
 import { newJourney, readJourney, fromOldSave, keepPlace, openPlace, startOver, showPlaces } from "./journey.js";
@@ -23,7 +24,16 @@ function fillPhone() {
 }
 
 const stage = document.getElementById("stage"), picture = document.getElementById("picture"), title = document.getElementById("title"), playButton = document.getElementById("play"), titleButtons = playButton.parentElement;
-const load = async (name) => { const r = await fetch(new URL(`../data/${name}.json`, import.meta.url)); if (!r.ok) throw new Error(`data/${name}.json didn't load (${r.status})`); return r.json(); };
+// Keep the data this copy of the game opened, even if a new build replaces it during play.
+const loaded = new Map();
+async function load(name) {
+  if (!loaded.has(name)) {
+    const r = await fetch(new URL(`../data/${name}.json`, import.meta.url));
+    if (!r.ok) throw new Error(`data/${name}.json didn't load (${r.status})`);
+    loaded.set(name, await r.json());
+  }
+  return loaded.get(name);
+}
 // Everything is kept in this browser. Private windows can refuse, and then the title says so.
 const store = { works: true, locked: false, // locked: another tab has the newer save
   get: (k) => { try { return localStorage.getItem(k); } catch { store.works = false; return null; } }, set: (k, v) => { if (store.locked && k.startsWith("save/")) return; try { if (v === null) localStorage.removeItem(k); else { localStorage.setItem(k, v); store.works = true; } } catch { store.works = false; } } };
@@ -51,7 +61,7 @@ function run(content, { save, carried }, where) {
   let cover = "title", behind = null, wanted = 0, wantedPower = null, slash = 0, slashWith = "pointer", lastUsed = null, aimWith = "pointer", freeze = 0, now = 0, last = 0, frame = 0, saveIn = 3, aim = null; // cover: what's in front of the game, which stops it. behind: what's under that
   const jump = { keys: false, thumb: false, pressed: false }; // pressed stays on until a step has seen it, so a very quick tap still counts
   const onTitle = () => cover === "title" || behind === "title", paused = () => cover !== null, playing = () => !paused() && state.mode === "play", focus = () => canvas.focus({ preventScroll: true });
-  const keep = () => where.keep(game.toSave());
+  const keep = () => { if (cover !== "lift") where.keep(game.toSave()); };
   const put = (next) => { cover = next; dress(); };
   function dress() { // style.css gives the picture and the panel their places from these
     const scene = onTitle() ? "title" : { study: "study", talk: "talk" }[state.mode] ?? "play", d = document.body.dataset; if (d.scene !== scene) d.scene = scene;
@@ -95,7 +105,19 @@ function run(content, { save, carried }, where) {
       ui.hud.answer(n ? game.level.lines.taken.replace("{count}", n).replace("{name}", materials[id].name.toLowerCase()).replace("{left}", left) : game.level.lines.full);
     },
     select: (p) => { const did = game.select(p); if (did) sound.wake(); return did; },
-    openStudy: () => { if (playing() && game.openStudy()) { sound.wake(); letGo(); ui.drawStudy(); dress(); } },
+    ride: async (to) => {
+      if (!game.level.building || !((playing() && game.atLift()?.to === to) || (cover === "menu" && game.level.building.express))) return;
+      letGo(); keys.clear(); thumb.rest(); ui.drawMenu(null); put("lift");
+      try {
+        sound.handle({ type: "lift" });
+        await where.ride(to, game.toSave());
+      } catch (e) {
+        console.error(e);
+        if (stop.signal.aborted) return fault("The lift stopped. Reload the page to return to your last save.");
+        put("stopped"); ui.drawLiftError(to);
+      }
+    },
+    openStudy: () => { if (playing() && game.atLift()) return act.ride(game.atLift().to); if (playing() && game.openStudy()) { sound.wake(); letGo(); ui.drawStudy(); dress(); } },
     runTest: (t) => { game.runTest(t); ui.drawStudy(true); },
     startQuiz: () => { if (game.startQuiz()) { keep(); ui.drawStudy(); } },
     answer: (i) => { if (game.answer(i) !== null) ui.drawStudy(); },
@@ -226,7 +248,7 @@ function run(content, { save, carried }, where) {
   const begin = () => { sound.wake(); keepStorage(); title.hidden = true; put(null); (stage.querySelector(".study:not([hidden]) .main, .talk:not([hidden]) button") ?? canvas).focus({ preventScroll: true }); };
   // For tests: read the state, find things on screen, and step the clock by hand.
   window.game = { ...game, view, act, layout, begin, advance, row: () => ui.hud.row(), pause: () => cancelAnimationFrame(frame), get aim() { return aim; }, get away() { return away; }, get paused() { return paused(); }, get cover() { return cover; } };
-  return { begin, keep, settings: act.settings, get level() { return levelData.id; }, get won() { return state.mode === "won"; }, get playing() { return !onTitle(); }, snapshot: () => game.toSave(), toTitle: () => { ui.drawMenu(null); ui.drawPowers(false); ui.clear(); behind = null; put("title"); }, close() { cancelAnimationFrame(frame); stop.abort(); ui.remove(); away?.view?.dispose(); away?.canvas.remove(); veil.remove(); view.dispose(); canvas.remove(); } };
+  return { begin, keep, settings: act.settings, get level() { return levelData.id; }, get won() { return state.mode === "won"; }, get playing() { return !onTitle(); }, snapshot: () => where.snapshot(game.toSave()), toTitle: () => { ui.drawMenu(null); ui.drawPowers(false); ui.clear(); behind = null; put("title"); }, close() { cancelAnimationFrame(frame); stop.abort(); ui.remove(); away?.view?.dispose(); away?.canvas.remove(); veil.remove(); view.dispose(); canvas.remove(); } };
 }
 
 function fault(text) { for (const old of stage.querySelectorAll(".fault")) old.remove(); const p = document.createElement("p"); p.className = "fault"; p.setAttribute("role", "alert"); p.textContent = text; stage.append(p); if (store.locked) return; playButton.textContent = "Can't start"; playButton.disabled = true; }
@@ -234,7 +256,7 @@ function fault(text) { for (const old of stage.querySelectorAll(".fault")) old.r
 async function boot(hot = {}) {
   const guard = (fn) => async (...args) => { try { return await fn(...args); } catch (e) { console.error(e); fault(`The game couldn't start: ${e.message}. It needs a browser with WebGL 2 turned on.`); } };
   await guard(async () => {
-    const [setup, metrics, powers, sprites, chart, people, looks] = await Promise.all(["game", "metrics", "powers", "sprites", "map", "people", "looks"].map(load)), art = createArt(sprites), rooms = setup.test_rooms ?? [], materials = Object.fromEntries(await Promise.all((setup.materials ?? []).map(async (id) => [id, await load(`materials/${id}`)]))) /* you can carry some from anywhere */; paintFaces(document.documentElement);
+    const [setup, metrics, powers, sprites, chart, people, looks] = await Promise.all(["game", "metrics", "powers", "sprites", "map", "people", "looks"].map(load)), art = createArt(sprites), rooms = (setup.test_rooms ?? []).flatMap(room => [room, ...(room.shortcuts ?? []).map(stop => ({ ...room, ...stop }))]), materials = Object.fromEntries(await Promise.all((setup.materials ?? []).map(async (id) => [id, await load(`materials/${id}`)]))) /* you can carry some from anywhere */; paintFaces(document.documentElement);
     const powerIds = Object.keys(powers), placeIds = chart.places.map((p) => p.id), placeOf = (levelId) => chart.places.find((p) => p.level === levelId)?.id, levelOf = (id) => chart.places.find((p) => p.id === id)?.level;
     const old = `save/${setup.old_level}`, kept = readJourney(hot?.trip ? JSON.stringify(hot.trip) : store.get(JOURNEY), chart.start, placeIds, powerIds, setup.legacy_supply, metrics.carry) ?? fromOldSave(hot?.save ? JSON.stringify(hot.save) : store.get(old), setup.old_level, chart.start, powerIds, placeOf(setup.old_level));
     let trip = showPlaces(kept ?? newJourney(chart.start), chart) /* a place added since the save was made shows up too */, current = null, room = null, busy = false; const keepTrip = () => store.set(JOURNEY, JSON.stringify(trip)); if (kept) { keepTrip(); store.set(old, null); }
@@ -243,39 +265,55 @@ async function boot(hot = {}) {
     addEventListener("storage", (e) => { if (store.locked || performance.now() < 4000 /* the page this one replaced, saying goodbye */ || !e.key?.startsWith("save/") || e.key !== (room ? `save/${room.level}` : JOURNEY)) return; store.locked = true; fault("The game is being played in another tab. Reload this page to carry on here."); });
     const started = () => Object.keys(trip.places).length > 0;
 
-    async function open(levelId, roomSave = null) {
+    async function open(levelId, arrival = null) {
       // A story preview uses the same level as the campaign with its own save and starting powers.
       const preview = rooms.find((r) => r.level === levelId)?.source;
       const source = await load(`levels/${preview ?? levelId}`);
-      const level = preview ? { ...source, id: levelId, test_room: true, powers: source.brings } : source;
+      const key = "save/" + levelId, inRoom = rooms.find((r) => r.level === levelId) ?? null;
+      const entry = inRoom ? { save: known(arrival ?? readSave(store.get(key), levelId)), carried: null } : openPlace(arrival ? keepPlace(trip, arrival, chart) : trip, levelId);
+      const level = storey(source, entry.save, preview && inRoom, levelId);
       const material = level.material ? await load(`materials/${level.material}`) : NO_MATERIAL;
-      const places = Object.fromEntries(await Promise.all([...new Set((level.scenes ?? []).map((s) => s.place).filter(Boolean))].map(async (id) => [id, await load(`scenes/${id}`)])));
+      // The whole building travels together. No network requests between landings.
+      const scenes = [source, ...(source.upper ?? [])].flatMap((floor) => floor.scenes ?? []);
+      const places = Object.fromEntries(await Promise.all([...new Set(scenes.map((s) => s.place).filter(Boolean))].map(async (id) => [id, await load(`scenes/${id}`)])));
       const problems = checkMaterial(material); if (problems.length) throw new Error(problems[0]);
       if (!checkLevel(parseLevel(level, material), metrics).ok) throw new Error(`the level "${level.id}" can't be finished`);
-      current?.close(); current = null; room = rooms.find((r) => r.level === levelId) ?? null; const key = `save/${levelId}`, inRoom = room;
+      current?.close(); current = null; room = inRoom;
       const leads = inRoom ? null : chart.places.find((p) => p.level === levelId)?.leads_to;
       const where = {
         onward: leads && once(guard(async () => { current.keep(); await enter(levelOf(leads)); })),
         chart, trip: () => (inRoom ? null : trip), title: showTitle, map: showMap, mapOpen: () => map.isOpen,
-        keep: (save) => { if (inRoom) return store.set(key, save.done ? null : JSON.stringify(save)); trip = keepPlace({ ...trip, here: placeOf(levelId) ?? trip.here }, save, chart); keepTrip(); },
+        snapshot: (save) => packFloor(level, entry.save, save),
+        ride: once(async (to, snapshot) => {
+          // Keep the departure until the new floor has opened successfully.
+          where.keep(snapshot);
+          const travel = ride(source, packFloor(level, entry.save, snapshot), to);
+          if (!calm.matches) {
+            stage.classList.add("in-lift");
+            await new Promise(done => setTimeout(done, 480));
+          }
+          try { await open(levelId, travel); current.begin(); current.keep(); }
+          finally { stage.classList.remove("in-lift"); }
+        }),
+        keep: (snapshot) => { const save = packFloor(level, entry.save, snapshot); if (inRoom) return store.set(key, save.done ? null : JSON.stringify(save)); trip = keepPlace({ ...trip, here: placeOf(levelId) ?? trip.here }, save, chart); keepTrip(); },
         restart: guard(async () => { if (inRoom) store.set(key, null); else { trip = startOver(trip, levelId); keepTrip(); } await open(levelId); current.begin(); }),
       };
-      current = run({ level, material, metrics, powers, sprites, people, materials: { ...materials, ...(material.id && { [material.id]: material }) }, art, looks, places }, inRoom ? { save: known(roomSave ?? readSave(store.get(key), levelId)), carried: null } : openPlace(trip, levelId), where);
+      current = run({ level, material, metrics, powers, sprites, people, materials: { ...materials, ...(material.id && { [material.id]: material }) }, art, looks, places }, entry, where);
     }
     // Go somewhere: carry on if it's already open behind the title, or load it.
     async function enter(levelId) { if (current?.level !== levelId || current.won) await open(levelId); map.close(); current.begin(); if (!room) { trip = { ...trip, here: placeOf(levelId) ?? trip.here }; current.keep(); } }
     const map = createMapScreen({ stage, chart, art, layout, calm: () => calm.matches, go: guard((id) => enter(levelOf(id))), back: () => showTitle() });
     function showMap() { title.hidden = true; current?.toTitle(); map.open(trip); }
 
-    const once = (fn) => async () => { if (busy) return; busy = true; try { await fn(); } finally { busy = false; } };
+    const once = (fn) => async (...args) => { if (busy) return; busy = true; try { await fn(...args); } finally { busy = false; } };
     async function showTitle(list = false) {
       map.close(); current?.toTitle(); if (current?.won) await open(current.level); title.hidden = false; const saved = room && readSave(store.get(`save/${room.level}`), room.level);
-      document.title = document.getElementById("game-name").textContent = room ? room.name : setup.title ?? "Ironworks"; document.getElementById("intro").textContent = list ? "Small rooms for trying one thing at a time. Nothing here changes your game." : room ? "A test room. Nothing here changes your game." : setup.intro ?? "";
+      document.title = document.getElementById("game-name").textContent = room ? room.name : setup.title ?? "Ironworks"; document.getElementById("intro").textContent = list ? "Small rooms for trying one thing at a time. Nothing here changes your game." : room ? room.intro ?? "A test room. Nothing here changes your game." : setup.intro ?? "";
       document.getElementById("unsaved").hidden = store.works;
       playButton.textContent = room ? (saved ? "Continue" : "Play") : "Start"; playButton.disabled = false; playButton.onclick = () => { fillPhone(); if (room) current.begin(); else showMap(); };
       const toRoom = (r) => wide(r.name, once(guard(async () => { await open(r.level); await showTitle(); })), false, { "data-room": r.level }), main = wide("Main game", once(guard(async () => { await open(levelOf(trip.here) ?? setup.first_level); await showTitle(); })));
       const fresh = sure("New game", "Lose everything and start again?", once(guard(async () => { fillPhone(); trip = newJourney(chart.start); keepTrip(); await open(levelOf(trip.here) ?? setup.first_level); await showTitle(); showMap(); })));
-      const more = list ? [...rooms.map(toRoom), wide("Back", () => showTitle())] : room ? [saved && wide("Start over", once(guard(async () => { fillPhone(); store.set(`save/${room.level}`, null); await open(room.level); current.begin(); }))), wide("Settings", () => current.settings()), main]
+      const more = list ? [...setup.test_rooms.map(toRoom), wide("Back", () => showTitle())] : room ? [saved && wide("Start over", once(guard(async () => { fillPhone(); store.set(`save/${room.level}`, null); await open(room.level); current.begin(); }))), wide("Settings", () => current.settings()), main]
         : [started() && fresh, wide("Settings", () => current.settings()), rooms.length > 0 && Object.assign(wide("Test rooms", () => showTitle(true)), { className: "link" })];
       titleButtons.classList.toggle("many", list); titleButtons.replaceChildren(...(list ? [] : [playButton]), ...more.filter(Boolean)); if (!layout.touch && document.hasFocus()) titleButtons.querySelector("button").focus({ preventScroll: true }); // inside another page, focus has to wait for a click
     }

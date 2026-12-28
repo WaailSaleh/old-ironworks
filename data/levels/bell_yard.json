@@ -61,6 +61,7 @@
     {"kind":"bell","x":17.8,"z":4.45},
     {"kind":"trough","x":21.25,"z":4.5},
     {"kind":"pump","x":24.7,"z":4.5},
+    {"kind":"flywheel","x":24.0,"z":5.2,"appears":"winding_house.return","still":true},
     {"kind":"signpost","x":28.95,"z":5.15},
     {"kind":"reeds","x":18,"z":2.55,"size":5},
     {"kind":"reeds","x":24,"z":2.5,"size":6},

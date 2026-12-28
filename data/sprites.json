@@ -1481,6 +1481,78 @@
     ]
    }
   },
+  "nura": {
+   "w": 20,
+   "h": 28,
+   "frames": {
+    "0": [
+     "....................",
+     ".....kkkkk..........",
+     "....khhhhhk.........",
+     "...khHjjHHhk........",
+     "..khhHHHHHhhk.......",
+     "..k9999899990k......",
+     ".k990999998900k.....",
+     ".khhSSSSSSSshhk.....",
+     ".khhSkSSSSkshhk.....",
+     ".khsSWkSSWkss9k.....",
+     ".khssSSssSssz90k....",
+     "..khzsSSSSszk90k....",
+     "...khhzzzzhkk00k....",
+     "...kmlWssWllkkk.....",
+     "..kmmlggggmllk......",
+     ".kmllgmBBmgllmk.....",
+     ".kllmgnnnggmlmk.....",
+     ".kmSmngggngmSmk.....",
+     ".kzszggggggzszk.....",
+     ".kzzzqbbqqqzzzk.....",
+     "..kknggngggngk......",
+     "...kgnngngggok......",
+     "...knngTtnggok......",
+     "....kTTkTttkk.......",
+     "....kTtkkTtk........",
+     "....kTTkkTTk........",
+     "...kfffkkfffk.......",
+     "...kqqqkkqqqk......."
+    ]
+   }
+  },
+  "rigger": {
+   "w": 20,
+   "h": 28,
+   "frames": {
+    "0": [
+     "....................",
+     "....................",
+     ".......kkkk.........",
+     ".....kkyyyykk.......",
+     "....kyYYYyyyuk......",
+     "...kuYYyBBbyuuk.....",
+     "..kyyyyyBBbyyyuk....",
+     "...khHHhhhhhHhk.....",
+     "...khssssssssHk.....",
+     "...ksWksssWkszk.....",
+     "...kssssszzsszk.....",
+     "...khhzSSSzhhk......",
+     "...khHHjjHHhhk......",
+     "....khhhhhhhk.......",
+     "...kyoWWWWoyyk......",
+     "..kyyyoOOoyyyyk.....",
+     ".kyuyyoooooyuyk.....",
+     ".kuuyyoooooyuuk.....",
+     ".kgguOOOOOOuggk.....",
+     ".knngqqbbqqgnnk.....",
+     ".knnntTTTTtnnnk.....",
+     "..kkTttTTTtTkk......",
+     "...kTttTkTtTk.......",
+     "...kTtTkkTtTk.......",
+     "...kTtTkkTtTk.......",
+     "...kfffkkfffk.......",
+     "..kffffkkffffk......",
+     "..kqqqqkkqqqqk......"
+    ]
+   }
+  },
   "woman": {
    "w": 20,
    "h": 28,

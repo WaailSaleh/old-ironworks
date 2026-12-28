@@ -73,7 +73,8 @@ export function createScreens({ stage, game, materials, powers, people, art, boo
   }
   function gameTab(title) {
     const setting = (name, key, options, value = settings[key]) => card(name, chips(key, options, value, (v) => { act.set({ [key]: v }); drawMenu(tab, title); focus(menu.querySelector(`[data-set="${key}"] [aria-pressed=true]`)); }));
-    return h("div", { class: "cols" }, !title && card("What to do now", game.goal() || "You've done everything here."), setting("Hints", "hints", HINTS), setting("Camera", "camera", ANGLES), setting("Sound", "sound", ["On", "Off"]), h("div", { class: "card controls" }, h("b", {}, "Controls"), controls().filter(Boolean).map((t) => h("p", {}, t))),
+    return h("div", { class: "cols" }, !title && !level.building && card("What to do now", game.goal() || "You've done everything here."),
+      !title && level.building && floorGuide(game,act), setting("Hints", "hints", HINTS), setting("Camera", "camera", ANGLES), setting("Sound", "sound", ["On", "Off"]), h("div", { class: "card controls" }, h("b", {}, "Controls"), controls().filter(Boolean).map((t) => h("p", {}, t))),
       !title && h("div", { class: "pair" }, copyButton(), level.testRoom ? wide("Start over", act.restart) : sure("Start over", "Lose your progress here?", act.restart), wide("Title screen", act.leave)), material.layers.some((l) => l.facts.some((f) => !f.approved)) && h("p", { class: "tip" }, "The facts in this version are drafts, still waiting for approval."));
   }
   function powersTab() {
@@ -88,6 +89,7 @@ export function createScreens({ stage, game, materials, powers, people, art, boo
     const held = document.activeElement, at = menu.contains(held) && (held.dataset.power ? `[data-power="${held.dataset.power}"]` : held.closest("[data-set]") && `[data-set="${held.closest("[data-set]").dataset.set}"] [aria-pressed=true]`); // so the keyboard stays where it was
     const draw = () => menu.replaceChildren(...frame([wide(back, act.back, true), !title && h("div", { class: "tabs", role: "group", "aria-label": "Pages" }, tabs.map((t) => h("button", { "aria-pressed": String(t === to), onclick: () => { drawMenu(t); focus(menu.querySelector(".tabs [aria-pressed=true]")); } }, t)))], to === "Map" ? h("div", { class: "map-view" }) : to === "Powers" ? powersTab() : gameTab(title)));
     if (same) keepingPlace(menu, draw); else draw();
+    if (level.building && !same) menu.querySelector(".body").scrollTop = 0;
     if (to === "Map") mapView(menu.querySelector(".map-view"), act.chart, act.trip(), art, layout);
     if (!same || !menu.contains(document.activeElement)) focus((same && at && menu.querySelector(at)) || menu.querySelector(".main"));
   }
@@ -138,8 +140,8 @@ export function createScreens({ stage, game, materials, powers, people, art, boo
   const away = () => (act.trip() ? wide("Back to the map", act.map) : wide("Title screen", act.leave));
   const drawFell = () => hero("fell", "You fell", h("p", {}, "You wake up where you last proved something. Everything you've learned and built is still there."), level.lines.try && card("Try this", fill(level.lines.try)), wide("Get up", act.back, true), away());
   function drawEnd() {
-    const s = state.stats, facts = lessons.flatMap((l) => l.facts).length;
-    hero("end", level.end?.title ?? "You made it out", level.end?.proved && card(level.end.label ?? "You proved", level.end.proved), h("dl", { class: "score" }, [facts && ["Right first try", `${s.firstTry} of ${facts}`], ["Time", clock(s.time)], ["Falls", s.falls]].filter(Boolean).flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, String(v))])),
+    const s = state.stats, facts = level.building && !level.building.express ? material.layers.flatMap(l=>l.facts).length : lessons.flatMap((l) => l.facts).length;
+    hero("end", level.end?.title ?? "You made it out", level.end?.proved && card(level.end.label ?? "You proved", level.end.proved), h("dl", { class: "score" }, [level.building && ["Discoveries", level.building.visits.filter(([id])=>state.seen.includes(id)).length + " / " + level.building.visits.length], facts && ["Right first try", `${s.firstTry} of ${facts}`], ["Time", clock(s.time)], ["Falls", s.falls]].filter(Boolean).flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, String(v))])),
       level.testRoom ? [wide("Play again", act.restart, true), away()] : wide(act.onward ? "Keep going" : "Back to the map", act.onward ?? act.map, true), copyButton());
   }
 
@@ -147,8 +149,46 @@ export function createScreens({ stage, game, materials, powers, people, art, boo
 
   const stop = layout.watch(() => { if (!study.hidden) drawStudy(); if (!box.hidden) drawTalk(); if (!menu.hidden) drawMenu(tab, menu.dataset.title === "1"); });
   return {
+    drawLiftError: (to) => hero("stopped", "The lift stopped", h("p", {}, `Floor ${to + 1} couldn't load. You can try again from here.`), wide("Back to the game", act.back, true)),
     drawGather, drawStudy, drawPowers, drawTalk, drawFell, drawEnd, drawFinale, lessons, drawMenu: (to, title) => { menu.dataset.title = title ? 1 : 0; drawMenu(to, title); }, clear: () => { over.hidden = true; over.replaceChildren(); },
     press: (n) => { if (!box.hidden) return box.querySelectorAll(".choices button")[n]?.click(); const s = state.study; if (s?.phase === "quiz") return study.querySelectorAll(".options button:not(:disabled)")[n]?.click(); const t = s?.layer.facts[n]?.test; study.querySelector(`[data-test="${t}"]`)?.click(); },
     remove: () => { stop(); for (const e of [study, menu, sheet, over, box, skip]) e.remove(); },
   };
+}
+
+// Draw the plan from the same grid as the game, including opened gates.
+function floorGuide(game, act) {
+  const { state, level } = game, { names, floor, visits, express } = level.building;
+  const unit=14, seen=id=>state.seen.includes(id);
+  const canvas=h("canvas",{class:"floor-plan",width:unit*level.cols,height:unit*level.rows,role:"img","aria-label":names[floor]+" floor plan"});
+  const g=canvas.getContext("2d");
+  const square=(x,z,c,w=1)=>{g.fillStyle=c;g.fillRect(x*unit,z*unit,w*unit,w*unit)};
+  for(const c of level.cells) {
+    square(c.c,c.r,c.wet?"#397590":c.metal?"#f49250":c.kind==="pit"||c.kind==="gap"&&!c.bridge?"#130f1b":c.kind==="wall"?"#503239":game.solid(c)?"#774946":"#bf9260");
+    if (c.kind==="motor"||c.kind==="coil") square(c.x-.28,c.z-.28,c.broken?"#91e4ca":"#ffec93",.56);
+  }
+  function pin(x,z,label,colour) {
+    square(x-1,z-1,"#281924",2);
+    g.fillStyle=colour;g.textAlign="center";g.font="bold 23px sans-serif";g.fillText(label,x*unit,z*unit+8);
+  }
+  for (const s of level.scenes.filter(s=>s.find)){
+    const [x,z]=s.when.slice(3).split(",").map(Number);
+    pin(x,z,seen(s.id)?"✓":"?",seen(s.id)?"#7ed9c6":"#fdd588");
+  }
+  for (const l of level.lifts) pin(l.by[0],l.by[1],l.up?"↑":"↓","#ffedbb");
+  for (const a of level.hooks) pin(a.x,a.z,"⌒","#7ed9c6");
+  const mark=game.goalNow()?.mark;
+  if(mark){g.strokeStyle="#ffd23c";g.lineWidth=4;g.strokeRect((mark[0]-.6)*unit,(mark[1]-.6)*unit,unit*2.2,unit*2.2);}
+  const p=state.player;g.beginPath();g.arc(p.x*unit,p.z*unit,10,0,2*Math.PI);g.fillStyle="#fffbec";g.fill();g.strokeStyle="#31182b";g.lineWidth=4;g.stroke();
+  const found=visits.filter(([id])=>seen(id)).length;
+  return [
+    express && h("div",{class:"card express"},h("b",{},"Test lift"),names.map((name,i)=>wide(name,()=>act.ride(i),false,{disabled:i===floor}))),
+    h("div",{class:"card floor-log"},h("b",{},names[floor]),h("p",{},game.goal()),canvas,
+    h("p",{},"White dot = you. Gold outline = goal."),
+    h("p",{},"? = discovery. Arrows = lifts.")),
+    h("div",{class:"card floor-log"},
+    h("b",{},"Crew’s log   "+found+" / "+visits.length),
+    ...visits.filter(([,name])=>name.startsWith(String(floor+1))).map(([id,name])=>h("p",{},(seen(id)?"✓ ":"· ")+name.slice(4))),
+    express && h("b",{},"Try your powers"),
+    express && level.building.practice.map(line=>h("p",{class:"drills"},line)))];
 }

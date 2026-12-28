@@ -1,3 +1,4 @@
+import { workshop } from "./works.js";
 // Things that make a place look like itself. Levels and scenes list theirs under props, and none of it changes the rules.
 import * as THREE from "../vendor/three/three.min.js";
 
@@ -150,7 +151,9 @@ function campfire(g, on, moving) {
 }
 
 export function createScenery({ scene, level, yOf, cellAt, moving, wind, seen, player, tug }) {
+  const made = workshop({scene,level,yOf,cellAt,moving,seen});
   for (const p of level.props) {
+    if (made(p.kind)) continue;
     if (!KINDS[p.kind]) throw new Error(`nothing knows how to draw "${p.kind}"`);
     const cell = cellAt(Math.floor(p.x), Math.floor(p.z)), g = new THREE.Group(); g.position.set(p.x, p.y ?? (cell ? yOf(cell.height) : 0), p.z); KINDS[p.kind](g, p); scene.add(g); if (p.lit) campfire(g, () => seen(p.lit), moving);
     if (g.userData.pull) moving.push(() => { g.userData.pull.position.y = -.32 * tug(); });

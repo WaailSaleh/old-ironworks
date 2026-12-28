@@ -58,7 +58,9 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
     if (changed("bare", !state.unlocked.length)) document.body.classList.toggle("bare", shown.bare);
 
     // The row of powers. With more than fit, it holds what works here, and it waits a moment before changing so a key can't jump out from under a thumb.
-    const order = book.order(), lit = new Set(order.filter(game.ready)), want = rowOf(order, (q) => lit.has(q), state.selected, layout.most), must = !row.length || row.length > layout.most || order.length <= layout.most || !want.includes(state.selected) || !row.includes(state.selected) || open;
+    const order = book.order(), lit = new Set(order.filter(game.ready)), focus = game.level.building?.focus;
+    const priority = focus && lit.has(focus) && settings.sort !== "Mine" ? [focus,...order.filter(p=>p!==focus)] : order;
+    const want = rowOf(priority, (q) => lit.has(q), state.selected, layout.most), must = !row.length || row.length > layout.most || order.length <= layout.most || !want.includes(state.selected) || !row.includes(state.selected) || open;
     const before = row.join(); still += dt;
     if (want.join() === row.join()) waiting = null; else if (must) { row = want; waiting = null; } else if (waiting !== want.join()) { waiting = want.join(); sinceWait = 0; } else if ((sinceWait += dt) >= STEADY) { row = want; waiting = null; }
     if (before && row.join() !== before && !open) still = 0;
@@ -75,7 +77,8 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
     const goal = game.goal(); if (running && changed("goal", goal) && settings.hints !== "Off") hint = { text: goal, until: time + SHOWN };
     const fighting = state.enemies.some((e) => e.alive && !["sleep", "return"].includes(e.phase)), near = state.mode === "play" ? state.near : null, known = near && state.unlocked.includes(near.layer.power);
     const live = (o) => time < o.until && o.text, study = (label) => ({ study: label });
-    const now = open ? tip ?? "" : live(said) || (near && !known && study(`Study the ${near.layer.label ?? near.name}`)) || live(line) || live(hint) || (near && !fighting && study("Read your notes")) || (settings.hints === "Always on" ? goal : "");
+    const lift = game.atLift();
+    const now = open ? tip ?? "" : lift ? study(lift.label) : live(said) || (near && !known && study(`Study the ${near.layer.label ?? near.name}`)) || live(line) || live(hint) || (near && !fighting && study("Read your notes")) || (settings.hints === "Always on" ? goal : "");
     if (changed("strip", `${now.study ?? ""}/${now.study ? "" : now}/${layout.version}`)) {
       prompt.hidden = !now.study; strip.hidden = !!now.study; prompt.replaceChildren(h("span", { class: "press" }, "E"), now.study ?? ""); strip.textContent = now.study ? "" : now; fit(strip); strip.classList.toggle("none", !strip.textContent);
     }

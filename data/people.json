@@ -15,5 +15,13 @@
   "mina": {
     "name": "Mina",
     "sprite": "mina"
+  },
+  "nura": {
+    "name": "Nura",
+    "sprite": "nura"
+  },
+  "crew": {
+    "name": "Rigger",
+    "sprite": "rigger"
   }
 }

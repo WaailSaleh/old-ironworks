@@ -17,7 +17,11 @@ export function createSound(on = true) {
   const ring = (f, len, vol, at = 0) => BAR.forEach((m, i) => f * m < 12000 && tone(f * m, f * m, len / (1 + i * 0.7), vol / (1 + i * 1.3), at));
 
   const play = {
+    lift: () => { noise(130, 440, .68, .32); for (const at of [0,.12,.24,.36]) tone(115,58,.08,.17,at,"triangle"); ring(705,.44,.08,.48); },
+    railDive: () => { noise(4800,520,.34,.2); tone(1550,200,.33,.06); },
+    wings: () => { for (const at of [0,.16,.32]) noise(1200,4200,.14,.18,at); },
     cue: ({ name }) => {
+      if (name === "spanner") for (const at of [0,.38]) { ring(680,.41,.07,at); noise(1900,800,.05,.12,at); }
       if (name === "littleBell") for (const at of [0, 0.42]) ring(1050, 0.9, 0.084, at);
       if (name === "woodKnock") { noise(950, 260, 0.09, 0.38); tone(210, 110, 0.18, 0.16, 0, "triangle"); }
     },

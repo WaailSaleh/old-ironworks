@@ -34,6 +34,9 @@ export function parseLevel(data, from) {
   const rows = data.ground.length, cols = data.ground[0].length;
   if (data.height.length !== rows) throw new Error("ground and height need the same number of rows");
   const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, end: data.end ?? null, finale: data.finale ?? null, scenes: data.scenes ?? [], wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, dark: !!data.dark_until_breath, pull: data.current ?? [-1, 0], armour: data.enemy_armour ?? true, cover: !!data.enemy_cover, fire: !!data.enemy_fire, look: data.look ?? null, props: data.props ?? [], people: data.people ?? [], camera: data.camera ?? null, testRoom: !!data.test_room, given: data.powers ?? [], brings: data.brings ?? [], wind: data.wind ?? [-1, 0], exitNeeds: data.exit_needs ?? null, roofs: data.roofs ?? [], back: data.back_at ? { x: data.back_at[0], z: data.back_at[1] } : null, choosing: data.choosing ?? null, rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
+  level.building = data.building;
+  level.lifts = data.lifts ?? [];
+  level.wing = data.sparkwing;
   level.glove = !!data.glove;
   level.gloveAfter = data.glove_after;
   level.gathering = data.gathering;
@@ -96,9 +99,9 @@ export function parseLevel(data, from) {
   level.tanks = data.enemy_tanks ?? []; for (const [c, r] of level.tanks) if (!level.enemies.some((e) => Math.floor(e.x) === c && Math.floor(e.z) === r)) throw new Error(`row ${r}, column ${c}: there's no enemy here to carry a tank`);
   if (level.start && cellIn(level, level.start.x, level.start.z).gloom) throw new Error("you can't start in the dark: nobody could take a step");
   if (!level.start || !level.exit) throw new Error("a level needs a player and an exit");
-  for (const p of level.given) if (!MOVES.has(p) && !CHARGED.has(p) && !["block", "shape"].includes(p) && !layerFor(material, p)) throw new Error(`the level gives "${p}", but ${material.id} has no such power`);
-  for (const s of level.scenes) for (const w of [s.when, ...(s.needs ?? [])]) if (/^!?seen:/.test(w) && !level.scenes.some((o) => o.id === w.split(":")[1])) throw new Error(`${s.id} waits for a scene that isn't there: ${w}`);
-  for (const l of material.layers) if (!level.given.includes(l.power) && !level.studies.some((s) => s.layer === l)) throw new Error(`nothing in the level teaches ${l.id}`);
+  for (const p of level.given) if (!MOVES.has(p) && !CHARGED.has(p) && !["block", "shape", "break"].includes(p) && !layerFor(material, p)) throw new Error(`the level gives "${p}", but ${material.id} has no such power`);
+  for (const s of level.scenes) for (const w of [s.when, ...(s.needs ?? [])]) if (/^!?seen:/.test(w) && !level.scenes.some((o) => o.id === w.split(":")[1]) && !level.building?.visits.some(([id]) => id === w.split(":")[1])) throw new Error(`${s.id} waits for a scene that isn't there: ${w}`);
+  for (const l of material.layers) if ((!data.lesson || data.lesson === l.power) && !level.given.includes(l.power) && !level.studies.some((s) => s.layer === l)) throw new Error(`nothing in the level teaches ${l.id}`);
   for (const cell of level.cells) if (cell.wet) {
     const where = `row ${cell.r}, column ${cell.c}`;
     if (!(cell.height < level.water)) throw new Error(`${where}: the bed has to be lower than water_level`);
@@ -812,6 +815,11 @@ export function createGame({ levelData, material: studied, materials = [], metri
     return { x: p.x, z: p.z, over, y: { pit: cell.height, water: level.water, ground: p.ground }[over] };
   }
 
+  const atLift = () => {
+    const p = state.player;
+    if (!level.building || state.mode !== "play" || !grounded(p) || p.lost || p.leap || p.dash) return null;
+    return level.lifts.find(l => nearby(l.by.join(), p.x, p.z) && (!l.up || !closed())) ?? null;
+  };
   const closed = () => !!level.exitNeeds && !isMet({ until: level.exitNeeds });
   function step(dt, move = { x: 0, z: 0 }) {
     if (state.mode === "won") return;
@@ -877,7 +885,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     state.due = scene && scene === state.next ? state.due + dt : scene ? dt : 0; state.next = scene || null;
     if (scene && state.due >= (scene.after ?? 0)) { state.due = 0; state.mode = "talk"; state.talk = { scene, line: 0, picked: [] }; emit("talk", { scene: scene.id }); return; }
     const shut = cellAt(p.x, p.z).exit && closed(); if (shut && !p.shut) emit("closed", { x: p.x, z: p.z }); p.shut = shut;
-    if (state.mode === "play" && cellAt(p.x, p.z).exit && !p.air && !shut) { state.mode = "won"; state.stats.marks.exit = Math.round(state.stats.time); emit("won"); }
+    if (state.mode === "play" && cellAt(p.x, p.z).exit && !p.air && !shut && !level.lifts.some(l => l.up)) { state.mode = "won"; state.stats.marks.exit = Math.round(state.stats.time); emit("won"); }
   }
 
   // ----- the enemy -----
@@ -890,7 +898,39 @@ export function createGame({ levelData, material: studied, materials = [], metri
     }
     return null;
   }
+  // A rail dive has a fixed line. The bird's landing wakes the spare gear
+  // even if the player stepped aside. The live circuit can interrupt a pass.
+  function dive(e, dt) {
+    const lane = level.wing, spec = M.sparkwing, p = state.player;
+    e.t -= dt; e.flash = Math.max(0,e.flash-dt); e.rooted = Math.max(0,e.rooted-dt);
+    const close = Math.abs(p.z - lane.row) <= spec.wake && p.x >= lane.from - spec.wake && p.x <= lane.to + spec.wake;
+    if (e.phase === "sleep" && !close) return;
+    if (e.phase === "charge") {
+      const end = e.dir.x > 0 ? lane.to : lane.from;
+      e.x += e.dir.x * Math.min(Math.abs(end-e.x),spec.speed*dt);
+      if (!e.hit && gap2(e,p) < spec.radius && feet(p) - e.ground < spec.height) {
+        e.hit = true;
+        if (p.rooted) { p.rooted = 0; stun(e,spec.fold); emit("brace",{ x:e.x,z:e.z }); return; }
+        hurt(e.dir,"spark");
+      }
+      if (e.x === end) {
+        e.phase = "recover"; e.t = spec.fold;
+        const [x,z] = lane.gear; startMotor(cellAt(x+.5,z+.5));
+        emit("landed", { x:e.x, z:e.z });
+      }
+      return;
+    }
+    if (e.phase === "windup") {
+      if (e.t <= 0) { e.phase = "charge"; e.hit = false; emit("railDive",{x:e.x,z:e.z}); }
+      return;
+    }
+    if (e.t > 0) return;
+    if (!close) { e.phase = "sleep"; return; }
+    e.dir = { x: e.x > (lane.from+lane.to)/2 ? -1 : 1, z:0 }; e.flip = e.dir.x < 0;
+    e.phase = "windup"; e.t = spec.warning; emit("wings",{x:e.x,z:e.z});
+  }
   function moveEnemy(e, dt) {
+    if (level.wing) return dive(e,dt);
     const p = state.player, d = gap2(e, p), E = enemyStats;
     const go = (phase, t) => { e.phase = phase; e.t = t; }, stride = (v, speed) => slide(e, v.x * speed * dt, v.z * speed * dt, E.radius, E.climb, E.climb);
     const toPlayer = () => ({ x: (p.x - e.x) / (d || 1), z: (p.z - e.z) / (d || 1) });
@@ -993,7 +1033,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     const at = { x: e.x, z: e.z }, glow = plain ? null : state.player.glow; if (glow) zap(e, glow.element, M.powers.afterglow);
     if (!e.alive) return;
     wake(e);
-    if (e.armoured) { emit("clang", at); return; }
+    if (e.armoured || (level.wing && !plain && !glow && ["windup","charge"].includes(e.phase))) { emit("clang", at); return; }
     e.hp -= amount; e.flash = 0.2; emit("hit", at);
     const fiery = level.fire; // with fire to show, the sword only makes it flinch in the middle of steering. Powers that stun or hold it still stop it at any time
     if (fiery ? e.phase === "steer" : e.phase === "chase" || e.phase === "wake") { e.phase = "stagger"; e.t = enemyStats.stagger; } // it can't be stopped mid-attack
@@ -1396,8 +1436,16 @@ export function createGame({ levelData, material: studied, materials = [], metri
     } else if (scene?.lines[s.talk.line]) { state.talk = { scene, line: s.talk.line, picked: s.talk.picked ?? [] }; state.mode = "talk"; }
   }
 
+  // The test lift can skip a locked gate. Returning to that landing would
+  // strand the player on the far side, so use the floor entrance until it opens.
+  if (level.building?.express && closed() && level.lifts.some(l =>
+    l.up && nearby(l.by.join(), state.checkpoint.x, state.checkpoint.z))) {
+    state.checkpoint = { ...level.start };
+    Object.assign(state.player, level.start, { ground: top(cellAt(level.start.x, level.start.z)), firm: { ...level.start } });
+  }
+
   return {
-    hasGlove, swapHand, patchAt, choices, gather, leavePatches,
+    atLift, hasGlove, swapHand, patchAt, choices, gather, leavePatches,
     level, state, material, materials: kinds, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, collect, spend, goal, goalNow, toSave, cellAt, top, solid, feet, shadow, wind, closed, held: () => held(state.player), get dark() { return darkNow(); },
     ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked.filter((p) => p !== "burst" && !CHARGED.has(p))), false, state.inventory, carried?.reserve), // a burst isn't a jump, and nor is a wire, so whoever asks plans those themselves
     people: () => level.choosing?.peoples.find((o) => o.id === state.people)?.name ?? "",

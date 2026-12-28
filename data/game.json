@@ -7,6 +7,11 @@
   "old_level": "iron_01",
   "materials": ["iron", "oxygen", "silicon", "carbon", "sodium", "copper"],
   "test_rooms": [
+    {"level":"winding_trial","source":"winding_house","name":"All powers","powers":["bubble","stream","drift","root","dash","burst","block","shape","break","conduct","wire","afterglow","mark","press","burn","lamp","pebble","transfer"],"express":true,"shortcuts":[
+      {"level":"chain_hall","floor":1,"name":"Chain hall","intro":"Floor 2 of 3. Try Wire across the shaft. All 18 powers are ready."},
+      {"level":"roof_workshop","floor":2,"name":"Roof workshop","intro":"Floor 3 of 3. Charge your sword at the coil. All 18 powers are ready."}
+    ],"intro":"All 18 powers. Open Help for a floor plan and a lift to any floor."},
+    {"level":"winding_story","source":"winding_house","name":"Winding house","intro":"Three floors. Learn one new power on each. Find Nura on the roof."},
     { "level": "bell_trial", "source": "bell_yard", "name": "The bell yard" },
     { "level": "glove_room", "name": "Glove room" },
     {

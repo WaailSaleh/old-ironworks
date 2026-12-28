@@ -2,6 +2,7 @@
 import * as THREE from "../vendor/three/three.min.js";
 import { toScreen } from "./turn.js";
 import { createScenery, underwater, insand, inmine } from "./scenery.js";
+import { createRoof, covered } from "./roof.js";
 import { createCurrents, wired, LIT } from "./currents.js";
 
 const FOV = 28;
@@ -116,7 +117,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       const n = north(cell), open = n && n.kind !== "wall" && n.kind !== "study";
       if (open && n.kind === "gap") { walls.push(column(cell, BASE, yOf(n.height) - 0.62)); continue; }
       const topY = open ? yOf(n.height) + 0.2 : surface; // walls in front of you are cut low, so they never hide you
-      cuts.push({ cell, wall: walls.length, cap: caps.length, now: topY, tops: [topY, ...[1, 2, 3].map((q) => cutFor(cell, q))] });
+      cuts.push({ cell, wall: walls.length, cap: caps.length, now: topY, tops: [topY, ...[1, 2, 3].map((q) => cutFor(cell, q))].map((t, q) => (level.ceiling !== null && covered(level, cell.c, cell.r, q) ? yOf(level.ceiling) - 0.13 : t)) }); // a wall that holds up the roof reaches it
       walls.push(column(cell, BASE, topY, { tint: cell.gloom ? SOOT : pick(look.wall) }));
       caps.push({ x: cell.x, z: cell.z, y: topY + 0.06, w: 1.07, h: 0.13, d: 1.07, tint: cell.gloom ? SOOT : pick(look.cap) });
     } else if (cell.kind === "gap") {
@@ -236,6 +237,8 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     lantern.g.visible = k > 0; lantern.g.scale.setScalar(Math.max(0.01, k)); lantern.g.position.set(x + right.x * 0.46 + near.x * 0.12, y + 0.95 + sway, z + right.z * 0.46 + near.z * 0.12);
     lantern.halo.rotation.set(-view, yaw, 0, "YXZ"); lantern.light.intensity = 9 * k; lantern.light.position.set(x + near.x * 0.5, y + 1.3, z + near.z * 0.5);
   }
+
+  const roof = level.ceiling === null ? null : createRoof({ scene, level, under: yOf(level.ceiling), worldMapped, texture });
 
   // ----- chimneys behind the north wall, for a skyline -----
   const chimneys = (look.chimneys ? [[level.cols * 0.29, 5.3], [level.cols * 0.61, 6.4]] : []).map(([x, top]) => {
@@ -636,6 +639,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (e.type === "enemy_down") { burst(e.x, y(e.x, e.z) + 0.5, e.z, { ...FX.rust, n: 40, colours: ["#3a2f38", "#ff8a2b", "#574650", "#ffc14d"], up: 4 }); shake = 0.25; }
     if (e.type === "gate") { bars.visible = false; for (const c of gateCells) burst(c.x, yOf(c.height) + 0.9, c.z + 0.2, { ...FX.rust, n: 60, spread: 1.4, life: 1.3 }); shake = 0.3; }
     if (e.type === "hurt") shake = 0.25;
+    if (e.type === "ceiling") burst(e.x, yOf(level.ceiling) - 0.1, e.z, { ...FX.dust, up: 0.4 });
     if (e.type === "land") burst(e.x, y(e.x, e.z), e.z, { ...FX.dust, n: 5, size: 0.08 });
     if (e.type === "splash") burst(e.x, yOf(level.water), e.z, { colours: ["#dcfff6", "#8fdcd6", "#58b8b6"], speed: 1.8, up: 3, size: 0.09, life: 0.5, n: 16, spread: 0.5 });
     currents.handle(e); if (e.type === "started") shake = 0.16; if (e.type === "shock") shake = 0.1;
@@ -698,7 +702,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     const shot = !title && state.mode === "talk" && state.talk.scene.camera, to4 = studying || title || shot ? Math.round(turns / 4) * 4 : turns, turnTo = (to4 * Math.PI) / 2; quarter = ((to4 % 4) + 4) % 4;
     yaw = calm || Math.abs(turnTo - yaw) < 0.002 ? turnTo : yaw + (turnTo - yaw) * (1 - Math.exp(-dt * 9));
     right.x = near.z = Math.cos(yaw); near.x = Math.sin(yaw); right.z = -near.x;
-    cutWalls(calm ? 1 : 1 - Math.exp(-dt * 12)); fronts.forEach((m, q) => (m.visible = q === quarter)); for (const c of chimneys) c.show(quarter !== 2); // from behind, the chimneys would be in the way
+    cutWalls(calm ? 1 : 1 - Math.exp(-dt * 12)); fronts.forEach((m, q) => (m.visible = q === quarter)); roof?.draw(quarter); for (const c of chimneys) c.show(quarter !== 2); // from behind, the chimneys would be in the way
     if (beam) { beam.rotation.y = yaw; beam.visible = !game.closed(); beamLight.intensity = game.closed() ? 0 : 7; }
 
     // the player

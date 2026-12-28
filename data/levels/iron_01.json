@@ -9,6 +9,7 @@
   "low_jump": true,
   "look": "works",
   "brings": ["bubble", "stream", "drift", "root", "dash", "burst"],
+  "ceiling": 3.2,
   "roofs": [{ "area": [6, 3, 9, 8], "at": 2.2 }],
   "legend": {
     "#": "wall",

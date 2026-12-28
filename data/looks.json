@@ -6,7 +6,7 @@
     "kerb": "#f0dfb8", "sea": "#ffffff", "chimneys": true
   },
   "works": {
-    "haze": "#f0d9ae", "fog": 60, "sun": ["#ffe0ae", 3.1], "sky": ["#dcebe6", "#b58a5c", 1.55],
+    "haze": "#c9ac7c", "fog": 60, "sun": ["#ffd9a4", 2.0], "sky": ["#c4d4da", "#a87a52", 1.25],
     "floor": ["#ffffff", "#fbf3e6", "#fffaf0", "#f4ead8"], "wall": ["#ffffff", "#f3e6dc", "#fff4ea"], "cap": ["#dcc59b", "#d3ba8e", "#e3cfa9"],
     "kerb": "#f0dfb8", "chimneys": true, "claws": ["#c99c57", "#a87a45"], "outside": ["#e2bd7c", "#d2a964", "#eed095", "#c99c57"], "outside_at": -0.6
   },

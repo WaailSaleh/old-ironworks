@@ -25,6 +25,15 @@ test("a new player can learn all three from the study objects", () => {
   assert.deepEqual(game.state.unlocked, ["mark", "press", "burn"]);
 });
 
+test("a hint goes once its task is done another way, or you've walked on", () => {
+  const at = (game, x, z = 3.5) => { put(game, x, z); steps(game, 2); return game.goalNow().until; }, clear = (game, kind) => { for (const c of cellsOf(game, kind)) c.broken = true; };
+  const game = start(); assert.equal(at(game, 3.5), "used:mark"); assert.equal(at(game, 9.5), "used:mark"); assert.equal(at(game, 12.5), "plug", "past the hollow without a mark"); assert.equal(at(game, 3.5), "plug", "and it doesn't come back"); clear(game, "plug");
+  assert.equal(at(game, 17), "cover"); assert.equal(at(game, 26.5, 2.5), "timber", "beside the timber, with the enemy still up"); assert.equal(at(game, 18), "cover", "back by the enemy"); foe(game).armoured = false; assert.equal(at(game, 18), "enemy"); clear(game, "timber"); assert.equal(at(game, 33), "exit", "the enemy is behind you");
+  const early = start(3.5, 3.5); use(early, "mark"); steps(early, 40); use(early, "mark"); assert.equal(at(early, 4.5), "been:6,4,9,5"); assert.equal(at(early, 12.5), "plug", "marked, but never went down");
+  const down = start(7.5, 3.5); use(down, "mark"); steps(down, 100, { z: 1 }); assert.equal(down.goalNow().until, "used:back"); steps(down, 40); use(down, "mark"); steps(down, 2); assert.equal(down.goalNow().until, "plug");
+  assert.equal(at(reload(game), 3.5), "exit", "after a reload too");
+});
+
 // ----- mark -----
 test("mark leaves one spot, and using it again jumps back and uses it up", () => {
   const game = start(3.5, 3.5), p = game.state.player; assert.equal(use(game, "mark").does, "mark"); steps(game, 120, { x: 1 }); assert.ok(p.x > 8);

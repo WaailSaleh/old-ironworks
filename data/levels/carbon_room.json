@@ -56,6 +56,7 @@
     {
       "until": "used:mark",
       "text": "Carbon: use Mark here, before you go down the hollow.",
+      "past": ["column:11"],
       "mark": [
         5,
         3
@@ -64,6 +65,7 @@
     {
       "until": "been:6,4,9,5",
       "text": "Go down and look at the crystal. There's no way to climb out.",
+      "past": ["column:11"],
       "mark": [
         7,
         5
@@ -72,6 +74,7 @@
     {
       "until": "used:back",
       "text": "Use Mark again to jump back up.",
+      "needs": ["in:6,4,9,5"],
       "mark": [
         7,
         5
@@ -88,6 +91,7 @@
     {
       "until": "cover",
       "text": "The Clinker hides in stone. Get close and Press it to crack its cover.",
+      "past": ["timber"],
       "mark": [
         20,
         3
@@ -96,6 +100,7 @@
     {
       "until": "enemy",
       "text": "It's burning inside. Leave charcoal beside it with Burn, then send a bubble at it.",
+      "past": ["timber"],
       "mark": [
         20,
         3
@@ -104,6 +109,7 @@
     {
       "until": "timber",
       "text": "Leave charcoal by the flame with Burn, then send a bubble at it. Stand well back.",
+      "close": 4,
       "mark": [
         28,
         2

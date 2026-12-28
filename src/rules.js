@@ -753,7 +753,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   function step(dt, move = { x: 0, z: 0 }) {
     if (state.mode === "won") return;
     state.stats.time += dt;
-    for (const g of level.goals) if (!(g.until in state.stats.marks) && isMet(g)) state.stats.marks[g.until] = Math.round(state.stats.time);
+    for (const g of level.goals) for (const until of [g.until, ...(g.past ?? []).filter((w) => w.startsWith("column:"))]) if (!(until in state.stats.marks) && isMet({ until })) state.stats.marks[until] = Math.round(state.stats.time);
     if (state.mode === "study" || state.mode === "talk") return;
     const still = !wind().blowing; state.time += dt; if (still && wind().blowing && gusty.some((c) => gap2(c, state.player) < 7)) emit("gust");
     const p = state.player;
@@ -1246,10 +1246,11 @@ export function createGame({ levelData, material: studied, materials = [], metri
     open: (v) => { const [c, r] = v.split(",").map(Number); return !!level.cells[r * level.cols + c]?.broken; }, // this door
     in: (v) => within(v, state.player.x, state.player.z), by: (v) => nearby(v, state.player.x, state.player.z), been: (v) => within(v, state.player.x, state.player.z) || `been:${v}` in state.stats.marks,
     seen: (v) => state.seen.includes(v), chosen: () => state.people !== null, done: (v) => !!carried?.done?.includes(v), // another place you've finished
+    foe: (v) => { const [c, r] = v.split(",").map(Number); return state.enemies.every((e) => !e.alive || cellAt(e.home.x, e.home.z) !== level.cells[r * level.cols + c]); }, // the enemy that started here is beaten
     enemy: () => state.enemies.every((e) => !e.alive), exit: () => state.mode === "won",
   };
   const isMet = (g) => { const no = g.until[0] === "!", [k, v] = g.until.slice(no ? 1 : 0).split(":"); return !!met[k](v) !== no; };
-  const goalNow = () => { const p = state.player, open = level.goals.filter((g) => !isMet(g) && (g.needs ?? []).every((w) => isMet({ until: w }))); return open.find((g) => g.close && Math.hypot(g.mark[0] + 0.5 - p.x, g.mark[1] + 0.5 - p.z) < g.close) ?? open[0]; }, // something close by can jump the queue
+  const goalNow = () => { const p = state.player, open = level.goals.filter((g) => !isMet(g) && !(g.past ?? []).some((w) => isMet({ until: w })) && (g.needs ?? []).every((w) => isMet({ until: w }))); return open.find((g) => g.close && Math.hypot(g.mark[0] + 0.5 - p.x, g.mark[1] + 0.5 - p.z) < g.close) ?? open[0]; }, // something close by can jump the queue. past: you did it another way, or walked on
     goal = () => goalNow()?.text ?? "";
 
   function toSave() {

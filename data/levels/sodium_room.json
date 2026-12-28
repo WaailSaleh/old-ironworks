@@ -72,11 +72,13 @@
     {
       "until": "used:splosh",
       "text": "Pebble: throw one into the puddle that the enemy stands in.",
+      "past": ["foe:21,3", "column:24"],
       "mark": [21, 3]
     },
     {
       "until": "used:kept",
       "text": "Bubble over a puddle, then a Pebble into the bubble. It stays dry.",
+      "past": ["brittle"],
       "mark": [27, 3]
     },
     {

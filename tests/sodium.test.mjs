@@ -37,6 +37,13 @@ test("lamp: refused where it's bright, and when it's already lit. The button onl
   const far = createGame({ levelData: small(["##############", "#P..........X#", "##############"], { powers: ["lamp"], dark_areas: [[9, 1, 10, 1]] }), metrics }); assert.equal(far.ready("lamp"), false); assert.equal(use(far, "lamp").why, "bright"); assert.equal(far.state.lit, false);
   const game = start(6, 3.5); assert.equal(game.ready("lamp"), true); use(game, "lamp"); assert.equal(game.ready("lamp"), false); assert.equal(use(game, "lamp").why, "lit"); assert.equal(game.state.lit, true);
 });
+test("a hint goes once its task is done another way, or you've walked on", () => {
+  const at = (game, x, z = 3.5) => { put(game, x, z); steps(game, 2); return game.goalNow().until; }, ready = () => { const game = start(); game.state.stats.used.push("lamp"); return game; };
+  const beaten = ready(); assert.equal(at(beaten, 18.5), "used:splosh"); beaten.state.enemies[0].alive = false; assert.equal(at(beaten, 18.5), "used:splosh", "that was somebody else"); beaten.state.enemies[1].alive = false; assert.equal(at(beaten, 18.5), "used:kept", "beaten with the sword");
+  const walked = ready(); assert.equal(at(walked, 24.5), "used:kept", "walked past the puddle");
+  const thrown = ready(); at(thrown, 24.5); assert.equal(use(thrown, "pebble", 27.5, 3.5).does, "toss"); steps(thrown, 60); assert.ok(!thrown.state.stats.used.includes("kept")); assert.equal(at(thrown, 30.5), "scald", "the wall came down without the bubble");
+});
+
 test("lamp: someone in the dark is hidden, and nothing aims at them, until your light is on them", () => {
   const game = start(6.5, 3.5), e = game.state.enemies[0]; assert.ok(game.cellAt(e.x, e.z).gloom && game.hiding(e)); assert.ok(!game.aimable("sword").some((t) => t.x === e.x));
   use(game, "lamp"); assert.equal(game.hiding(e), true); put(game, e.x, e.z + 3); assert.equal(game.hiding(e), false); assert.ok(game.aimable("sword").some((t) => t.x === e.x)); assert.ok(P.lamp.see > metrics.enemy.wake_distance, "you should see them before they hear you");

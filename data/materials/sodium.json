@@ -49,7 +49,7 @@
         {
           "id": "sodium.1.b",
           "test": "heat",
-          "observe": "A few grains fall in your flame. It flares bright yellow, and the whole tunnel lights up.",
+          "observe": "A few grains fall in your flame. It flares bright yellow, and the rock around you looks yellow too.",
           "text": "Sodium turns a flame bright yellow, even when it is locked up in salt. Pass electricity through sodium vapour and it glows the same colour. Some street lights use this.",
           "source": "https://openstax.org/books/chemistry-2e/pages/18-1-periodicity",
           "source_name": "OpenStax, Rice University",
@@ -129,7 +129,7 @@
         {
           "id": "sodium.2.a",
           "test": "strike",
-          "observe": "You tap a scrap sealed in the glass. No ring and no crack. It squashes like cold butter.",
+          "observe": "You tap a scrap of metal lying under old oil. No ring and no crack. It dents like cold butter.",
           "text": "Sodium is a metal, but a very soft one. It is so soft, and reacts so easily, that nobody can build with it.",
           "source": "https://openstax.org/books/chemistry-2e/pages/18-1-periodicity",
           "source_name": "OpenStax, Rice University",
@@ -149,7 +149,7 @@
             },
             {
               "id": "sodium.2.a.q2",
-              "prompt": "Four sealed jars each hold a grey metal bar. You press on each bar with a rod. Which is most likely sodium?",
+              "prompt": "Four grey metal bars lie under oil. You press on each one with a dry rod. Which is most likely sodium?",
               "options": [
                 "The one that squashes",
                 "The one that rings",
@@ -164,7 +164,7 @@
         {
           "id": "sodium.2.b",
           "test": "heat",
-          "observe": "You warm one end of a sealed pipe on the cell. Soon the far end is hot, and nothing moved.",
+          "observe": "One end of a sealed pipe sits in a furnace and glows red. Soon the far end glows too. No pump runs.",
           "text": "Sodium can carry heat. In a sealed pipe, liquid sodium boils at the hot end. The vapour travels to the cold end and heats it. The pipe needs no pump.",
           "source": "https://www.lanl.gov/media/publications/1663/power-to-the-planet",
           "source_name": "Los Alamos National Laboratory",
@@ -200,7 +200,7 @@
           "id": "sodium.2.c",
           "test": "look",
           "observe": "Inside is a crust of old salt. Two thick rods go in, with a wall to keep them apart.",
-          "text": "Salt can be split with electricity. Melt it, pass a current through, and you get sodium metal and chlorine gas. Keep them apart, or they join up again.",
+          "text": "Salt can be split with electricity. At great heat it melts, and a current turns it into sodium metal and chlorine gas. If the two meet, they join up again.",
           "source": "https://openstax.org/books/chemistry-2e/pages/18-2-occurrence-and-preparation-of-the-representative-metals",
           "source_name": "OpenStax, Rice University",
           "approved": false,
@@ -246,7 +246,7 @@
           "test": "strike",
           "observe": "Your blade slides through the lump. The fresh cut shines like silver, then turns dull.",
           "text": "Fresh sodium is shiny, but it reacts with the air around it. People store it under oil, in a sealed jar, to keep out both air and water.",
-          "source": "https://ehs.stanford.edu/reference/information-alkali-metals",
+          "source": "https://ehs-library.stanford.edu/reference/information-alkali-metals",
           "source_name": "Stanford Environmental Health and Safety",
           "approved": false,
           "questions": [
@@ -281,14 +281,14 @@
           "id": "sodium.3.b",
           "test": "heat",
           "observe": "Your flame lights up a scorched shelf. Somebody once smothered a fire here with dry sand.",
-          "text": "Never put water on burning sodium. The two react and make hydrogen, which burns as well. Smother it with dry sand or a special powder.",
+          "text": "Never put water on burning sodium. The two make hydrogen, which can burn or explode. Trained crews smother it with dry sand or a special powder.",
           "source": "https://web.stanford.edu/dept/EHS/cgi-bin/lcst/lcss/lcss77.html",
           "source_name": "Stanford Environmental Health and Safety",
           "approved": false,
           "questions": [
             {
               "id": "sodium.3.b.q1",
-              "prompt": "A shelf of sodium is on fire. You have one bucket of each of these. Which do you throw?",
+              "prompt": "A shelf of sodium is on fire. A trained crew has one bucket of each of these. Which should they use?",
               "options": [
                 "Dry sand",
                 "Cold water",
@@ -323,7 +323,7 @@
           "questions": [
             {
               "id": "sodium.3.c.q1",
-              "prompt": "You toss one lump of sodium on dry stone and one in a pool. Which one is likely to burst?",
+              "prompt": "Two lumps of sodium roll off a shelf. One lands on dry stone, one in a pool. Which is likely to burst?",
               "options": [
                 "The one in the pool",
                 "The one on the stone",
@@ -331,7 +331,7 @@
                 "Neither, sodium is calm"
               ],
               "answer": 0,
-              "why": "Water sets sodium off. There is none on the dry stone."
+              "why": "Water sets sodium off. The lump on dry stone is still not safe to touch."
             },
             {
               "id": "sodium.3.c.q2",

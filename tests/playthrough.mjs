@@ -98,7 +98,7 @@ try {
     if (now.unlocked > (was.unlocked ?? 0)) await note(`unlocked ${now.unlocked}`);
     if (now.blocks && !was.blocks) await note("block raised"); if (now.bridge && !was.bridge) await note("bridge shaped"); if (!now.armoured && was.armoured) await note("armour stripped"); if (now.foe && was.foe === false) await note("enemy beaten"); if (now.gate && !was.gate) await note("gate broken");
     if (given) {
-      if (now.unlocked !== (carbon || wired ? 9 : mine ? now.given : moves ? 6 : 3) || now.stats.asked || now.mode === "study") problems.push(`this room should start with every power and no questions: ${now.spot}`);
+      if (now.unlocked !== (carbon || wired || mine ? now.given : moves ? 6 : 3) || now.stats.asked || now.mode === "study") problems.push(`this room should start with every power and no questions: ${now.spot}`);
       if ((moves || carbon || wired || mine) && now.used > (was.used ?? 0)) await note(`used ${now.used}`);
       if ((carbon || wired ? now.used === 2 && !now.air : mine ? now.lamp && now.col > 9 && !now.air && !now.lost : moves ? now.used === 3 && !now.air : now.bridge) && !reloaded) { reloaded = true; await play.walk(null); await open("Continue"); await play.begin(); await tick(30); const back = await ask(); if (back.unlocked !== now.unlocked || (wired ? back.used !== 2 || back.col !== now.col : carbon ? back.used !== 2 : mine ? !back.lit || back.col !== now.col : moves ? back.used !== 3 : !back.bridge)) problems.push(`reloading lost progress: ${JSON.stringify(back)}`); await turn(); await note("reloaded, continued and turned"); was = back; continue; }
     }

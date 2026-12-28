@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { checkMaterial } from "../src/rules.js";
+import { MOST } from "../src/order.js";
 import { read, list } from "./data.mjs";
 
 const LIMITS = { observe: 110, text: 170, prompt: 130, option: 46, why: 160 };
@@ -68,4 +69,11 @@ test("every sprite is complete", (t) => {
   let art; try { art = read("sprites"); } catch { return t.skip("no sprites yet"); }
   const need = { player: ["down_0", "down_1", "down_2", "up_0", "up_1", "up_2", "side_0", "side_1", "side_2", "cast_down", "cast_up", "cast_side"], enemy_armoured: ["walk_0", "walk_1", "windup", "hit", "sleep"], enemy_bare: ["walk_0", "walk_1", "windup", "hit", "sleep"], washed: ["0"], icon_sword: ["0"], icon_block: ["0"], icon_shape: ["0"], icon_break: ["0"], icon_bubble: ["0"], icon_stream: ["0"], icon_drift: ["0"], icon_root: ["0"], icon_dash: ["0"], icon_burst: ["0"], icon_mark: ["0"], icon_press: ["0"], icon_burn: ["0"], icon_lamp: ["0"], icon_pebble: ["0"], icon_transfer: ["0"], icon_conduct: ["0"], icon_wire: ["0"], icon_afterglow: ["0"], heart: ["full", "empty"], key_lock: ["0"], key_jump: ["0"], key_turn: ["0"], key_help: ["0"], key_close: ["0"], key_grid: ["0"], key_lamp: ["0"] }; for (const p of Object.values(read("people"))) if (p?.sprite) need[p.sprite] = Object.keys(art.sprites[p.sprite]?.frames ?? { missing: 1 });
   for (const [name, frames] of Object.entries(need)) for (const f of frames) { const s = art.sprites[name], rows = s?.frames[f]; assert.ok(rows, `${name} ${f} is missing`); assert.equal(rows.length, s.h, `${name} ${f} height`); for (const r of rows) { assert.equal(r.length, s.w, `${name} ${f} width`); for (const c of r) assert.ok(c === "." || art.palette[c], `${name} ${f} uses "${c}", which isn't in the palette`); } }
+});
+
+test("a room made for one material shows all of its new powers without opening All", () => {
+  for (const id of ["copper", "carbon", "sodium"]) {
+    const { powers } = read(`levels/${id}_room`), { layers } = read(`materials/${id}`);
+    assert.ok(powers.length <= MOST, `${id}: ${powers.length} powers don't fit in the row`); for (const l of layers) assert.ok(powers.includes(l.power), `${id}: ${l.power}`);
+  }
 });

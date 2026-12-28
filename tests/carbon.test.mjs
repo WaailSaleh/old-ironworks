@@ -50,7 +50,7 @@ test("you can jump back in mid-air, and out of a charge", () => {
   const up = start(3.5, 3.5); use(up, "mark"); steps(up, 40, { x: 1 }); steps(up, 10, { x: 1, jump: true }); assert.ok(up.state.player.air); assert.equal(use(up, "mark").does, "back"); assert.equal(up.state.player.air, false);
 });
 test("a hollow puts you back if you have no mark. With one, you can stay, and the mark is the way out", () => {
-  const down = (marked) => { const game = start(7.5, 3.5); if (marked) use(game, "mark"); const log = steps(game, 60, { z: 1 }); return [game, log.concat(steps(game, 120))]; };
+  const down = (marked) => { const game = start(7.5, 3.5); game.state.unlocked.push("burst"); if (marked) use(game, "mark"); const log = steps(game, 60, { z: 1 }); return [game, log.concat(steps(game, 120))]; };
   const [without, log] = down(false); assert.ok(log.includes("hollow") && log.includes("rescued")); assert.equal(without.state.player.ground, HIGH); assert.equal(without.state.player.hearts, 4);
   const [game, quiet] = down(true), p = game.state.player; assert.ok(!quiet.includes("hollow")); assert.equal(p.ground, LOW); for (let i = 0; i < 6; i++) { steps(game, 30, { z: -1, jump: true }); steps(game, 10, { z: -1 }); assert.equal(use(game, "burst").ok, true); steps(game, 90, { z: -1, jump: true }); steps(game, 20, { z: -1 }); assert.equal(p.ground, LOW, "no jumping or bursting out"); }
   steps(game, 60); use(game, "mark"); steps(game, 5); assert.equal(p.ground, HIGH);

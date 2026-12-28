@@ -1,4 +1,5 @@
 // The ironworks for a player with nine powers, and coming home from it.
+import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, solveLevel, readSave } from "../src/rules.js";
@@ -17,7 +18,7 @@ test("the ironworks needs all three of its powers, with the other six or without
   assert.deepEqual(checkLevel(parseLevel({ ...works, roofs: [] }, material), metrics).skippable, ["block"], "the pipes are what stops a burst from skipping the ledge");
 });
 test("nobody gets up the ledge without Block, however they mash", () => {
-  for (let seed = 1; seed <= (Number(process.env.SEEDS) || 300); seed++) {
+  for (const seed of seeds((Number(process.env.SEEDS) || 300))) {
     const rnd = random(seed * 7919), g = atWorks(), p = put(g, 1.5 + rnd() * 6, 3.4 + rnd() * 5), dir = { x: 1, z: 0 }; if (g.solid(g.cellAt(p.x, p.z))) continue;
     for (let k = 0; k < 700; k++) { if (rnd() < 0.05) Object.assign(dir, rnd() < 0.7 ? { x: 1, z: rnd() - 0.5 } : { x: rnd() - 0.5, z: rnd() - 0.5 }); if (rnd() < 0.08) g.usePower(p.air ? "drift" : SIX[Math.floor(rnd() * SIX.length)], { x: p.x + dir.x * 2, z: p.z + dir.z * 2 }); g.step(DT, { ...dir, jump: rnd() < 0.6 }); g.takeEvents(); assert.ok(p.ground < 1, `seed ${seed}: up at ${p.x}, ${p.z}`); }
   }

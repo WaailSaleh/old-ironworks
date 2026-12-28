@@ -1,3 +1,4 @@
+import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, readSave } from "../src/rules.js";
@@ -160,7 +161,7 @@ test("a second material works as data alone", () => {
 });
 
 test("no amount of button mashing can leave you stuck", () => {
-  for (let seed = 1; seed <= Number(process.env.SEEDS ?? 150); seed++) { // SEEDS=5000 for a longer soak
+  for (const seed of seeds(Number(process.env.SEEDS ?? 150))) { // SEEDS=5000 for a longer soak
     let n = seed * 7919; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start({ random }), { state, level } = game;
     playThrough(game, { seconds: random() * 16 }); // get to some random point in the level
     let move = nothing, jump = false;
@@ -180,4 +181,12 @@ test("no amount of button mashing can leave you stuck", () => {
     const after = playThrough(game, { seconds: 120, react: 0.2 });
     assert.equal(after.won, true, `seed ${seed}: stuck afterwards. ${after.why}. You're at ${state.player.x.toFixed(2)}, ${state.player.z.toFixed(2)}, blocks at ${state.blocks.map((i) => `${level.cells[i].c},${level.cells[i].r}`)}`);
   }
+});
+
+test("the parallel checks cover every original seed once", () => {
+  for (const limit of [1, 100, 5000, Math.ceil(5000 / 3), Math.ceil(5000 / 3) / 5]) {
+    const all = Array.from({ length: 8 }, (_, index) => [...seeds(limit, index, 8)]).flat().sort((a, b) => a - b);
+    assert.deepEqual(all, Array.from({ length: Math.floor(limit) }, (_, i) => i + 1));
+  }
+  assert.throws(() => [...seeds(5000, 8, 8)]);
 });

@@ -1,4 +1,5 @@
 // The moves that carry you about: bubble, water dash, slow fall, root, dash and burst.
+import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, readSave } from "../src/rules.js";
@@ -132,7 +133,7 @@ test("a level needs a flame beside a cracked wall, and the power to use it", () 
 });
 
 test("no amount of mashing the moves can break the room or leave you stuck", () => {
-  for (let seed = 1; seed <= Number(process.env.SEEDS ?? 150); seed++) {
+  for (const seed of seeds(Number(process.env.SEEDS ?? 150))) {
     let n = seed * 7919, move = {}, jump = false; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start(), p = game.state.player; playThrough(game, { seconds: random() * 34 });
     for (let t = 0; t < 20 && game.state.mode !== "won"; t += DT) {
       if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) }; if (random() < 0.08) jump = !jump; if (random() < 0.08) use(game, game.powers[Math.floor(random() * 6)], random() * 10 - 5, random() * 10 - 5);

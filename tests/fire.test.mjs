@@ -1,4 +1,5 @@
 // With its armour off, the Clinker breathes out fuel gas, lights it, then steers the flame. Any level can turn this on. Two that do are tried, with normal and touch numbers.
+import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, readSave } from "../src/rules.js";
@@ -132,7 +133,7 @@ test("a save from before there was fire, halfway through the fight, carries on",
 });
 
 test("no amount of button mashing round the fire breaks anything", () => {
-  for (let seed = 1; seed <= Number(process.env.SEEDS ?? 100); seed++) {
+  for (const seed of seeds(Number(process.env.SEEDS ?? 100))) {
     let n = seed * 7919; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, at = both[seed % 4], { game, e: first } = meet({ ...at, dx: -1 - random() * 2.4, dz: random() * 3 - 1.5 }), { state } = game, p = state.player, F = game.enemyStats.fire; let move = still, jump = false; assert.ok(first); for (const c of game.level.cells) if (c.kind === "gap") c.bridge = true;
     for (let i = 0; i < 1200 && state.mode !== "won"; i++) {
       if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) }; if (random() < 0.05) jump = !jump; const to = { x: p.x + random() * 6 - 3, z: p.z + random() * 6 - 3 };

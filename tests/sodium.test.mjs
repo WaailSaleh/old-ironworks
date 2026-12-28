@@ -1,4 +1,5 @@
 // The sodium powers: a lamp for dark places, a pebble that bursts in water, and heat moved from one thing to another.
+import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, readSave, solveLevel } from "../src/rules.js";
@@ -157,7 +158,7 @@ test("none of these powers skips a puzzle in the places you've already been", ()
   }
 });
 test("no amount of mashing can break the room or leave you stuck", () => {
-  for (let seed = 1; seed <= Number(process.env.SEEDS ?? 100); seed++) {
+  for (const seed of seeds(Number(process.env.SEEDS ?? 100))) {
     let n = seed * 7919, move = {}, jump = false; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start(), p = game.state.player; playThrough(game, { seconds: random() * 25 });
     for (let t = 0; t < 20 && game.state.mode !== "won"; t += DT) {
       if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) }; if (random() < 0.08) jump = !jump; if (random() < 0.1) game.usePower(room.powers[Math.floor(random() * room.powers.length)], { x: p.x + random() * 10 - 5, z: p.z + random() * 10 - 5 });

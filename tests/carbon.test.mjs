@@ -1,4 +1,5 @@
 // Mark, Press and Burn: a spot to jump back to, a point that cracks stone, and charcoal that blazes with a pocket and a flame.
+import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, solveLevel, waysFrom, readSave } from "../src/rules.js";
@@ -126,7 +127,7 @@ test("the level check knows a plug needs Press, and timber needs Burn with Bubbl
   assert.throws(() => parseLevel({ ...room, ground: room.ground.map((r) => r.replace("F", ".")) }, material), /flame/);
 });
 test("no amount of mashing the powers can break the room or leave you stuck", () => {
-  for (let seed = 1; seed <= Number(process.env.SEEDS ?? 100); seed++) {
+  for (const seed of seeds(Number(process.env.SEEDS ?? 100))) {
     let n = seed * 6271, move = {}, jump = false; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start(), p = game.state.player; playThrough(game, { seconds: random() * 40 });
     for (let t = 0; t < 20 && game.state.mode !== "won"; t += DT) {
       if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) }; if (random() < 0.06) jump = !jump; if (random() < 0.1) game.usePower(game.powers[Math.floor(random() * 9)], { x: p.x + random() * 8 - 4, z: p.z + random() * 8 - 4 });

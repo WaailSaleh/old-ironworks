@@ -18,9 +18,13 @@ concurrency:
 
 jobs:
   rules:
-    name: Rules, content and build
+    name: Rules, content and build (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,11 +33,15 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+        if: matrix.part == 1
       - run: npm run build
-      - name: Mash buttons 5,000 times and check nobody gets stuck
+        if: matrix.part == 1
+      - name: Check this share of the 5,000 random runs
         run: npm test
         env:
           SEEDS: 5000
+          SEED_INDEX: ${{ strategy.job-index }}
+          SEED_COUNT: ${{ strategy.job-total }}
 
   secrets:
     name: No keys or passwords in the history

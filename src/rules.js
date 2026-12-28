@@ -467,6 +467,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   const hole = (cell) => cell.kind === "pit" || cell.wet;
   const held = (p) => { const f = cellAt(p.x, p.z).flow; return p.swim && ((f === "stale" && !p.bubble) || f === "current" || (f === "undertow" && !p.drift)) ? f : null; }; // the water that has hold of you, if any
   const T = M.player.tall, inWay = (body, cell, climb, drop) => solid(cell) || (body === state.player && unlit(cell)) || (body === state.player && Math.max(feet(body), top(cell)) + T > cell.roof + 1e-6) || (body !== state.player && hole(cell)) || top(cell) > feet(body) + climb + 1e-6 || top(cell) < feet(body) - drop;
+  const pace = (p) => (p.swim ? W.speed * (p.breath ? 1 : W.tired) : M.player.walk_speed * (inSand(p) ? M.world.quicksand.slow : 1)); // how fast you go on foot or swimming
   const climbNow = (p) => (p.air && !p.swim ? 0 : M.world.climb); // no stepping up in mid-air
   function settle(body) { // after any move: what's underfoot now? Step down a little, but fall off anything higher.
     const y = feet(body); body.ground = top(cellAt(body.x, body.z));
@@ -719,15 +720,17 @@ export function createGame({ levelData, material: studied, materials = [], metri
     const S = M.powers.burn; for (const c of state.coals) if (near3(coalAt(c), k, S.feed)) { if (!c.hot) c.beat = S.beat; c.hot = S.hot; emit("kindle", coalAt(c)); }
   }
   function tendCoals(dt) {
-    const S = M.powers.burn, p = state.player;
+    const S = M.powers.burn, p = state.player, back = { x: 0, z: 0 };
     if (state.coals.length) { const lit = [...flames(), ...state.coals.filter((k) => k.hot > 0).map(coalAt)]; for (const k of state.coals) { const was = k.glow > 0; k.glow = lit.some((f) => near3(f, coalAt(k), S.catch)) ? S.glow : Math.max(0, k.glow - dt); if (!was && k.glow > 0 && !k.hot) emit("glow", coalAt(k)); } }
     for (const k of [...state.coals]) {
       const at = coalAt(k); if (!k.hot) { if ((k.t -= dt) <= 0) { state.coals.splice(state.coals.indexOf(k), 1); emit("ash", at); } continue; }
       for (const c of level.cells) if (c.kind === "timber" && !c.broken && c.char === undefined && beside(k, c) < S.scorch && Math.abs(c.height + 0.7 - at.y) < 1.3) { const all = clump(level, c); for (const n of all) n.char ??= S.char + S.spread * gap2(n, c); emit("char", { cells: all.map((o) => o.i), x: c.x, z: c.z }); }
       if ((k.beat -= dt) <= 0) { k.beat = S.beat; for (const e of state.enemies) if (e.alive && !e.armoured && near3({ ...e, y: e.ground + 0.7 }, at, S.range)) strike(e, S.damage); }
-      if (near3({ ...p, y: feet(p) + 0.7 }, at, S.keep_off) && !p.push && !p.rooted && !p.lost && !p.grab && !p.leap && !p.dash && state.mode === "play") { const d = gap2(p, k), away = d < 0.05 ? { x: -p.look.x, z: -p.look.z } : { x: (p.x - k.x) / d, z: (p.z - k.z) / d }; p.push = { x: away.x * M.powers.pocket.shove, z: away.z * M.powers.pocket.shove, t: 0.12 }; } // too hot to stand by. Like a pocket, it never hurts you
+      if (near3({ ...p, y: feet(p) + 0.7 }, at, S.keep_off)) { const d = gap2(p, k); if (d < 0.05) { back.x -= p.look.x; back.z -= p.look.z; } else { back.x += (p.x - k.x) / d; back.z += (p.z - k.z) / d; } }
       if ((k.hot = Math.max(0, k.hot - dt)) === 0) { state.coals.splice(state.coals.indexOf(k), 1); emit("ash", at); }
     }
+    const n = Math.hypot(back.x, back.z); // too hot to stand by. It never hurts you, and moves you a little slower than you walk, however many there are: you can always walk, jump or use a power to get out
+    if (n > 1e-3 && !p.push && !p.rooted && !p.lost && !p.grab && !p.leap && !p.dash && state.mode === "play") slide(p, (back.x / n) * S.back * pace(p) * dt, (back.z / n) * S.back * pace(p) * dt, M.player.radius, climbNow(p));
     for (const c of level.cells) if (c.char !== undefined && !c.broken && (c.char -= dt) <= 0) { c.broken = true; emit("burned", { cells: [c.i], x: c.x, z: c.z }); }
   }
 
@@ -821,7 +824,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
         const dir = { x: move.x / n, z: move.z / n };
         if (!p.cast) face(dir);
         const before = { x: p.x, z: p.z };
-        const stride = (p.swim ? W.speed * (p.breath ? 1 : W.tired) : M.player.walk_speed * (inSand(p) ? M.world.quicksand.slow : 1)) * dt, free = slide(p, dir.x * stride, dir.z * stride, r, climbNow(p));
+        const stride = pace(p) * dt, free = slide(p, dir.x * stride, dir.z * stride, r, climbNow(p));
         if (gap2(before, p) < stride * 0.1 && (!move.x || !move.z)) roundCorner(p, dir.x * stride, dir.z * stride, r, climbNow(p));
         p.moving = gap2(before, p) > 1e-5;
         if (!free) { reachUp(p, dir); grope(p, dir); feelHeat(p, dir); }

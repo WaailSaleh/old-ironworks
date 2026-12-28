@@ -116,6 +116,17 @@ test("an enemy's own fire sets charcoal and a pocket off, and the blaze keeps hu
 test("a blaze pushes you off without hurting you", () => {
   const game = byFire(); steps(game, 40); use(game, "bubble", 28.5, 2.5); steps(game, 30); const p = put(game, 28.1, 1.6); steps(game, 30); assert.ok(Math.hypot(p.x - 28.5, p.z - 2.5) > P.burn.keep_off - 0.05); assert.equal(p.hearts, 4);
 });
+test("a blaze can't pin you: in a dead end you can still walk, jump, Dash and Mark, and it never hurts", () => {
+  const S = P.burn, dead = small(["########", "#P.....#", "####.X.#", "########"], ["99999999", "95555559", "99995559", "99999999"], { powers: ["dash", "mark"] });
+  for (const spots of [[[1.95, 1.5]], [[1.95, 1.3], [2.05, 1.7]], [[1.3, 1.5]]]) {
+    const pinned = () => { const game = createGame({ levelData: dead, metrics }); game.state.mark = { x: 5.5, z: 1.5 }; put(game, 1.3, 1.5); for (const [x, z] of spots) game.state.coals.push({ x, z, t: S.time, glow: 0, hot: S.hot, beat: S.beat }); steps(game, 20); assert.equal(game.state.player.push ?? null, null); return game; };
+    const walk = pinned(); steps(walk, 60 * (S.hot - 0.5), { x: 1 }); assert.ok(walk.state.coals.some((k) => k.hot > 0), "still ablaze"); assert.ok(walk.state.player.x > 1.7, `walked to ${walk.state.player.x}`);
+    const jump = pinned(); steps(jump, 4, { jump: true }); assert.equal(jump.state.player.air, true);
+    const dash = pinned(); assert.equal(dash.ready("dash"), true); assert.ok(use(dash, "dash", 5, 1.5).ok); steps(dash, 40); assert.ok(dash.state.player.x > 3, `dashed to ${dash.state.player.x}`);
+    const back = pinned(); assert.equal(back.ready("mark"), true); assert.equal(use(back, "mark").does, "back"); assert.ok(Math.abs(back.state.player.x - 5.5) < 0.01);
+    for (const game of [walk, jump, dash, back]) assert.equal(game.state.player.hearts, metrics.player.hearts);
+  }
+});
 test("charcoal needs dry, solid ground, there's a limit to it, and it doesn't last for ever", () => {
   const lake = createGame({ levelData: read("levels/element_room"), metrics, carried: { unlocked: ["burn"] } }); put(lake, 4.8, 3.5); assert.equal(use(lake, "burn", 7.8, 3.5).why, "wet");
   const game = start(7.5, 3.3); assert.equal(use(game, "burn", 7.5, 4.8).why, "soft"); for (let i = 0; i < 4; i++) { game.state.cool = 0; use(game, "burn", 4 + i, 2.5); } assert.equal(game.state.coals.length, P.burn.most); steps(game, 60 * P.burn.time + 5); assert.equal(game.state.coals.length, 0);

@@ -117,7 +117,7 @@
     "wake": "The Clinker is awake. Step aside when it rears back.",
     "clang": "Its iron armour shrugs that off.",
     "clang_break": "Its iron armour shrugs that off. Use Break on it first.",
-    "strip": "The armour is gone. Swing your sword, but keep clear of its gas.",
+    "strip": "The armour is gone, so now it breathes fuel gas. Get clear before it lights, then swing.",
     "swell": "That's fuel gas. It does nothing until it's lit, so get out of its way now.",
     "steer": "Its breath feeds the flame and steers it. Keep moving, or hit the Clinker to cut off the gas.",
     "try": "Step aside when the Clinker rears back. Break its armour, then swing, and stay out of its gas.",

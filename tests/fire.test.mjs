@@ -34,7 +34,7 @@ test("armour on, it never breathes fire. Nor does it in a level without the sett
 
 test("any level can turn it on, and says what the gas and the flame are", () => {
   for (const light of [false, true]) { const levelData = { ...read("levels/element_room"), enemy_fire: true }, game = createGame({ levelData, metrics }), e = game.state.enemies[0]; game.lighten(light); assert.equal(e.hp, game.enemyStats.fire.health); Object.assign(e, { armoured: false, phase: "chase" }); put(game, e.x - 2, e.z); until(game, () => e.gas[0]?.burn > 0); }
-  for (const name of list("levels")) { const { enemy_fire: on, lines } = read(`levels/${name}`); if (on) assert.ok(lines.swell && lines.steer, name); }
+  for (const name of list("levels")) { const { enemy_fire: on, lines } = read(`levels/${name}`); if (on) { assert.ok(lines.swell && lines.steer, name); assert.match(lines.strip, /fuel gas.*lights/, `${name}: the line that's up when its first gas comes out has to warn of it`); } }
 });
 
 test("with only the sword, swinging as fast as you can doesn't beat it before it lights its gas", () => {

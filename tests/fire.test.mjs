@@ -1,4 +1,4 @@
-// With its armour off, the Clinker breathes out fuel gas, lights it, then steers the flame. Only it can. Both levels with the setting are tried, with normal and touch numbers.
+// With its armour off, the Clinker breathes out fuel gas, lights it, then steers the flame. Any level can turn this on. Two that do are tried, with normal and touch numbers.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, readSave } from "../src/rules.js";
@@ -29,10 +29,14 @@ test("armour on, it never breathes fire. Nor does it in a level without the sett
   const on = meet({ bare: false }); on.e.phase = "chase"; for (let i = 0; i < 1200; i++) { on.p.hearts = HEARTS; on.game.step(DT, still); assert.ok(!on.e.gas.length && !on.e.fire); }
   const game = createGame({ levelData: read("levels/element_room"), metrics }), e = game.state.enemies[0]; put(game, e.x - 2, e.z); Object.assign(e, { armoured: false, phase: "chase" }); let charged = false;
   for (let i = 0; i < 600; i++) { game.state.player.hearts = HEARTS; game.step(DT, still); charged ||= e.phase === "charge"; assert.ok(!e.gas.length && !e.fire); } assert.ok(charged, "it still charges there");
-  for (const name of list("levels")) assert.equal(!!read(`levels/${name}`).enemy_fire, WHERE.includes(name), name);
 });
 
-test("swinging as fast as you can doesn't beat it before it lights its gas", () => {
+test("any level can turn it on, and says what the gas and the flame are", () => {
+  for (const light of [false, true]) { const levelData = { ...read("levels/element_room"), enemy_fire: true }, game = createGame({ levelData, metrics }), e = game.state.enemies[0]; game.lighten(light); assert.equal(e.hp, game.enemyStats.fire.health); Object.assign(e, { armoured: false, phase: "chase" }); put(game, e.x - 2, e.z); until(game, () => e.gas[0]?.burn > 0); }
+  for (const name of list("levels")) { const { enemy_fire: on, lines } = read(`levels/${name}`); if (on) assert.ok(lines.swell && lines.steer, name); }
+});
+
+test("with only the sword, swinging as fast as you can doesn't beat it before it lights its gas", () => {
   for (const at of both) for (const dx of [-1.2, -2, -3.2]) { const { game, e, p } = meet({ ...at, dx }), seen = until(game, () => { if (gap(p, e) < 2.15) game.swing(e); return !e.alive; }, () => (gap(p, e) > 1.5 ? { x: e.x - p.x, z: e.z - p.z } : still)); assert.ok(seen.includes("ignite"), `${at.name}, from ${dx}`); }
 });
 
@@ -42,6 +46,18 @@ test("stepping aside works, even if you take 0.4 seconds to notice", () => {
 
 test("standing still costs one heart a breath, with time to get away before the next", () => {
   for (const at of both) { const { game, e, p } = meet(at), hurts = []; let was = HEARTS; for (let t = 0; t < 14 && p.hearts > 1; t += DT) { game.step(DT, still); if (p.hearts < was) hurts.push(t); was = p.hearts; } assert.ok(hurts.length > 1 && e.alive); for (let i = 1; i < hurts.length; i++) assert.ok(hurts[i] - hurts[i - 1] > 3, `${at.name}: hurt at ${hurts.map((t) => t.toFixed(1))}`); }
+});
+
+test("stand still and swing when it's in reach, and you win", () => {
+  for (const at of both) for (const dx of [-1.5, -2.5, -3.2]) for (const dz of [-1, 0, 1]) { const { game, e, p } = meet({ ...at, dx, dz }); until(game, () => { if (gap(p, e) < 2.1) game.swing(e); return !e.alive; }, still, 40); assert.ok(p.hearts > 0, `${at.name}, from ${dx}, ${dz}`); }
+});
+
+test("after a breath it comes into sword reach and stays there long enough to be hit twice", () => {
+  for (const at of both) { const m = meet({ ...at, dx: -3 }), { game, e, p } = m; p.hurt = 99; until(game, () => e.phase === "recover"); let close = 0; until(game, () => { if (gap(p, e) < 2.1) close += DT; return e.phase === "swell"; }); assert.ok(close > metrics.sword.cooldown * 2, `${at.name}: ${close.toFixed(2)}s`); }
+});
+
+test("with no room to breathe out, it charges instead of trying forever", () => {
+  for (const light of [false, true]) { const { game, e, p } = meet({ id: "iron_01", light }); Object.assign(e, { x: 23.4, z: 5.5, phase: "chase", t: 0 }); put(game, 23.7, 5.5); const seen = until(game, () => p.hearts < HEARTS); assert.ok(seen.includes("windup") && !seen.includes("swell")); }
 });
 
 test("a raised block is no hiding place: it charges, and the block is gone", () => {
@@ -78,11 +94,15 @@ test("hitting it while it steers cuts off the gas, so the flame dies", () => {
 });
 
 test("a pocket of oxygen beside it still blows up, hurts it, and takes its gas along. Unlit gas can't set one off", () => {
-  const pocket = (m, x, z) => m.game.state.pockets.push({ x, z, y: 1.7, wet: false, age: 1, t: 5, lit: Infinity }), { damage } = metrics.powers.pocket;
-  for (const at of both) { const m = meet({ ...at, dx: -3.4 }), { game, e } = m; until(game, () => e.phase === "swell" && e.gas.length > 2, () => still); const hp = e.hp; pocket(m, e.x - 0.8, e.z); game.step(DT, still); const seen = game.takeEvents().map((o) => o.type); assert.ok(["flare", "flash", "hit"].every((t) => seen.includes(t)), `${at.name}: ${seen}`); assert.equal(e.hp, hp - damage); assert.equal(e.phase, "stagger"); assert.equal(e.gas.length, 0); }
+  const pocket = (m, x, z) => m.game.state.pockets.push({ x, z, y: 1.7, wet: false, age: 1, t: 5, lit: Infinity });
+  for (const at of both) { const m = meet({ ...at, dx: -3.4 }), { game, e } = m; until(game, () => e.phase === "swell" && e.gas.length > 2, () => still); const hp = e.hp; pocket(m, e.x - 0.8, e.z); game.step(DT, still); const seen = game.takeEvents().map((o) => o.type); assert.ok(["flare", "flash", "hit"].every((t) => seen.includes(t)), `${at.name}: ${seen}`); assert.equal(e.hp, hp - m.F.pocket); assert.equal(e.phase, "stagger"); assert.equal(e.gas.length, 0); }
   const thrown = meet({ dx: -2.6 }); until(thrown.game, () => thrown.e.phase === "swell"); const hp = thrown.e.hp; until(thrown.game, () => !thrown.p.push); assert.equal(thrown.game.usePower("bubble", thrown.e).does, "pocket"); until(thrown.game, () => thrown.e.hp < hp, still, 1.5);
   const cold = meet({ dx: -3.4 }); until(cold.game, () => cold.e.gas.length === 5); pocket(cold, cold.e.x - 3, cold.e.z); cold.game.step(DT, still); assert.equal(cold.game.state.pockets.length, 1);
   const lit = flame(meet({ dx: -3, dz: -2 }), 19.4, 8.5, { x: -1, z: 0 }); pocket(lit, 18.2, 8.5); assert.ok(until(lit.game, () => !lit.e.fire).includes("flare"));
+});
+
+test("bursting pockets beats it in as many bursts as before it had fire: two on touch, three otherwise", () => {
+  for (const at of both) { const { game, e } = meet({ ...at, dx: -4 }); let n = 0; while (e.alive) { game.state.pockets.push({ x: e.x - 0.8, z: e.z, y: 1.7, wet: false, age: 1, t: 5, lit: Infinity }); game.step(DT, still); n++; } assert.equal(n, at.light ? 2 : 3, at.name); const { health } = { ...metrics.enemy, ...(at.light ? metrics.enemy_light : {}) }; assert.equal(n, Math.ceil(health / metrics.powers.pocket.damage)); }
 });
 
 test("sword and iron are enough to win, with normal and touch numbers, when you react in 0.3 seconds", () => {

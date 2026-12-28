@@ -3,6 +3,8 @@ import { createHud } from "./hud.js";
 import { createScreens } from "./screens.js";
 import { sorted } from "./order.js";
 
+const READ = 3; // seconds
+
 export function createUI({ stage, game, powers, people, art, settings, layout, act }) {
   const { state, material, level } = game, words = (t) => t.replaceAll("{Click}", layout.touch ? "Tap" : "Right click"), layerOf = (p) => material.layers.find((l) => l.power === p);
   // What a power is called and made from. The material you're learning it from knows best.
@@ -18,13 +20,19 @@ export function createUI({ stage, game, powers, people, art, settings, layout, a
   const hud = createHud({ stage, game, art, book, settings, layout, act }), screens = createScreens({ stage, game, powers: told, people, art, book, settings, layout, act, fill, hud });
 
   const clang = () => (state.unlocked.includes("break") ? level.lines.clang_break : null) ?? level.lines.clang;
+  let held = 0, waiting = null; // the line after the armour comes off can be read before the fire's lines take its place
   function handle(e) {
-    if (e.type === "clang") hud.answer(clang()); else if (e.why && told[e.power].fails?.[e.why]) hud.answer(told[e.power].fails[e.why]); else hud.speak(level.lines[e.type]);
+    if (e.type === "strip") held = state.time + READ;
+    if (["swell", "steer"].includes(e.type) && state.time < held) waiting = e.type; else if (e.type === "clang") hud.answer(clang()); else if (e.why && told[e.power].fails?.[e.why]) hud.answer(told[e.power].fails[e.why]); else hud.speak(level.lines[e.type]);
     if (e.type === "unlock") hud.setFresh(e.power);
     if (["block", "bridge", "strip", "gate", "crumble", "pocket", ...Object.keys(powers)].includes(e.type)) hud.setFresh(null);
     if (["talk", "line", "talked"].includes(e.type)) screens.drawTalk();
   }
   const whyNot = (p) => { const why = game.whyNot(p); hud.answer((why ? told[p].fails?.[why] : clang()) ?? "This won't work here."); };
   if (state.study) screens.drawStudy(); if (state.talk) screens.drawTalk();
-  return { ...screens, hud, handle, whyNot, update: hud.update, remove: () => { hud.remove(); screens.remove(); } };
+  function update(dt, running) {
+    if (waiting && state.time >= held) { if (state.enemies.some((e) => e.alive && e.phase === waiting)) hud.speak(level.lines[waiting]); waiting = null; } // too late to be any use? Then it waits for the next breath
+    hud.update(dt, running);
+  }
+  return { ...screens, hud, handle, whyNot, update, remove: () => { hud.remove(); screens.remove(); } };
 }

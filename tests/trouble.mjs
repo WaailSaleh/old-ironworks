@@ -43,6 +43,13 @@ for (const [name, size] of [["upright", phone], ["sideways", { ...phone, width: 
   const g = await openGame({ ...phone, place: "oasis", carried: ["burst"] }), { page, load } = g; await load(); await page.evaluate(() => { const s = window.game.state; s.seen = window.game.level.scenes.map((o) => o.id); s.people = "none"; s.selected = "burst"; }); await enter(page); await page.waitForTimeout(400); check("the closing panel opens", (await state(page)).cover === "finale"); check("and its button has the focus", await page.evaluate(() => document.activeElement?.matches(".finale .main")));
   await page.waitForTimeout(600); await twice(page, ".finale .main"); await page.waitForTimeout(700); check("a double tap on Stay a while uses nothing", await page.evaluate(() => window.game.cover === null && !window.game.state.uses.burst)); check("it's saved as read", (await saved(page)).carried.seen.includes("oasis.fire.read")); await finish(g, "closing panel");
 }
+for (const [name, size] of [["upright", phone], ["desktop", { width: 1280, height: 720 }]]) { // the line after the armour comes off stays up long enough to read, and the fire's lines still come
+  const g = await openGame({ ...size, level: "power_room" }), { page, load } = g; await load(); const seen = await page.evaluate(() => {
+    const w = window.game, s = w.state, p = s.player, e = s.enemies[0], { strip, swell, steer } = w.level.lines, up = { strip: 0, swell: 0, steer: 0 }; w.begin(); Object.assign(p, { x: e.x - 3, z: e.z, ground: 1 }); w.usePower("break", e);
+    for (let i = 0; i < 1200; i++) { p.hearts = 4; p.hurt = 1; w.advance(1 / 60, false); const now = document.querySelector(".strip").textContent; for (const [k, t] of Object.entries({ strip, swell, steer })) if (now === t) up[k] += 1 / 60; } return up;
+  });
+  console.log(`  ${name}: the line after stripping is up for ${seen.strip.toFixed(1)} s`); check(`${name}: the line after stripping can be read`, seen.strip >= 2.9, JSON.stringify(seen)); check(`${name}: and the gas and the flame are explained`, seen.swell > 1 && seen.steer > 1, JSON.stringify(seen)); await finish(g, `fight lines, ${name}`);
+}
 { // a double tap between two slow frames
   const g = await openGame({ ...phone, level: "speech_room" }), { page, load } = g; await load(); await page.locator("#play").tap(); await page.evaluate(() => window.game.advance(1 / 60, false)); await page.waitForFunction(() => window.game.state.talk, null, { timeout: 100 }).catch(() => {});
   await page.evaluate(() => { for (let i = 0; i < 90 && !window.game.state.talk; i++) window.game.advance(1 / 60, false); window.game.advance(1 / 60, false); }); await page.waitForTimeout(700); const line = () => page.evaluate(() => window.game.state.talk?.line), was = await line();

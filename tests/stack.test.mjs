@@ -5,6 +5,7 @@ import { createGame, parseLevel, checkLevel, solveLevel, waysFrom, stackLimit, w
 import { newJourney, keepPlace, openPlace, startOver } from "../src/journey.js";
 import { read, list } from "./data.mjs";
 import { seeds } from "./seeds.mjs";
+import { playThrough } from "./player.mjs";
 
 const metrics = read("metrics"), iron = read("materials/iron"), DT = 1 / 60, still = { x: 0, z: 0 }, LIMIT = metrics.powers.block.stack, MOST = metrics.powers.block.max_blocks;
 const legend = { "#": "wall", ".": "floor", P: "player", X: "exit", E: "enemy" };
@@ -98,8 +99,7 @@ test("you can't get stuck on stacks or between them, however you mash", () => {
       g.step(DT, { ...move, jump }); const where = `seed ${seed}, step ${i}`; assert.ok(!g.solid(g.cellAt(p.x, p.z)) && Number.isFinite(g.feet(p)), where); assert.ok(g.state.blocks.length <= MOST, where);
       for (const c of g.level.cells) assert.equal(g.state.blocks.filter((k) => k === c.i).length, c.block, where); assert.ok(g.level.cells.every((c) => c.block <= stack), where);
     }
-    if (g.state.mode !== "play") continue; steps(g, 1); const from = { x: p.x, z: p.z }; let far = 0; // with no power at all, you can always walk off, even if it's only to the edge of the next stack
-    for (const v of [{ x: 1, z: 0 }, { x: -1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }]) { steps(g, 0.3, v); far = Math.max(far, Math.hypot(p.x - from.x, p.z - from.z)); } assert.ok(far > 0.15, `seed ${seed}: can't move`);
+    if (g.state.mode === "play") { const after = playThrough(g, { seconds: 60, react: 0.2 }); assert.ok(after.won, `seed ${seed}, ${stack} high: ${after.why}. You're at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}, blocks at ${g.state.blocks.map((k) => `${g.level.cells[k].c},${g.level.cells[k].r}`)}`); }
   }
 });
 

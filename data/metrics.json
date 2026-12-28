@@ -10,7 +10,7 @@
   "carry": 20,
   "sword": { "reach": 1.75, "cooldown": 0.5, "damage": 1, "height": 1.3, "no_air": 0.5 },
   "powers": {
-    "block": { "reach": 3.2, "cooldown": 0.45, "damage": 1, "max_blocks": 4 },
+    "block": { "reach": 3.2, "cooldown": 0.45, "damage": 1, "max_blocks": 4, "stack": 2 },
     "shape": { "reach": 4.6, "cooldown": 0.5, "span": 3 },
     "break": { "reach": 3.4, "cooldown": 0.6 },
     "bubble": { "reach": 4.6, "cooldown": 0.5, "time": 8, "self": 1.2 },

@@ -106,7 +106,7 @@ function run(content, { save, carried }, where) {
   const ui = createUI({ stage, game, powers, people, materials, art, settings, layout, act });
 
   // ----- keyboard and mouse -----
-  const use = (how) => { wanted = state.selected === "block" && lastUsed === "block" ? 0.2 : Math.min(how === "pointer" ? 0.9 : Infinity /* a pointer moves on, so don't keep it waiting */, Math.max(0.6, state.cool + 0.2)); aimWith = how; wantedPower = state.selected; }; // a click during the pause between uses waits its turn, except that a double click shouldn't raise a block and lower it again
+  const use = (how) => { wanted = state.selected === "block" && lastUsed === "block" ? 0.2 : Math.min(how === "pointer" ? 0.9 : Infinity /* a pointer moves on, so don't keep it waiting */, Math.max(0.6, state.cool + 0.2)); aimWith = how; wantedPower = state.selected; }; // a click during the pause between uses waits its turn, except that a quick double click shouldn't raise two blocks when you meant one
   const swing = (how) => { slash = Math.max(0.3, state.swung + 0.2); slashWith = how; };
   const aimPoint = (what = state.selected) => { const p = state.player, at = pointer.used && (view.thingAt(pointer.x, pointer.y, game.aimable(what)) ?? view.groundAt(pointer.x, pointer.y)); return at || { x: p.x + p.look.x * 1.5, z: p.z + p.look.z * 1.5 }; };
   listen(window, "keydown", (e) => {

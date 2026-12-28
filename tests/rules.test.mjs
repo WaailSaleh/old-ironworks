@@ -77,7 +77,7 @@ test("block: gets you up a ledge you can't climb, from in front of it or right a
 test("block: pointing at or past a ledge raises its foot, even while standing on another block", () => {
   const game = start(); give(game, "block"); place(game, 6.5, 5.5); const foot = game.cellAt(7.5, 5.5);
   for (const x of [8.5, 9.4]) { assert.deepEqual(game.target("block", { x, z: 5.5 }).cells, [foot]); game.cellAt(6.5, 5.5).block = true; place(game, 6.5, 5.5); assert.deepEqual(game.target("block", { x, z: 5.5 }).cells, [foot], "from on top of a block"); }
-  foot.block = true; assert.equal(game.target("block", { x: 7.5, z: 5.5 }).does, "lower");
+  foot.block = 1; assert.equal(game.target("block", { x: 7.5, z: 5.5 }).does, "block"); foot.block = metrics.powers.block.stack; assert.equal(game.target("block", { x: 7.5, z: 5.5 }).does, "lower", "one more brings a full stack down");
 });
 
 test("you can walk back down off a ledge and carry on", () => {
@@ -135,7 +135,7 @@ test("armour stops swords and spikes until break strips it", () => {
 test("a charge smashes into a raised block instead of into you", () => {
   const game = start(), foe = game.state.enemies[0]; Object.assign(foe, { x: 20.5, z: 5.5, phase: "charge", t: metrics.enemy.charge_time, dir: { x: -1, z: 0 } });
   place(game, 17.8, 5.5); game.cellAt(18.5, 5.5).block = true; game.state.blocks.push(game.cellAt(18.5, 5.5).i);
-  const seen = wait(game, 0.5); assert.ok(seen.includes("crash")); assert.ok(!seen.includes("hurt")); assert.equal(game.cellAt(18.5, 5.5).block, false); assert.equal(foe.phase, "stagger");
+  const seen = wait(game, 0.5); assert.ok(seen.includes("crash")); assert.ok(!seen.includes("hurt")); assert.equal(game.cellAt(18.5, 5.5).block, 0); assert.equal(foe.phase, "stagger");
 });
 
 test("losing every heart puts you back where you last proved something", () => {

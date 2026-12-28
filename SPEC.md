@@ -72,12 +72,24 @@ A small game that proves one idea: understanding a material is what gives you po
 | Test rooms | Decided 27 December 2026: one room for everything |
 | Engine | Decided 27 December 2026: the web, in JavaScript |
 | Carrying things | Decided 27 December 2026: a glove takes Swing's place on the button. It picks up loose pieces first, or draws elements from the ground or wall you're on, up to half of what's there. One total limit, which the player splits between materials in a menu. What doesn't fit stays on the ground. Iron is scarce at first |
-| Powers that spend what you carry | Decided 27 December 2026: Block first. The spent piece drops, and going back for it is the cost. Block stacks two high, and puzzle walls get built taller than that. Starting a place over keeps what you collected there. Proposed: pieces you've already taken don't come back, so nobody can collect them twice |
+| Powers that spend what you carry | Decided 27 December 2026: Block first. The spent piece drops, and going back for it is the cost. Block stacks two high for now, and that part is built. Players will be able to raise the limit later, but how isn't decided. Puzzle walls get built taller than that. Starting a place over keeps what you collected there. Proposed: pieces you've already taken don't come back, so nobody can collect them twice |
 | Crafting | Reopened 27 December 2026. Decided 27 December 2026: soap first, then flint and steel, then a sodium battery whose first use is bringing power back to the oasis. Soap comes from the oasis, free for now. Each of its first five uses shows a short scene about what's in it. Tools should combine with each other |
 | Multiplayer | Reopened 27 December 2026, and it won't be dropped. Decided 27 December 2026: friends join with a code. Groups under four scale to your level. Encounters for 20 or more come later, are optional, and give everyone every power. Trade is with characters, not players, until co-op with friends is fun |
 | Saves on other devices | Waiting until multiplayer is planned. A code is likelier than an account |
 | Levels drafted by a generator | Reopened 27 December 2026. Decided 27 December 2026: AI drafts levels, and those that pass the level check go to a private preview you can play before anything is published. A trial comes first: at least 1 in 5 has to pass, and you'd have to enjoy 1 in 10 of those |
 | Outside playtesters | Decided 27 December 2026: none until there's online multiplayer and about five levels. Until then nobody can say if the game teaches |
+
+## Blocks that stack
+
+Proposed, for you to judge by playing:
+
+- Each Block adds half a step. Using Block on the same spot goes higher, up to two. Stand on it and you ride up.
+- One more on a full stack brings it all down. So do Break and an enemy's charge: a stack falls as one. Flame stops at it, and Burst and Press leave it alone.
+- Every Block in a stack counts towards the four that can stand. One too many brings down the oldest stack, but never one you're on. If you're on all the others, the button goes dark.
+- A Block can't go up into a roof, or lift an enemy that's already on one.
+- Two Blocks and a normal jump reach 2.8 steps, and Burst is only sure of 2.7. So where Block works and the jump is the normal one, a ledge can't be what makes Burst needed.
+
+Waiting for you: start the oasis over after the ironworks, and you keep Block but lose Root, Dash and Burst. Two Blocks then get you up the terrace without Burst. A test named "WAITING FOR THE OWNER'S DECISION" in `tests/stack.test.mjs` records it.
 
 ## The loop
 
@@ -87,7 +99,7 @@ A small game that proves one idea: understanding a material is what gives you po
 
 | Layer | Study | Power | In a fight | Exploring |
 |---|---|---|---|---|
-| What is it? | Ore | Block | Spike under the enemy, or shield that its charge smashes | Step up a ledge |
+| What is it? | Ore | Block | Spike under the enemy, or shield that its charge smashes | Step up a ledge, or stack two for a taller one |
 | How is it made? | Forge | Shape | Nothing. The sword does the hitting | Bridge a gap |
 | How does it fail? | Rusted beam | Break | Strips armour | Crumble a gate |
 
@@ -299,7 +311,8 @@ You approve facts, art and tools, judge the fun, and merge.
 - `inventory` holds a count for each material's id. A save from before it was added starts with an empty one and loses nothing else. A count that isn't a whole number, is below 0, or isn't for a material in the game is dropped. If the rest add up to more than the total, they're dealt out again, one of each in turn, until it's full. So small amounts are kept whole, and the big ones are cut.
 - Starting a place over keeps your whole inventory. Look at this again once a place has something to collect, or players could collect it twice.
 - A lesson, a question and a talk are saved halfway, and come back at the same spot with the same answers in the same order.
-- The spot you've marked is saved in `mark`, which can be left out. A mark that's damaged, or isn't on solid ground, is dropped. A Block raised on it doesn't count against it. Charcoal isn't saved. Timber that had caught comes back burned.
+- The spot you've marked is saved in `mark`, which can be left out. A mark that's damaged, or isn't on solid ground, is dropped. Blocks raised on it don't count against it. Charcoal isn't saved. Timber that had caught comes back burned.
+- `blocks` lists the spot of every Block, so a stack of two is the same spot twice. Any that don't fit any more are left out. The limit itself isn't saved.
 - Finishing a place keeps it. You can walk round it again.
 - A damaged save never stops the game. What can't be read is dropped, and the rest is kept.
 - With the game open in two tabs, the one that didn't save last stops saving and says so.
@@ -359,7 +372,7 @@ Ideas from 27 December 2026, not planned: rebuilding society, automatic fast tra
 What the code can't do yet, checked on 27 December 2026:
 
 - Each spot in a level has one floor. There can be ledges and ceilings, but nobody can walk above and below the same spot. Several floors need a change to the rules, the camera and the level check, or separate areas joined together.
-- Block raises a spot by half a step, once, and at most four stand at a time. They don't stack.
+- Blocks stack two high, and at most four stand at a time. Nothing in the game raises that limit yet, and they don't cost any iron.
 - Burst does nothing under any roof. It doesn't hurt.
 
 ## Still open

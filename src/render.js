@@ -6,7 +6,7 @@ import { createCurrents, wired, LIT } from "./currents.js";
 
 const FOV = 28;
 const PX = 1 / 19; // one sprite pixel in world units
-const HOT = new THREE.Color("#ff7a1c"), SCORCH = new THREE.Color("#4a1606"), METAL = "#8b99a8", METAL_DARK = "#5a6775", RUST = "#b0532a", HOLLOW = ["#75697a", "#6b6070", "#7d7183"]; // a hollow is darker than the ground round it, since you can't climb out
+const HOT = new THREE.Color("#ff7a1c"), SCORCH = new THREE.Color("#4a1606"), METAL = "#8b99a8", METAL_DARK = "#5a6775", METAL_PALE = "#b3bfca", SEAM = "#2f363f", RUST = "#b0532a", HOLLOW = ["#75697a", "#6b6070", "#7d7183"]; // a hollow is darker than the ground round it, since you can't climb out
 const SOOT = "#4a4157"; // SOOT: walls that stand in the dark
 
 let seed = 7;
@@ -442,12 +442,14 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   // ----- conjured metal: glows hot when it appears, then cools -----
   const made = new Map(), hotList = [];
   const heat = (material, seconds) => hotList.push({ material, cold: material.color.clone(), t: seconds, all: seconds });
-  function makeBlock(cell, instant) {
-    const material = lambert(METAL), g = new THREE.CylinderGeometry(0.6, 0.665, STEP * 0.5, 4, 1); g.rotateY(Math.PI / 4);
+  function makeBlock(cell, instant, n = cell.block - 1) { // n: how many are under it. Each layer in a stack is a slab of its own, with a dark gap below it and every other one paler, so you can count them
+    const key = `block${cell.i}/${n}`, old = made.get(key); if (old) scene.remove(old.group);
+    const material = lambert(n % 2 ? METAL_PALE : METAL), g = new THREE.CylinderGeometry(0.6, 0.665, STEP * 0.5, 4, 1); g.rotateY(Math.PI / 4);
     const group = new THREE.Group(), m = new THREE.Mesh(g, material); m.position.y = STEP * 0.25; m.castShadow = m.receiveShadow = true; group.add(m);
     for (const [x, z] of [[-0.3, 0.3], [0.3, 0.3], [-0.3, -0.3], [0.3, -0.3]]) part(group, 0.09, 0.05, 0.09, x, STEP * 0.5 + 0.02, z, lambert("#a9b6c3"));
-    group.position.set(cell.x, yOf(cell.height), cell.z); scene.add(group);
-    made.set("block" + cell.i, { group, material, rise: instant ? 1 : 0, kind: "block" });
+    if (n) part(group, 0.97, 0.07, 0.97, 0, 0.02, 0, lambert(SEAM));
+    group.position.set(cell.x, yOf(cell.height + n * 0.5), cell.z); scene.add(group);
+    made.set(key, { group, material, rise: instant ? 1 : 0, kind: "block", low: yOf(cell.height) });
     if (!instant) heat(material, 1.5);
   }
   function makeBridge(cell, instant, delay = 0) {
@@ -626,7 +628,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   function handle(e) {
     const y = (x, z) => yOf(game.top(game.cellAt(x, z) ?? level.cells[0])), cells = (e.cells ?? []).map((i) => level.cells[i]);
     if (e.type === "block") { makeBlock(cells[0]); burst(e.x, y(e.x, e.z) - 0.3, e.z, FX.dust); shake = 0.12; }
-    if (e.type === "lowered") { const m = made.get("block" + cells[0].i); if (m) { m.gone = true; burst(e.x, yOf(cells[0].height), e.z, FX.dust); } }
+    if (e.type === "lowered") { for (const [key, m] of made) if (key.startsWith(`block${cells[0].i}/`)) { m.gone = m.group.position.y - m.low; burst(e.x, m.group.position.y, e.z, FX.dust); } }
     if (e.type === "bridge") { const near = [...cells].sort((a, b) => Math.abs(a.x - state.player.x) + Math.abs(a.z - state.player.z) - Math.abs(b.x - state.player.x) - Math.abs(b.z - state.player.z)); near.forEach((c, i) => makeBridge(c, false, i * 0.9)); for (const c of cells) burst(c.x, yOf(c.height), c.z, { ...FX.spark, n: 10 }); shake = 0.1; }
     if (e.type === "spike") spikes(e.x, y(e.x, e.z), e.z);
     if (e.type === "swing") sweep(state.player.x, yOf(game.feet(state.player)), state.player.z, e.dir, e.element);
@@ -756,9 +758,9 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
 
     // conjured metal
     for (const [key, m] of made) {
-      if (m.gone) { m.rise -= dt * 5; if (m.rise <= 0) { scene.remove(m.group); made.delete(key); continue; } } else if (m.rise < 1) m.rise = Math.min(1, m.rise + dt * 4.2);
+      if (m.gone !== undefined) { m.rise -= dt * 5; if (m.rise <= 0) { scene.remove(m.group); made.delete(key); continue; } } else if (m.rise < 1) m.rise = Math.min(1, m.rise + dt * 4.2);
       const k = clamp(m.rise, 0, 1), ease = 1 - (1 - k) ** 3;
-      m.group.visible = k > 0; if (m.kind === "block") m.group.scale.y = Math.max(0.01, ease); else m.group.scale.set(Math.max(0.01, ease), 1, 1);
+      m.group.visible = k > 0; if (m.kind === "block") { m.group.scale.y = Math.max(0.01, ease); if (m.gone) m.group.position.y = m.low + m.gone * ease; } else m.group.scale.set(Math.max(0.01, ease), 1, 1);
     }
     for (let i = hotList.length - 1; i >= 0; i--) { const h = hotList[i]; h.t -= dt; const k = clamp(h.t / h.all, 0, 1); h.material.emissive.copy(HOT).multiplyScalar(k * k); h.material.color.lerpColors(h.cold, SCORCH, Math.min(1, k * 1.6)); if (h.t <= 0) hotList.splice(i, 1); }
     for (let i = brief.length - 1; i >= 0; i--) { const b = brief[i]; b.t += dt; const k = b.t / b.all; if (k >= 1) { scene.remove(b.o); brief.splice(i, 1); } else b.at(k); }
@@ -819,7 +821,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   }
 
   // put back anything a save already built
-  for (const c of level.cells) { if (c.block) makeBlock(c, true); if (c.bridge) makeBridge(c, true); }
+  for (const c of level.cells) { for (let n = 0; n < c.block; n++) makeBlock(c, true, n); if (c.bridge) makeBridge(c, true); }
   if (gateCells.some((c) => c.broken)) bars.visible = false;
   clearAway(level.cells.filter((c) => c.broken));
   for (const s of studies) if (s.cell.broken) s.g.visible = false;

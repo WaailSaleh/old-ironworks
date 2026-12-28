@@ -1,0 +1,350 @@
+{
+  "schema_version": 1,
+  "id": "carbon",
+  "name": "Carbon",
+  "symbol": "C",
+  "layers": [
+    {
+      "id": "carbon.1",
+      "title": "What it is",
+      "study_object": "graphite vein",
+      "model": "vein",
+      "power": "mark",
+      "facts": [
+        {
+          "id": "carbon.1.a",
+          "test": "strike",
+          "observe": "The hammer skids. Grey flakes slide off and leave a dark streak on the rock.",
+          "text": "Graphite is carbon in flat layers with only a weak pull between them. They slide apart, and thin flakes rub off. That is how a pencil writes.",
+          "source": "https://chem.libretexts.org/Bookshelves/General_Chemistry/ChemPRIME_(Moore_et_al.)/08%3A_Properties_of_Organic_Compounds/8.21%3A_Diamond_and_Graphite",
+          "source_name": "Chemistry LibreTexts",
+          "approved": false,
+          "questions": [
+            {
+              "id": "carbon.1.a.q1",
+              "prompt": "You drag a lump of graphite along a cave wall. Why does it leave a line behind?",
+              "options": [
+                "Its layers slide off",
+                "Its surface melts",
+                "It scratches the wall",
+                "It stains like wet ink"
+              ],
+              "answer": 0,
+              "why": "The layers in graphite hold to each other weakly. Rubbing slides thin flakes off, and they stay on the wall."
+            },
+            {
+              "id": "carbon.1.a.q2",
+              "prompt": "A stiff hinge needs something slippery, and you have no oil. Why would powdered graphite help?",
+              "options": [
+                "Its layers slip over each other",
+                "Its grains are round like beads",
+                "It melts as soon as it is rubbed",
+                "It holds a little water inside"
+              ],
+              "answer": 0,
+              "why": "Graphite is made of flat layers that slide past each other easily, so it makes a good dry lubricant."
+            }
+          ]
+        },
+        {
+          "id": "carbon.1.b",
+          "test": "heat",
+          "observe": "It glows, but nothing melts or drips. Where air gets in, the edge slowly wears away.",
+          "text": "Keep air away, and graphite stays solid even at 3,000 °C. Let oxygen in, and it slowly starts to burn away from about 300 °C.",
+          "source": "https://pubs.usgs.gov/pp/1802/j/pp1802j.pdf",
+          "source_name": "U.S. Geological Survey",
+          "approved": false,
+          "questions": [
+            {
+              "id": "carbon.1.b.q1",
+              "prompt": "You heat graphite to 1,000 °C in a sealed chamber with no air inside. What happens to it?",
+              "options": [
+                "It stays solid",
+                "It melts",
+                "It burns to ash",
+                "It turns to diamond"
+              ],
+              "answer": 0,
+              "why": "With no oxygen around, graphite stays solid even at 3,000 °C. This chamber is far cooler than that."
+            },
+            {
+              "id": "carbon.1.b.q2",
+              "prompt": "Two graphite bars sit at 800 °C. One is sealed away from air, and one is in the open. Which wears away?",
+              "options": [
+                "The one in the open",
+                "The one sealed away",
+                "Both, at the same speed",
+                "Neither, it is too cool"
+              ],
+              "answer": 0,
+              "why": "Hot graphite reacts with oxygen and is used up bit by bit. The sealed bar has no oxygen to react with."
+            }
+          ]
+        },
+        {
+          "id": "carbon.1.c",
+          "test": "look",
+          "observe": "Black, shiny and slippery. It looks nothing like a clear diamond.",
+          "text": "Graphite and diamond are both made of carbon. Their atoms are arranged and joined in different ways, and that is why they are so different.",
+          "source": "https://courseware.e-education.psu.edu/courses/earth105new/content/lesson11/07.html",
+          "source_name": "Penn State",
+          "approved": false,
+          "questions": [
+            {
+              "id": "carbon.1.c.q1",
+              "prompt": "A trader says graphite and diamond can't be related, since one is black and one is clear. What do they share?",
+              "options": [
+                "They are the same element",
+                "They are the same hardness",
+                "They have the same layers",
+                "They have the same bonds"
+              ],
+              "answer": 0,
+              "why": "Both are carbon. Only the way the atoms are arranged and joined is different."
+            },
+            {
+              "id": "carbon.1.c.q2",
+              "prompt": "What would have to change inside graphite for it to become diamond?",
+              "options": [
+                "How its atoms are joined",
+                "Which element it is made of",
+                "How much iron it holds",
+                "How much water it holds"
+              ],
+              "answer": 0,
+              "why": "Graphite is already carbon, the same as diamond. The atoms would need a new arrangement, with different bonds."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carbon.2",
+      "title": "How it's made",
+      "study_object": "rough diamond",
+      "model": "crystal",
+      "power": "press",
+      "facts": [
+        {
+          "id": "carbon.2.a",
+          "test": "strike",
+          "observe": "You set its point on the rock and tap. The rock cracks. The point has no scratch on it.",
+          "text": "Diamond is the hardest material we know of. Industrial diamonds are used to cut rock and to drill through it.",
+          "source": "https://periodic-table.rsc.org/element/6/carbon",
+          "source_name": "Royal Society of Chemistry",
+          "approved": false,
+          "questions": [
+            {
+              "id": "carbon.2.a.q1",
+              "prompt": "You need a drill tip that will bite into hard volcanic rock. Which of these do you pick?",
+              "options": [
+                "Diamond",
+                "Graphite",
+                "Charcoal",
+                "Chalk"
+              ],
+              "answer": 0,
+              "why": "Diamond is harder than any rock. The other three are so soft that they would crumble or smear."
+            },
+            {
+              "id": "carbon.2.a.q2",
+              "prompt": "You drag the point of a diamond across a stone wall. Which of the two gets scratched?",
+              "options": [
+                "The wall",
+                "The diamond",
+                "Both of them",
+                "Neither one"
+              ],
+              "answer": 0,
+              "why": "The harder material scratches the softer one, and diamond is harder than any stone."
+            }
+          ]
+        },
+        {
+          "id": "carbon.2.b",
+          "test": "heat",
+          "observe": "The flame warms it and nothing changes. A fire like this could never have made it.",
+          "text": "Diamonds in nature need extreme pressure to form. The Earth only squeezes that hard more than 150 km down.",
+          "source": "https://rocksminerals.flexiblelearning.auckland.ac.nz/minerals/diamond.html",
+          "source_name": "University of Auckland",
+          "approved": false,
+          "questions": [
+            {
+              "id": "carbon.2.b.q1",
+              "prompt": "You heat charcoal in a forge, hoping for a diamond. What do the depths of the Earth have that your forge lacks?",
+              "options": [
+                "Extreme pressure",
+                "Fresh air",
+                "Running water",
+                "Bright light"
+              ],
+              "answer": 0,
+              "why": "Natural diamonds form under extreme pressure, more than 150 km down. A forge has heat, but nothing like that squeeze."
+            },
+            {
+              "id": "carbon.2.b.q2",
+              "prompt": "A miner says these diamonds formed right here, just under the grass. Why is he wrong?",
+              "options": [
+                "The pressure here is too low",
+                "The soil here is too damp",
+                "The rock here is too old",
+                "The air here is too thin"
+              ],
+              "answer": 0,
+              "why": "Diamonds need the extreme pressure found more than 150 km down. They formed there and were moved later."
+            }
+          ]
+        },
+        {
+          "id": "carbon.2.c",
+          "test": "look",
+          "observe": "Through the lens, the crystal sits in old volcanic rock, packed with bits of other stone.",
+          "text": "Rare magma from deep in the Earth carries diamonds up and erupts in small, violent volcanoes. The rock it leaves is called kimberlite.",
+          "source": "https://courseware.e-education.psu.edu/courses/earth105new/content/lesson11/07.html",
+          "source_name": "Penn State",
+          "approved": false,
+          "questions": [
+            {
+              "id": "carbon.2.c.q1",
+              "prompt": "You want to find a diamond still in its rock. Where do you dig?",
+              "options": [
+                "In an old kimberlite pipe",
+                "In a bed of desert sand",
+                "In a seam of black coal",
+                "In a reef of dead coral"
+              ],
+              "answer": 0,
+              "why": "Kimberlite is the rock left by the rare magma that carries diamonds up, so some are still stuck in it."
+            },
+            {
+              "id": "carbon.2.c.q2",
+              "prompt": "You find a diamond in volcanic rock. What did the volcano do to it?",
+              "options": [
+                "Carried it up from deep below",
+                "Baked it out of wood and ash",
+                "Froze it out of clean steam",
+                "Pressed it from beach sand"
+              ],
+              "answer": 0,
+              "why": "The diamond was already made, far below. The rising magma picked it up and brought it to the surface."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "carbon.3",
+      "title": "How it fails",
+      "study_object": "charred log",
+      "model": "log",
+      "power": "burn",
+      "facts": [
+        {
+          "id": "carbon.3.a",
+          "test": "strike",
+          "observe": "It snaps with a dry crack. Black all the way in, with no fresh wood left.",
+          "text": "Heat wood with very little air and it smoulders instead of burning up. Water and gases are driven out, and what stays is charcoal, nearly pure carbon.",
+          "source": "https://engr.psu.edu/MTAH/essays/making_charcoal.htm",
+          "source_name": "Penn State Engineering",
+          "approved": false,
+          "questions": [
+            {
+              "id": "carbon.3.a.q1",
+              "prompt": "You want charcoal, not ash. What do you do with your pile of burning wood?",
+              "options": [
+                "Cover it so little air gets in",
+                "Fan it so the flames grow tall",
+                "Spread it out so the wind helps",
+                "Soak it until the fire is out"
+              ],
+              "answer": 0,
+              "why": "With little air, the wood smoulders and leaves charcoal. With plenty, it burns away to ash."
+            },
+            {
+              "id": "carbon.3.a.q2",
+              "prompt": "A log was baked under hot mud and came out as charcoal. What did the heat drive out of the wood?",
+              "options": [
+                "Water and gases",
+                "Most of its carbon",
+                "Iron and copper",
+                "Sand and clay"
+              ],
+              "answer": 0,
+              "why": "Heat drives the water and gases out of the wood. The carbon stays behind, and that is the charcoal."
+            }
+          ]
+        },
+        {
+          "id": "carbon.3.b",
+          "test": "heat",
+          "observe": "In air, it glows a slow orange. You let oxygen flow over it, and it bursts into bright flame.",
+          "text": "Charcoal burns slowly in air, with an orange glow. In pure oxygen it burns fast, with a bright flame. Powdered charcoal may even explode.",
+          "source": "https://van.physics.illinois.edu/ask/listing/1546",
+          "source_name": "University of Illinois",
+          "approved": false,
+          "questions": [
+            {
+              "id": "carbon.3.b.q1",
+              "prompt": "A lump of charcoal is glowing orange. How do you make it flare up?",
+              "options": [
+                "Give it pure oxygen",
+                "Give it carbon dioxide",
+                "Bury it in fine sand",
+                "Seal it in a jar"
+              ],
+              "answer": 0,
+              "why": "Charcoal burns much faster in pure oxygen than in air. The other three would starve it."
+            },
+            {
+              "id": "carbon.3.b.q2",
+              "prompt": "Your oxygen bubble drifts toward some charcoal that is already glowing. What should you do?",
+              "options": [
+                "Get back, it will flare",
+                "Stay, it will go out",
+                "Stay, nothing will change",
+                "Get back, it will freeze"
+              ],
+              "answer": 0,
+              "why": "Pure oxygen makes glowing charcoal burn fast and bright, so you don't want to be next to it."
+            }
+          ]
+        },
+        {
+          "id": "carbon.3.c",
+          "test": "look",
+          "observe": "Where the air got in, only white ash is left. Where mud sealed the log, it is still black.",
+          "text": "A fire needs fuel, heat and oxygen. Take one away and it goes out. In nature, the heat that starts it comes from lightning or lava.",
+          "source": "https://www.nps.gov/articles/wildlandfire-facts-fuel-heat-oxygen.htm",
+          "source_name": "U.S. National Park Service",
+          "approved": false,
+          "questions": [
+            {
+              "id": "carbon.3.c.q1",
+              "prompt": "You have charcoal and plenty of oxygen, but no fire starts. What do you still need?",
+              "options": [
+                "Heat, such as lava",
+                "More air, such as wind",
+                "Fuel, such as dry wood",
+                "Water, such as rain"
+              ],
+              "answer": 0,
+              "why": "Charcoal is the fuel and you have oxygen. The missing part is heat, and lava has plenty."
+            },
+            {
+              "id": "carbon.3.c.q2",
+              "prompt": "Charcoal is burning next to you and you have no water. How can you still put it out?",
+              "options": [
+                "Smother it with dirt",
+                "Blow on it steadily",
+                "Add some dry leaves",
+                "Break it into bits"
+              ],
+              "answer": 0,
+              "why": "Dirt keeps oxygen away, and a fire can't go on without it. The others give it more air or more fuel."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -10,6 +10,7 @@
     "break"
   ],
   "enemy_wakes_on": "break",
+  "enemy_fire": true,
   "test_room": true,
   "low_jump": true,
   "legend": {
@@ -21,7 +22,6 @@
     "R": "beam",
     "P": "player",
     "E": "enemy",
-    "T": "burner",
     "X": "exit"
   },
   "ground": [
@@ -35,13 +35,6 @@
     "#..............~~......#",
     "#.,......,.....~~.,....#",
     "#..........,...~~......#",
-    "#######..######~~#######",
-    "#.............#~~#######",
-    "#...,......,..#~~#######",
-    "#.............#~~#######",
-    "#.......T.....#~~#######",
-    "#..,.......,..#~~#######",
-    "#.............#~~#######",
     "########################"
   ],
   "height": [
@@ -55,14 +48,7 @@
     "322221111111111111111113",
     "322221111111111111111113",
     "322221111111111111111113",
-    "333333311333333113333333",
-    "311111111111113110000000",
-    "311111111111113110000000",
-    "311111111111113110000000",
-    "311111111111113110000000",
-    "311111111111113110000000",
-    "311111111111113110000000",
-    "333333333333333330000000"
+    "333333333333333333333333"
   ],
   "goals": [
     {
@@ -76,7 +62,7 @@
       "mark": [15, 6]
     },
     {
-      "until": "enemy:beast",
+      "until": "enemy",
       "text": "Break the Clinker's armour, then swing your sword."
     },
     {
@@ -85,25 +71,17 @@
       "mark": [9, 3]
     },
     {
-      "until": "enemy:burner",
-      "text": "To see fire used, visit the gas toad in the south yard. Dodge its flame, then swing.",
-      "mark": [7, 11],
-      "close": 4.4
-    },
-    {
       "until": "exit",
       "text": "Try anything you like. The light is the way out.",
       "mark": [9, 1]
     }
   ],
   "lines": {
-    "wake_beast": "The Clinker is awake. Step aside when it rears back to charge.",
+    "wake": "The Clinker is awake. Step aside when it rears back.",
     "clang": "Its iron armour shrugs that off. Use Break on it first.",
-    "strip": "The armour is gone. Now swing your sword.",
-    "enemy_down_beast": "The Clinker falls apart. Start over to bring it back.",
-    "wake_burner": "The gas toad is awake. Watch its throat, and where its gas goes.",
-    "swell": "It's breathing out fuel gas. That does nothing until it's lit, so step out of it now.",
-    "steer": "Its breath feeds the flame and steers it. Keep moving, or hit the toad to cut off the gas.",
-    "enemy_down_burner": "The gas toad is beaten. With no more gas, there's no more flame."
+    "strip": "The armour is gone, and it's burning inside. Swing your sword, but keep clear of its gas.",
+    "swell": "That's fuel gas. It does nothing until it's lit, so get out of its way now.",
+    "steer": "Its breath feeds the flame and steers it. Keep moving, or hit the Clinker to cut off the gas.",
+    "enemy_down": "The Clinker falls apart. Start over to bring it back."
   }
 }

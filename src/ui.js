@@ -19,7 +19,7 @@ export function createUI({ stage, game, powers, people, art, settings, layout, a
 
   const clang = () => (state.unlocked.includes("break") ? level.lines.clang_break : null) ?? level.lines.clang;
   function handle(e) {
-    if (e.type === "clang") hud.answer(clang()); else if (e.why && told[e.power].fails?.[e.why]) hud.answer(told[e.power].fails[e.why]); else hud.speak(level.lines[`${e.type}_${e.who}`] ?? level.lines[e.type]); // who: which kind of enemy, when a level has more than one
+    if (e.type === "clang") hud.answer(clang()); else if (e.why && told[e.power].fails?.[e.why]) hud.answer(told[e.power].fails[e.why]); else hud.speak(level.lines[e.type]);
     if (e.type === "unlock") hud.setFresh(e.power);
     if (["block", "bridge", "strip", "gate", "crumble", "pocket", ...Object.keys(powers)].includes(e.type)) hud.setFresh(null);
     if (["talk", "line", "talked"].includes(e.type)) screens.drawTalk();

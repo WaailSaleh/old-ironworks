@@ -5,6 +5,7 @@
   "intro": "Study iron until you can prove you understand it. Then you can raise it, shape it and break it.",
   "material": "iron",
   "enemy_wakes_on": "break",
+  "enemy_fire": true,
   "low_jump": true,
   "look": "works",
   "brings": ["bubble", "stream", "drift", "root", "dash", "burst"],
@@ -113,11 +114,13 @@
     "proved": "What iron is, how it's made, and how it fails."
   },
   "lines": {
-    "wake": "The Clinker is awake. Step aside when it rears back to charge.",
+    "wake": "The Clinker is awake. Step aside when it rears back.",
     "clang": "Its iron armour shrugs that off.",
     "clang_break": "Its iron armour shrugs that off. Use Break on it first.",
-    "strip": "The armour is gone. Now swing your sword.",
-    "try": "Step aside when the Clinker rears back. Break its armour, then swing.",
+    "strip": "The armour is gone, and it's burning inside. Swing your sword, but keep clear of its gas.",
+    "swell": "That's fuel gas. It does nothing until it's lit, so get out of its way now.",
+    "steer": "Its breath feeds the flame and steers it. Keep moving, or hit the Clinker to cut off the gas.",
+    "try": "Step aside when the Clinker rears back. Break its armour, then swing, and stay out of its gas.",
     "enemy_down": "The Clinker falls apart."
   }
 }

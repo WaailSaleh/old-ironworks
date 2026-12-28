@@ -2,13 +2,13 @@
 """Draws every sprite and writes data/sprites.json.
 
 Run it with: python3 tools/sprites/build.py [contact-sheet.png]
-Edit the frames in player.py, enemy.py, burner.py, people.py and icons.py, and the colours in core.py.
+Edit the frames in player.py, enemy.py, people.py and icons.py, and the colours in core.py.
 The contact sheet needs Pillow. The data file doesn't.
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import PALETTE
-import player, enemy, burner, icons, people
+import player, enemy, icons, people
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "data", "sprites.json"))
@@ -17,7 +17,6 @@ SPRITES = {
     "player": (20, 28, player.FRAMES),
     "enemy_armoured": (30, 24, enemy.FRAMES_A),
     "enemy_bare": (30, 24, enemy.FRAMES_B),
-    "burner": (30, 24, burner.FRAMES),
     "icon_sword": (16, 16, {"0": icons.SWORD}),
     "icon_block": (16, 16, {"0": icons.BLOCK}),
     "icon_shape": (16, 16, {"0": icons.SHAPE}),
@@ -66,7 +65,6 @@ def sheet(path, scale):
     rows.append([("player " + k, P[k]) for k in ("side_0", "side_1", "side_2", "cast_down", "cast_up", "cast_side")])
     rows.append([("armoured " + k, v) for k, v in enemy.FRAMES_A.items()])
     rows.append([("bare " + k, v) for k, v in enemy.FRAMES_B.items()])
-    rows.append([("burner " + k, v) for k, v in burner.FRAMES.items()])
     rows.append([("icon_block", icons.BLOCK), ("icon_shape", icons.SHAPE), ("icon_break", icons.BREAK),
                  *[(f"icon_{n}", getattr(icons, n.upper())) for n in ("bubble", "stream", "drift", "root", "dash", "burst")],
                  ("heart full", icons.HEART_FULL), ("heart empty", icons.HEART_EMPTY)])

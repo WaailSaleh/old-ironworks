@@ -40,8 +40,6 @@ PALETTE = {
     "K": "#120c18", "V": "#2b1f3a", "N": "#46305c", "M": "#6a4a86",
     # sage dress
     "U": "#3f5a4d", "I": "#5f7f6d", "J": "#87a88c",
-    # fuel gas in a throat
-    "Z": "#a9b84a", "X": "#d5e07c",
 }
 
 

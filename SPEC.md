@@ -32,6 +32,7 @@ A small game that proves one idea: understanding a material is what gives you po
 | One tilted camera, 30 degrees by default. 45 and 60 are options in the Help menu | Agreed 27 December 2026 |
 | Oxygen gives Bubble, Dash and Slow fall. Silicon gives Root, Dash and Burst | You chose these 27 December 2026. They replace the oxygen and sand abilities in the brief. Built in the element room, waiting for your playtest |
 | Bubble also leaves pockets of oxygen, made from water or air. Flames make them burst, which hurts enemies and brings down cracked walls. Plants wilt in them | You asked for it 27 December 2026. Built in the element room, waiting for your playtest. Oxygen feeds a flame but doesn't burn, and plants die because it pushes out carbon dioxide. Study facts on both need sources |
+| Fire belongs to the Clinker once its armour has rusted off: it breathes out its own fuel gas, lights it, then steers the flame. The player never gets this power | You chose the Clinker 27 December 2026, over a separate creature. Built in the ironworks fight and the power room, waiting for your playtest. Keeping it to that one fight is a default you haven't confirmed. The gas does nothing until it's lit, and a lit flame bursts oxygen pockets |
 | The player has a sword from the start. It never uses alchemy, does nothing to armour, and cuts a hedge in one swing | Agreed 27 December 2026. Built. Under water it does half as much damage unless you have a bubble, which you decided 27 December 2026. A hedge still takes one swing |
 | Shape only makes bridges | Agreed 27 December 2026. Built |
 | Screen layout: Handheld. A panel holds every button and word, with nothing written over the picture on a phone. Powers can be sorted by element, type, newest, most used or your own order | You picked it 27 December 2026 from mock-ups. Built, waiting for your playtest |
@@ -45,7 +46,6 @@ A small game that proves one idea: understanding a material is what gives you po
 | Progress is kept in the player's browser, and carries between places. The game asks the browser not to clear it, and the title says so when a browser refuses to save | You asked for it 27 December 2026. Built. It doesn't follow a player to another browser or device |
 | Oxygen is learned from water weed, a bubble vent and a rusted anchor. Silicon is learned from sand, lightning glass and sandstone | Drafts approved 27 December 2026. A second reader checked the 18 facts, and you approved them 27 December 2026 |
 | Power buttons light up when they'd do something from where you stand | Agreed 27 December 2026 for the normal game. Built. A later hard mode won't light them: players have to know |
-| Fire belongs to a creature, never to the player. The gas toad breathes out its own fuel gas, lights it, then steers the flame while it keeps breathing | You asked for it 27 December 2026. Built as a showcase in the power room only, waiting for your playtest. The name is provisional. The player's powers are unchanged |
 | The three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
 | An original world, with no names or characters from Fullmetal Alchemist | Proposed |
@@ -74,15 +74,6 @@ A small game that proves one idea: understanding a material is what gives you po
 - A hedge of weeds teaches the sword before any power is needed.
 
 **In the ironworks,** you arrive with the powers of the lake and the oasis. Old pipes run low over the way to the ledge, so Burst can't skip Block. The level can still be finished with only the sword and iron.
-
-**In the power room,** a yard to the south holds the gas toad, asleep until you come near. It isn't part of the main game.
-
-1. Its throat swells and it breathes out a line of gas. You can see it, and it does nothing until it's lit. The line doesn't move once it starts.
-2. It strikes a spark. The gas lights from its mouth outwards, and anyone standing in it loses a heart.
-3. It gathers the flame and steers it at you, feeding it with more gas. The flame is slower than you and turns wide. You can outrun it, jump it or raise a block in its way.
-4. Hit the toad and the gas stops, so the flame dies. When the flame goes out by itself, the toad is out of breath for a moment.
-
-Oxygen still only feeds a flame. The toad's gas does nothing to a pocket until it's alight. Then the pocket bursts, and the flame burns up all its gas at once and goes out.
 
 **In the oasis,** the same loop with silicon, and still no enemy:
 
@@ -214,8 +205,7 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `material` can be `null` in a level with nothing to study. The camera's angles, and which one it starts with, are in `data/metrics.json`.
 - `powers` lists the powers you have from the start. Nothing in the level has to teach those. The level check knows the sword clears plants, and a pocket clears cracked walls. It ignores the other oxygen and silicon moves, so a level that gives them has to be possible without them. `enemy_armour` set to `false` starts enemies without armour.
 - `enemy_wakes_on` is the power whose unlock wakes the enemy. Coming close does too.
-- `enemy` in the legend is the armoured beast. `burner` is the creature that uses fire. A line for one of them ends in its kind, as in `wake_beast` and `wake_burner`.
-- `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy` (all of them, or `enemy:burner` for one kind), `gate`, `vine`, `crack` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at. With `close`, a hint shows whenever you're that near its mark, ahead of earlier ones.
+- `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy`, `gate`, `vine`, `crack` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at. With `close`, a hint shows whenever you're that near its mark, ahead of earlier ones.
 - `lines` are messages for events such as `wake`, and `try` is the advice after a fall. `end` is what the last screen says.
 - `scenes` are talks. `when` is `arrive`, or anything `until` takes. Each line has `text`, and may have `who` and up to three `choices`. `skip` allows skipping. `after` waits that many seconds, and `place` shows a place from `data/scenes/` instead of the level. `needs` holds a scene back until its conditions are true: `in:`, `by:`, `been:`, `seen:`, `done:` (another place you've finished), `chosen`, or any of them after `!` for not. A choice can count towards a people with `counts`. `camera` moves the view for a scene. Each scene plays once, and its `id` starts with the level's.
 

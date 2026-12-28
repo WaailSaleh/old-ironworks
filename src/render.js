@@ -297,23 +297,22 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   const dropMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (Math.hypot(x - 7.5, y - 7.5) < 8) g.fillRect(x, y, 1, 1); }, false), ringMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 8 && d > 5.6) g.fillRect(x, y, 1, 1); } }, false);
   const landing = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.6), new THREE.MeshBasicMaterial({ map: dropMap, transparent: true, depthWrite: false, toneMapped: false })); landing.rotation.x = -Math.PI / 2; landing.renderOrder = 5; landing.visible = false; scene.add(landing); // where you'd come down
   const cast = level.people.map((o) => { const a = actor(people[o.who].sprite), y = yOf(cellAt(Math.floor(o.x), Math.floor(o.z)).height); a.show(people[o.who].sprite, "0", o.flip); a.mesh.position.set(o.x, y, o.z); a.blob.position.set(o.x, y + 0.03, o.z); return a; });
-  const hero = actor("player"), lying = art.sprites.washed && level.scenes.some((s) => s.pose === "washed") ? actor("washed") : null, foes = state.enemies.map((e) => actor(e.kind === "burner" ? "burner" : "enemy_armoured"));
+  const hero = actor("player"), lying = art.sprites.washed && level.scenes.some((s) => s.pose === "washed") ? actor("washed") : null, foes = state.enemies.map(() => actor("enemy_armoured"));
   const laneMap = texture(4, 64, (g) => { const f = g.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, "rgba(255,70,40,0)"); f.addColorStop(1, "rgba(255,70,40,.75)"); g.fillStyle = f; g.fillRect(0, 0, 4, 64); }, false), reach = game.metrics.enemy.charge_speed * game.metrics.enemy.charge_time;
-  foes.forEach((a, i) => {
-    const kind = state.enemies[i].kind; if (kind === "burner") a.fire = fuelAndFire();
-    a.pips = Array.from({ length: game.metrics[kind === "burner" ? "burner" : "enemy"].health }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.13), new THREE.MeshBasicMaterial({ toneMapped: false })); m.renderOrder = 2; scene.add(m); return m; });
-    const flat = new THREE.PlaneGeometry(0.8, reach); flat.translate(0, reach / 2, 0); flat.rotateX(-Math.PI / 2); a.lane = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ map: laneMap, transparent: true, depthWrite: false, toneMapped: false })); a.lane.renderOrder = 2; scene.add(a.lane);
-  });
-  // A burner's gas, and the flame it steers. The shapes are made once and reused, with one light between them.
+  for (const a of foes) {
+    a.pips = Array.from({ length: game.metrics.enemy.health }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.13), new THREE.MeshBasicMaterial({ toneMapped: false })); m.renderOrder = 2; scene.add(m); return m; });
+    const flat = new THREE.PlaneGeometry(0.8, reach); flat.translate(0, reach / 2, 0); flat.rotateX(-Math.PI / 2); a.lane = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ map: laneMap, transparent: true, depthWrite: false, toneMapped: false })); a.lane.renderOrder = 2; scene.add(a.lane); if (level.fire) a.fire = fuelAndFire();
+  }
+  // Its gas, once the armour is off, and the flame it steers. The shapes are made once and reused, with one light between them.
   function fuelAndFire() {
-    const B = game.metrics.burner, ball = new THREE.IcosahedronGeometry(1, 1), many = (n, make) => Array.from({ length: n }, () => { const o = make(); o.visible = false; scene.add(o); return o; });
+    const B = game.metrics.enemy.fire, ball = new THREE.IcosahedronGeometry(1, 1), many = (n, make) => Array.from({ length: n }, () => { const o = make(); o.visible = false; scene.add(o); return o; });
     const cone = (r, h, colour) => { const g = new THREE.ConeGeometry(r, h, 6); g.translate(0, h / 2, 0); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour })); }, tongue = (size) => { const g = new THREE.Group(); for (const [r, h, x, z, colour] of [[0.3, 0.8, 0, 0, "#ff8a2b"], [0.17, 0.52, 0.17, 0.12, "#ffb03c"], [0.15, 0.46, -0.16, 0.14, "#ffb03c"], [0.13, 0.4, 0, 0.24, "#fff1c4"]]) { const m = cone(r * size, h * size, colour); m.position.set(x * size, 0, z * size); g.add(m); } return g; };
     const cloud = () => { const m = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: "#d5e07c", transparent: true, opacity: 0.4, depthWrite: false })); m.renderOrder = 1; return m; }, ring = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ringMap, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; return m; }; // before the sprites, so they never hide anyone
     const light = new THREE.PointLight("#ff8a35", 0, 6, 1.6); scene.add(light);
     return { clouds: many(B.puffs, cloud), rings: many(B.puffs + 1, ring), burning: many(B.puffs, () => tongue(1)), head: many(1, () => tongue(1.15))[0], tail: many(5, () => tongue(0.85)), breath: many(5, cloud), light };
   }
   function drawFire(a, e, time, dt) {
-    const F = a.fire, B = game.statsOf(e), f = e.alive ? e.fire : null, flick = (i) => (calm ? 1 : 1 + Math.sin(time * 13 + i * 2.1) * 0.16 + Math.sin(time * 29 + i) * 0.07), hot = e.phase === "spark" && (calm || Math.floor(time * 16) % 2 === 0); // the gas glints just before it lights
+    const F = a.fire, B = game.enemyStats.fire, f = e.alive ? e.fire : null, flick = (i) => (calm ? 1 : 1 + Math.sin(time * 13 + i * 2.1) * 0.16 + Math.sin(time * 29 + i) * 0.07), hot = e.phase === "spark" && (calm || Math.floor(time * 16) % 2 === 0); // the gas glints just before it lights
     F.clouds.forEach((m, i) => {
       const g = e.alive ? e.gas[i] : null, lit = g?.burn > 0, r = F.rings[i], t = F.burning[i]; m.visible = !!g && !lit; r.visible = !!g; t.visible = lit; if (!g) return;
       const size = B.spread * clamp(g.age / 0.25, 0.2, 1), sway = calm ? 0 : Math.sin(time * 3 + i * 1.7) * 0.05;
@@ -485,8 +484,10 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (e.type === "brace") { burst(e.x, y(e.x, e.z) + 0.6, e.z, { ...FX.sand, n: 30 }); shake = 0.24; }
     if (e.type === "unlock" && state.study) { const s = state.study; for (const up of [2, 4]) burst(s.x, yOf(game.cellAt(s.x, s.z).height) + 0.8, s.z + 0.3, { ...FX.spark, n: 30, up, life: 0.9, colours: ["#fff1c4", "#ffc14d", "#ffe08a"] }); }
     if (e.type === "crash") { burst(e.x, y(e.x, e.z) + 0.4, e.z, { ...FX.spark, n: 30, colours: ["#c3ced8", "#8b99a8", "#fff1c4"], size: 0.1 }); shake = 0.26; }
-    if (e.type === "spark") { const o = state.enemies.find((o) => o.x === e.x && o.z === e.z); burst(e.x + (o?.dir.x ?? 0) * 0.5, y(e.x, e.z) + 0.6, e.z + (o?.dir.z ?? 0) * 0.5, { ...FX.spark, n: 20, speed: 1.6 }); }
+    if (e.type === "swell") burst(e.x + e.dir.x * 0.6, y(e.x, e.z) + 0.5, e.z + e.dir.z * 0.6, { ...FX.air, colours: ["#d5e07c", "#eef3b4", "#b9c65a"], n: 22, speed: 2.4 });
+    if (e.type === "spark") burst(e.x + e.dir.x * 0.6, y(e.x, e.z) + 0.7, e.z + e.dir.z * 0.6, { ...FX.spark, n: 20, speed: 1.6 });
     if (e.type === "ignite") shake = 0.12;
+    if (e.type === "flash") for (const g of e.at) burst(g.x, yOf(g.y) + 0.4, g.z, { ...FX.spark, n: 18, up: 4, size: 0.11 });
     if (e.type === "flame_out") burst(e.x, yOf(e.y) + 0.3, e.z, { ...FX.dust, colours: ["#6b5a58", "#8a7672", "#ff8a2b"], n: 12 });
     if (e.type === "thud") { burst(e.x, y(e.x, e.z) + 0.3, e.z, FX.dust); shake = 0.16; }
     if (e.type === "fizzle") burst(e.x, yOf(state.player.ground) + 0.5, e.z, { ...FX.dust, n: 4 });
@@ -549,21 +550,20 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
 
     // enemies
     state.enemies.forEach((e, i) => {
-      const a = foes[i], E = game.statsOf(e), burner = e.kind === "burner"; a.mesh.visible = a.blob.visible = e.alive;
+      const a = foes[i], E = game.enemyStats, health = game.healthOf(e); a.mesh.visible = a.blob.visible = e.alive;
       a.lane.visible = e.alive && e.phase === "windup" && e.t < E.commit + 0.1;
-      a.pips.forEach((m, n) => { m.visible = e.alive && !e.armoured && n < E.health && !(burner && e.phase === "sleep"); m.material.color.set(n < e.hp ? "#ff8a2b" : "#4a2c33"); m.scale.y = tall(); const along = (n - (E.health - 1) / 2) * 0.21; m.rotation.y = yaw; m.position.set(e.x + right.x * along + near.x * 0.02, yOf(e.ground) + (burner ? 1.7 : 1.95), e.z + right.z * along + near.z * 0.02); });
-      if (burner) drawFire(a, e, time, dt);
+      a.pips.forEach((m, n) => { m.visible = e.alive && !e.armoured && n < health; m.material.color.set(n < e.hp ? "#ff8a2b" : "#4a2c33"); m.scale.y = tall(); const along = (n - (health - 1) / 2) * 0.21; m.rotation.y = yaw; m.position.set(e.x + right.x * along + near.x * 0.02, yOf(e.ground) + 1.95, e.z + right.z * along + near.z * 0.02); });
+      if (a.fire) drawFire(a, e, time, dt);
       if (!e.alive) return;
       const across = toScreen(e.dir, quarter).x; a.flip = quarter === 0 ? e.flip : Math.abs(across) > 0.15 ? across < 0 : !!a.flip;
       const name = e.armoured ? "enemy_armoured" : "enemy_bare", up = settle(a, e.ground), asleep = e.phase === "sleep";
-      if (burner) a.show("burner", e.flash > 0 || e.phase === "stagger" ? "hit" : { sleep: "sleep", wake: "windup", swell: "windup", spark: "windup", ignite: "steer", steer: "steer", recover: "tired" }[e.phase] ?? `walk_${Math.floor(time * 4) % 2}`, a.flip);
-      else a.show(name, e.flash > 0 || e.phase === "stagger" ? "hit" : e.phase === "windup" || e.phase === "wake" ? "windup" : asleep ? "sleep" : `walk_${Math.floor(time * (e.phase === "charge" ? 14 : 6)) % 2}`, a.flip);
-      const swelling = e.phase === "swell" && !calm ? 1 + (1 - e.t / E.swell) * 0.1 : 1, jig = e.phase === "windup" ? Math.sin(time * 60) * 0.03 : 0;
-      a.mesh.position.set(e.x + right.x * jig, up, e.z + right.z * jig); a.mesh.scale.y = tall() * (asleep ? 0.97 + Math.sin(time * 2) * 0.03 : e.phase === "charge" ? 0.92 : swelling); if (burner) a.mesh.scale.x *= swelling;
-      if (asleep && (a.snore = (a.snore ?? 0) - dt) <= 0) { a.snore = 1.1; const z = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: snore, alphaTest: 0.5, toneMapped: false })), from = a.flip ? -0.5 : 0.5; later(z, 2, (k) => { const along = from + Math.sin(k * 5) * 0.1; z.rotation.y = yaw; z.position.set(e.x + right.x * along + near.x * 0.05, up + 0.95 + k * 1.1, e.z + right.z * along + near.z * 0.05); const size = k < 0.15 || k > 0.85 ? 0.6 : 1; z.scale.set(size, size * tall(), 1); }); }
+      a.show(name, e.flash > 0 || e.phase === "stagger" ? "hit" : ["windup", "wake", "swell", "spark", "ignite", "steer"].includes(e.phase) ? "windup" : asleep ? "sleep" : `walk_${Math.floor(time * (e.phase === "charge" ? 14 : 6)) % 2}`, a.flip);
+      const jig = e.phase === "windup" ? Math.sin(time * 60) * 0.03 : 0;
+      a.mesh.position.set(e.x + right.x * jig, up, e.z + right.z * jig); a.mesh.scale.y = tall() * (asleep ? 0.97 + Math.sin(time * 2) * 0.03 : e.phase === "charge" ? 0.92 : 1);
+      if (asleep && (a.snore = (a.snore ?? 0) - dt) <= 0) { a.snore = 1.1; const z = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: snore, alphaTest: 0.5, toneMapped: false })), from = a.flip ? -0.5 : 0.5; later(z, 2, (k) => { z.visible = state.enemies[i].alive && state.enemies[i].phase === "sleep"; const along = from + Math.sin(k * 5) * 0.1; z.rotation.y = yaw; z.position.set(e.x + right.x * along + near.x * 0.05, up + 0.95 + k * 1.1, e.z + right.z * along + near.z * 0.05); const size = k < 0.15 || k > 0.85 ? 0.6 : 1; z.scale.set(size, size * tall(), 1); }); }
       a.mat.color.set(asleep ? "#a89da6" : e.phase === "windup" && (calm || Math.floor(time * 16) % 2) ? "#ffb38a" : "#ffffff"); a.blob.position.set(e.x, up + 0.02, e.z + 0.03);
       a.lane.position.set(e.x, up + 0.03, e.z); a.lane.rotation.y = Math.atan2(-e.dir.x, -e.dir.z);
-      if (!burner && !e.armoured && Math.random() < dt * 8) burst(e.x, up + 0.8, e.z, FX.ember);
+      if (!e.armoured && Math.random() < dt * 8) burst(e.x, up + 0.8, e.z, FX.ember);
     });
 
     // conjured metal

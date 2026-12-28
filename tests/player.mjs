@@ -77,13 +77,11 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
   if (level.given.includes("root")) return tryMoves(game, memo);
   if (!level.studies.length && !state.unlocked.length) return travel(game, level.exit, memo);
   const go = (to, then, close) => { const move = walkTo(game, to, close); return move === undefined ? (p.ground < 1 && state.unlocked.includes("block") ? climb(game, 1) : { stuck: `can't get to ${to.x}, ${to.z}` }) : move ? { move } : then; };
-  const hint = level.goals.find((g) => g.text === game.goal()), alive = (of) => state.enemies.find((e) => e.alive && (!of || e.kind === of));
-  if (hint?.close && hint.until.startsWith("enemy:")) memo.quarry = hint.until.split(":")[1]; if (!alive(memo.quarry)) memo.quarry = null; // a hint for something close by comes and goes as you move, so see it through or you'll dither at the edge
-  const goal = memo.quarry ? `enemy:${memo.quarry}` : hint?.until ?? "exit", [kind, value] = goal.split(":");
-  const foe = alive(memo.quarry), awake = foe && foe.phase !== "sleep" && foe.phase !== "return";
+  const goal = level.goals.find((g) => g.text === game.goal())?.until ?? "exit", [kind, value] = goal.split(":");
+  const foe = state.enemies.find((e) => e.alive), awake = foe && foe.phase !== "sleep" && foe.phase !== "return";
 
   const phase = seen ?? foe?.phase; // what the player has had time to notice
-  if (awake && dodge && foe.kind === "burner" && (["swell", "spark", "ignite"].includes(phase) || foe.gas.some((g) => g.burn > 0))) { // get out of its gas before it lights, then stay out
+  if (awake && dodge && (["swell", "spark", "ignite"].includes(phase) || foe.gas.some((g) => g.burn > 0))) { // get out of its gas before it lights, then stay out
     const x = p.x - foe.x, z = p.z - foe.z, along = x * foe.dir.x + z * foe.dir.z, off = x * -foe.dir.z + z * foe.dir.x;
     if (along > 0 && Math.abs(off) < 1.05) { memo.aside ??= [1, -1].map((s) => ({ x: -foe.dir.z * s, z: foe.dir.x * s })).sort((a, b) => roomFor(game, b) - roomFor(game, a))[0]; return { move: memo.aside }; }
     return near(p, foe) < 1.7 && state.swung <= 0 ? { swing: { x: foe.x, z: foe.z } } : { wait: true };
@@ -101,8 +99,8 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
   if (foe && state.unlocked.includes("break") && (awake || kind === "enemy")) { // fight
     const d = near(p, foe);
     if (foe.armoured) return d < 4 ? (state.cool <= 0 ? { use: "break", at: foe } : { wait: true }) : go(foe, { wait: true }, 3.5);
-    const open = inTheOpen(game, foe); if (d < 1.7 && open) return state.swung <= 0 ? { swing: { x: foe.x, z: foe.z } } : { wait: true };
-    return go(foe, { move: { x: foe.x - p.x, z: foe.z - p.z } }, open ? 1.4 : 0.5); // round the corner first, if a wall is between you
+    if (d < 1.7) return state.swung <= 0 ? { swing: { x: foe.x, z: foe.z } } : { wait: true };
+    return go(foe, { move: { x: foe.x - p.x, z: foe.z - p.z } }, 1.4);
   }
   if (kind === "power") {
     const s = level.studies.find((o) => o.layer.power === value), stand = { x: s.x, z: s.z + STUDY_AT };
@@ -172,7 +170,6 @@ function tryMoves(game, memo) {
   if (state.cool > 0) return { wait: true };
   return { use: power === "drift" ? "burst" : power, at: { x: p.x + 1, z: p.z } };
 }
-function inTheOpen(game, to) { const p = game.state.player, d = near(p, to); for (let s = 0.1; s < d; s += 0.1) if (game.solid(game.cellAt(p.x + ((to.x - p.x) / d) * s, p.z + ((to.z - p.z) / d) * s))) return false; return true; }
 function roomFor(game, v) { const p = game.state.player; let r = 0; for (let s = 0.4; s <= 1.6; s += 0.4) { const c = game.cellAt(p.x + v.x * s, p.z + v.z * s); if (!c || game.solid(c) || Math.abs(game.top(c) - p.ground) > 0.5) break; r++; } return r; }
 
 // Plays the rules directly, with no screen. Returns how it went.

@@ -19,7 +19,7 @@
           "text": "Copper can turn up in rock as nuggets of metal. It is so soft that people pounded them into thin sheets and tools without melting them.",
           "source": "https://www.uwlax.edu/mvac/pre-european-people/native-technologies/native-copper/",
           "source_name": "University of Wisconsin-La Crosse",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "copper.1.a.q1",
@@ -54,7 +54,7 @@
           "text": "Heat runs through copper much faster than through wood or plastic. Metals that carry electricity well, like copper, are good at carrying heat too.",
           "source": "https://openstax.org/books/college-physics-2e/pages/14-5-conduction",
           "source_name": "OpenStax, Rice University",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "copper.1.b.q1",
@@ -89,7 +89,7 @@
           "text": "Current in a metal is moving electrons. Copper holds its outer electrons loosely, so they move with little push. Glass holds its own tightly.",
           "source": "https://openstax.org/books/physics/pages/18-1-electrical-charges-conservation-of-charge-and-transfer-of-charge",
           "source_name": "OpenStax, Rice University",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "copper.1.c.q1",
@@ -134,7 +134,7 @@
           "text": "Copper used to be too weak for overhead lines. In 1877 a process called hard drawing made copper wire stronger, and then it could hang overhead.",
           "source": "https://www.telcomhistory.org/science-phones-work.html",
           "source_name": "The Telecommunications History Group",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "copper.2.a.q1",
@@ -169,7 +169,7 @@
           "text": "Hammering makes copper brittle. Heat it in a fire and cool it in water, and you can go on shaping it. This is called annealing.",
           "source": "https://ancientnc.web.unc.edu/galleries/3d-gallery/native-copper-objects/",
           "source_name": "University of North Carolina",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "copper.2.b.q1",
@@ -204,7 +204,7 @@
           "text": "Wire is made by pulling metal through a hole that is a little too small. It comes out thinner, longer and stronger. Fine wire takes many holes, each one smaller.",
           "source": "https://technav.ieee.org/topic/wire-drawing/",
           "source_name": "IEEE Technology Navigator",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "copper.2.c.q1",
@@ -240,7 +240,7 @@
       "study_object": "joint",
       "label": "cable joint",
       "model": "joint",
-      "power": "carry",
+      "power": "afterglow",
       "facts": [
         {
           "id": "copper.3.a",
@@ -249,7 +249,7 @@
           "text": "Outdoors, copper slowly grows a blue-green skin called patina. Rust flakes off and lets iron rot, but patina stays on and protects the copper under it.",
           "source": "https://openstax.org/books/chemistry-2e/pages/17-6-corrosion",
           "source_name": "OpenStax, Rice University",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "copper.3.a.q1",
@@ -284,7 +284,7 @@
           "text": "A loose joint can glow hot when current runs through it. In tests, a steel screw backed off by an eighth of a turn was enough. Tight joints did not glow.",
           "source": "https://nvlpubs.nist.gov/nistpubs/Legacy/BSS/nbsbuildingscience103.pdf",
           "source_name": "U.S. National Bureau of Standards, now NIST",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "copper.3.b.q1",
@@ -319,7 +319,7 @@
           "text": "Buried copper or bronze can take in chloride, which is found in salt. It hides near the metal. Later, damp air can set it off, and green powder breaks through.",
           "source": "https://cool.culturalheritage.org/jaic/articles/jaic29-02-007_1.html",
           "source_name": "Journal of the American Institute for Conservation",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "copper.3.c.q1",

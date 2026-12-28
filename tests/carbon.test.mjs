@@ -139,7 +139,7 @@ test("charcoal needs dry, solid ground, there's a limit to it, and it doesn't la
 test("a block raised on your mark leaves it be, before a reload and after one: you land on top", () => {
   const game = start(3.5, 5.5); game.state.unlocked.push("block"); game.state.inventory = { iron: 5 }; use(game, "mark"); put(game, 3.5, 3.9); game.state.cool = 0; assert.equal(use(game, "block", 3.5, 5.5).does, "block"); steps(game, 5);
   const again = reload(game); assert.deepEqual(again.state.mark, { x: 3.5, z: 5.5 });
-  const landed = [game, again].map((g) => { put(g, 7.5, 3.5); g.state.cool = 0; assert.equal(g.ready("mark"), true); assert.equal(use(g, "mark").does, "back"); steps(g, 10); const p = g.state.player; return [p.x, p.z, p.ground, g.cellAt(p.x, p.z).block]; }); assert.deepEqual(landed[1], landed[0]); assert.equal(landed[0][3], true); assert.equal(landed[0][2], game.cellAt(3.5, 5.5).height + 0.5);
+  const landed = [game, again].map((g) => { put(g, 7.5, 3.5); g.state.cool = 0; assert.equal(g.ready("mark"), true); assert.equal(use(g, "mark").does, "back"); steps(g, 10); const p = g.state.player; return [p.x, p.z, p.ground, g.cellAt(p.x, p.z).block]; }); assert.deepEqual(landed[1], landed[0]); assert.equal(landed[0][3], 1); assert.equal(landed[0][2], game.cellAt(3.5, 5.5).height + 0.5);
 });
 test("saved while the timber burns, it has burned by the time you're back", () => {
   const game = byFire(); steps(game, 40); use(game, "bubble", 28.5, 2.5); for (let i = 0; i < 90 && !cellsOf(game, "timber").some((c) => c.char !== undefined); i++) steps(game, 1); assert.ok(cellsOf(game, "timber").some(game.solid)); assert.ok(cellsOf(reload(game), "timber").every((c) => c.broken));

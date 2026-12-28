@@ -13,7 +13,12 @@ const RAIL = "rail"; // floor with a strip of metal in it
 const STRUCTURE = new Set(["coil", "motor", "door", "wall", "gap", "gate", "pit", "water", "fire", "vine", "crack", "plug", "timber", ...Object.keys(FLOWS)]); // a gap stops you at its edge. You can fall into a pit, and swim in water
 const clampTo = (v) => Math.min(1, Math.max(0, v));
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const HALF_BLOCK = 0.5;
+const HALF_BLOCK = 0.5; // what each Block in a stack adds
+// How many Blocks high a stack can be. metrics.json has the number everyone starts with, and withStack gives the same metrics with another one, to ask if a level is still safe at 3.
+export const stackLimit = (metrics) => Math.min(metrics.powers.block.stack, metrics.powers.block.max_blocks);
+export const withStack = (metrics, stack) => ({ ...metrics, powers: { ...metrics.powers, block: { ...metrics.powers.block, stack } } });
+// How many would fit here: none on a bridge or the way out, and never so many that someone on top would be in the roof. The game and the level check both ask this.
+const roomForBlocks = (metrics, cell, limit = stackLimit(metrics)) => (cell.kind !== "floor" || cell.exit || cell.hazard ? 0 : Math.max(0, Math.min(limit, Math.floor((cell.roof - metrics.player.tall - cell.height) / HALF_BLOCK + 1e-6))));
 // Powers that move bodies about instead of making things. A level can hand these out without anything teaching them.
 const MOVES = new Set(["bubble", "stream", "drift", "root", "dash", "burst", "mark", "press", "burn"]);
 MOVES.add("lamp"); // light to walk by
@@ -41,7 +46,7 @@ export function parseLevel(data, from) {
       if (!name) throw new Error(`row ${r}, column ${c}: "${mark}" isn't in the legend`);
       if (!/^\d$/.test(data.height[r][c])) throw new Error(`row ${r}, column ${c}: height must be a digit`);
       const at = { x: c + 0.5, z: r + 0.5 };
-      const cell = { i: level.cells.length, r, c, ...at, height, kind: name, moss: name === "moss", exit: name === "exit", block: false, bridge: false, broken: false, flow: FLOWS[name] ? name : null, hazard: HAZARDS[name] ? name : null, wet: false, roof: Infinity };
+      const cell = { i: level.cells.length, r, c, ...at, height, kind: name, moss: name === "moss", exit: name === "exit", block: 0, bridge: false, broken: false, flow: FLOWS[name] ? name : null, hazard: HAZARDS[name] ? name : null, wet: false, roof: Infinity };
       const below = level.water !== null && height < level.water;
       cell.metal = name === RAIL;
       if (cell.hazard) cell.kind = "floor";
@@ -195,9 +200,9 @@ export function waysFrom(level, metrics, from, has = new Set(), best = false) {
   const shut = (c) => c.gloom && !has.has(GLOOM); // you turn back at the edge of the dark, on foot or in the air
   const tall = metrics.player.tall, open = (c) => !shut(c) && c.height + tall <= c.roof && canPass(c), sets = (c) => best || setsOff(level, metrics, c, from), canPass = (c) => (c.kind === "floor" && (!c.hazard || has.has(HAZARDS[c.hazard]))) || (c.kind === "water" && (!c.flow || c.flow === "undertow" || has.has(FLOWS[c.flow]))) || (c.kind === "gap" && has.has("shape") && !!bridgeRun(level, c, metrics.powers.shape.span)) || (c.kind === "gate" && has.has("break")) || c.kind === "vine" || (c.kind === "crack" && has.has("bubble") && sets(c)) || (c.kind === "plug" && has.has("press")) || (c.kind === "timber" && has.has("burn") && has.has("bubble") && sets(c)) || (c.kind === "brittle" && has.has("pebble") && sets(c)) || (["scald", "frozen"].includes(c.kind) && has.has("transfer")) || (c.kind === "door" && doorOpens(level, metrics, c, from, has, best)); // the sword cuts plants, and everyone has that from the start
   const wet = (c) => c.wet, sunk = (c) => c.flow === "undertow" && !has.has("drift"), stand = (c) => (wet(c) && !sunk(c) ? Math.max(c.height, level.water - W.deep) : c.height); // in water you can be at the surface, unless something holds you at the bottom
-  const base = stand(from), lift = has.has("block") && !wet(from) ? HALF_BLOCK : 0;
+  const base = stand(from), lifts = Array.from({ length: 1 + (has.has("block") ? roomForBlocks(metrics, from) : 0) }, (_, n) => n * HALF_BLOCK), lift = lifts.at(-1); // lifts: how far up each stack you could raise here takes you
   for (const to of around(level, from)) if (open(to) && (sunk(from) ? to.height - base <= metrics.world.climb + 1e-6 : stand(to) - base <= (wet(from) ? W.deep + W.reach : metrics.world.climb + lift) + 1e-6)) out.add(to);
-  if (has.has("wire") && level.hooks.length && !wet(from)) for (const to of swingsFrom(level, metrics, from, base + (best ? lift : 0), best, (c) => !(["floor", "pit", "water"].includes(c.kind) || canPass(c)), (c) => c.height)) if (open(to)) out.add(to);
+  if (has.has("wire") && level.hooks.length && !wet(from)) for (const up of best ? lifts : [0]) for (const to of swingsFrom(level, metrics, from, base + up, best, (c) => !(["floor", "pit", "water"].includes(c.kind) || canPass(c)), (c) => c.height)) if (open(to)) out.add(to);
   const { burst, dash: slide } = metrics.powers, launch = has.has("burst") && !wet(from) && from.roof === Infinity ? burst.height : 0, room = from.roof - tall - base; // straight up, then over the edge. room: how far up you can go from here
   if (!best) {
     if (launch) for (const to of around(level, from)) if (open(to) && to.roof === Infinity && stand(to) - base <= launch * EASY) out.add(to);
@@ -210,17 +215,17 @@ export function waysFrom(level, metrics, from, has = new Set(), best = false) {
     return out;
   }
   if (sunk(from)) return out;
-  const { stream, drift } = metrics.powers, dash = has.has("stream") && wet(from), high = Math.min(Math.max(room, 0), Math.max(J.height, launch, dash ? stream.leap : 0)), skim = has.has("dash") && !wet(from) ? slide.speed * slide.time : 0; // a dash can throw you out of the water, and carry you on where you come down
-  const fly = (rise) => { const up = Math.max(carry({ ...J, height: high }, speed, rise), has.has("drift") && rise <= high ? speed * (Math.sqrt((2 * high) / J.rise_gravity) + (high - rise) / drift.fall) : -1); return up < 0 ? up : Math.max(skim, up + (dash ? stream.speed * stream.time : 0)); };
+  const { stream, drift } = metrics.powers, dash = has.has("stream") && wet(from), highFrom = (up) => Math.min(Math.max(room - up, 0), Math.max(J.height, launch, dash ? stream.leap : 0)), skim = has.has("dash") && !wet(from) ? slide.speed * slide.time : 0; // a dash can throw you out of the water, and carry you on where you come down
+  const fly = (rise, high) => { const up = Math.max(carry({ ...J, height: high }, speed, rise), has.has("drift") && rise <= high ? speed * (Math.sqrt((2 * high) / J.rise_gravity) + (high - rise) / drift.fall) : -1); return up < 0 ? up : Math.max(skim, up + (dash ? stream.speed * stream.time : 0)); };
   // You come in under a roof no higher than it lets you, and from there you can only fall.
   const deep = new Map([[from, 0]]), under = (to, rise, cells) => { if (to.roof === Infinity || from.roof < Infinity) return true; const drop = to.roof - tall - base - rise + lift; return drop >= 0 && speed * (has.has("drift") ? drop / drift.fall : Math.sqrt((2 * drop) / J.fall_gravity)) + metrics.player.radius + SPARE >= cells - 1; }; // deep: how many cells under it you've come
-  const extra = J.grab + lift, seen = new Map([[from, 0]]), todo = [from]; // seen: how many cells it takes to get round to each, since you can't fly through walls
+  const peak = Math.max(...lifts.map((up) => up + highFrom(up))) + J.grab, seen = new Map([[from, 0]]), todo = [from]; // seen: how many cells it takes to get round to each, since you can't fly through walls
   for (const cell of todo) for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
     const to = cellIn(level, cell.x + dc, cell.z + dr); if (!to || seen.has(to) || shut(to) || !(open(to) || to.hazard || to.kind === "pit" || to.kind === "water")) continue; // you can fly over water you can't swim in, and ground you can't cross
-    const rise = to.kind === "pit" ? -Infinity : stand(to) - base; const cells = to.roof < Infinity ? (deep.get(cell) ?? 0) + 1 : 0; if (rise > high + extra || !under(to, rise, cells)) continue; deep.set(to, cells);
+    const rise = to.kind === "pit" ? -Infinity : stand(to) - base; const cells = to.roof < Infinity ? (deep.get(cell) ?? 0) + 1 : 0; if (rise > peak || !under(to, rise, cells)) continue; deep.set(to, cells);
     const steps = seen.get(cell) + 1, far = Math.max(steps - 1, Math.hypot(Math.max(0, Math.abs(to.c - from.c) - 1), Math.max(0, Math.abs(to.r - from.r) - 1))); if (far > 12) continue;
     seen.set(to, steps); todo.push(to);
-    if (open(to) && fly(rise - extra) + speed * J.grace + metrics.player.radius + SPARE >= far) out.add(to);
+    if (open(to) && Math.max(...lifts.map((up) => fly(rise - J.grab - up, highFrom(up)))) + speed * J.grace + metrics.player.radius + SPARE >= far) out.add(to);
   }
   return out;
 }
@@ -312,7 +317,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   const material = studied ?? NO_MATERIAL, level = parseLevel(levelData, material), J = jumpOn(level, M), W = M.swim;
   const kinds = [...new Set([...materials, material.id])].filter(Boolean);
   const cellAt = (x, z) => cellIn(level, x, z);
-  const top = (cell) => (cell.kind === "pit" ? cell.height - M.world.pit_depth : cell.height + (cell.block ? HALF_BLOCK : 0));
+  const top = (cell) => (cell.kind === "pit" ? cell.height - M.world.pit_depth : cell.height + (cell.block || 0) * HALF_BLOCK);
   const feet = (body) => body.ground + (body.lift ?? 0); // ground is whatever is straight below you, and lift is how far above it you are
   const solid = (cell) => !cell || cell.kind === "wall" || (cell.kind === "study" && !cell.broken) || (cell.kind === "gap" && !cell.bridge) || cell.kind === "fire" || (POWERED.has(cell.kind) && !(cell.kind === "door" && cell.broken)) || (["gate", "vine", "crack", "plug", "timber", "brittle", "scald", "frozen"].includes(cell.kind) && !cell.broken);
   const layerOf = (id) => material.layers.find((l) => l.id === id);
@@ -332,6 +337,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     stats: { time: 0, asked: 0, wrong: 0, firstTry: 0, falls: 0, missed: [], tried: [], marks: {}, used: [] },
   };
   state.lit = false; // your lamp
+  state.stack = stackLimit(M); // how high this player can stack Blocks. Something that raises the limit later only has to change this. It isn't saved
   state.link = null; // the hot thing you've picked to take heat from, and for how much longer
   state.pebbles = []; state.kept = null; // the ones in the air, and the pocket that has one inside, if any. Like pockets, they aren't saved
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
@@ -1058,9 +1064,9 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (power === "block") {
       if (foe && foe.d < 0.85) return { ok: true, does: "spike", cells: [cellAt(foe.e.x, foe.e.z)], foe: foe.e, dir };
       if (!cell || solid(cell) || cell.exit || cell.hazard) return none({ gap: "water", wall: "wall", study: "wall", gate: "gate" }[(solid(aimed) ? aimed : cell)?.kind] ?? "other");
-      const at = cell.block ? cell : footOfLedge(dir, far) ?? cell;
-      if (at.kind === "floor" && !at.block && at.height + HALF_BLOCK + T > at.roof) return none("wall"); // you'd be stuck between it and the roof
-      return at.kind === "floor" ? { ok: true, does: at.block ? "lower" : "block", cells: [at], dir } : none("other");
+      const at = cell.block ? cell : footOfLedge(dir, far) ?? cell; if (at.kind !== "floor") return none("other");
+      if (canRaise(at)) return { ok: true, does: "block", cells: [at], dir };
+      return at.block ? { ok: true, does: "lower", cells: [at], dir } : none(roomForBlocks(M, at) ? "full" : "wall"); // as high as it goes, so one more brings it down
     }
     if (power === "shape") {
       const edge = along((c) => c.kind === "gap" && !c.bridge), run = edge && bridgeRun(level, edge, spec.span);
@@ -1073,6 +1079,13 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (worn) return { ok: true, does: "crumble", cells: [lesson], dir }; // the thing that taught you how it fails can fail too
     if (cell?.block) return { ok: true, does: "lower", cells: [cell], dir };
     return none(foe && foe.d < 1.15 ? (stony(foe.e) ? "stone" : "bare") : lesson ? "object" : "other");
+  }
+  // Every Block in a stack counts towards the most that can stand. One too many brings down the oldest stack, but never this one or one you're on.
+  const oldestStack = (cell) => state.blocks.find((i) => i !== cell.i && !over(state.player, level.cells[i], M.player.radius));
+  function canRaise(cell) {
+    if ((cell.block || 0) >= roomForBlocks(M, cell, state.stack)) return false;
+    if (cell.block && state.enemies.some((e) => e.alive && over(e, cell, enemyStats.radius))) return false; // it can't be lifted any further
+    return state.blocks.length < M.powers.block.max_blocks || oldestStack(cell) !== undefined;
   }
   // Follow the walk from the player towards the pointer. If it meets a ledge too high to climb, the step belongs at its foot.
   function footOfLedge(dir, far) {
@@ -1125,11 +1138,8 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (MOVES.has(power)) { doMove(t); didUse(["pocket", "back"].includes(t.does) ? t.does : power); }
     else if (CHARGED.has(power)) doCharged(power, t);
     else if (t.does === "block") {
-      t.cells[0].block = true; state.blocks.push(t.cells[0].i);
-      if (state.blocks.length > M.powers.block.max_blocks) {
-        const old = state.blocks.find((i) => !over(p, level.cells[i], M.player.radius));
-        if (old !== undefined) lower(level.cells[old]);
-      }
+      const cell = t.cells[0]; if (state.blocks.length >= M.powers.block.max_blocks) lower(level.cells[oldestStack(cell)]);
+      cell.block = (cell.block || 0) + 1; state.blocks.push(cell.i);
     } else if (t.does === "lower") lower(t.cells[0]);
     else if (t.does === "spike") strike(t.foe, M.powers.block.damage);
     else if (t.does === "bridge") for (const c of t.cells) c.bridge = true;
@@ -1139,7 +1149,8 @@ export function createGame({ levelData, material: studied, materials = [], metri
     emit(t.does, { power, why: t.why, cells: t.cells.map((c) => c.i), x: t.at?.x ?? t.foe?.x ?? t.cells[0]?.x ?? p.x, z: t.at?.z ?? t.foe?.z ?? t.cells[0]?.z ?? p.z, dir: t.dir });
     return t;
   }
-  function lower(cell) { cell.block = false; state.blocks = state.blocks.filter((i) => i !== cell.i); emit("lowered", { cells: [cell.i], x: cell.x, z: cell.z }); }
+  // A stack stands and falls as one, whatever brings it down.
+  function lower(cell) { cell.block = 0; state.blocks = state.blocks.filter((i) => i !== cell.i); emit("lowered", { cells: [cell.i], x: cell.x, z: cell.z }); }
   function openGate(cell) { cell.broken = true; for (const n of around(level, cell)) if (n.kind === "gate" && !n.broken) openGate(n); }
 
   // Tall things a pointer can be on, for the powers that care which one it is.
@@ -1312,8 +1323,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   }
   function restore(from) {
     const s = structuredClone(from);
-    s.blocks = s.blocks.filter((i) => level.cells[i].height + HALF_BLOCK + M.player.tall <= level.cells[i].roof); // from before there was a roof there
-    for (const i of s.blocks) level.cells[i].block = true;
+    s.blocks = s.blocks.filter((i) => { const c = level.cells[i], fits = c.block < roomForBlocks(M, c, state.stack); if (fits) c.block++; return fits; }); // a stack is the same cell once for each Block in it. Any that don't fit are left out, such as from before there was a roof there
     for (const i of s.bridges) level.cells[i].bridge = true;
     for (const i of s.broken) level.cells[i].broken = level.cells[i].kind !== "coil"; // a coil never runs out
     for (const c of level.cells) if (c.kind === "motor" && c.broken) for (const d of doorsOf(level, c)) d.broken = true; // a running motor always has its door open
@@ -1333,7 +1343,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   return {
     level, state, material, materials: kinds, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, collect, spend, goal, goalNow, toSave, cellAt, top, solid, feet, shadow, wind, closed, held: () => held(state.player), get dark() { return darkNow(); },
-    ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked.filter((p) => p !== "burst" && !CHARGED.has(p)))), // a burst isn't a jump, and nor is a wire, so whoever asks plans those themselves
+    ways: (cell) => waysFrom(level, withStack(M, state.stack), cell, new Set(state.unlocked.filter((p) => p !== "burst" && !CHARGED.has(p)))), // a burst isn't a jump, and nor is a wire, so whoever asks plans those themselves
     people: () => level.choosing?.peoples.find((o) => o.id === state.people)?.name ?? "",
     select(power) { if (state.unlocked.includes(power)) { state.selected = power; return true; } return false; },
     takeEvents() { const e = events; events = []; return e; },

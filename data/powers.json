@@ -21,6 +21,7 @@
       "water": "There's no ground there to raise a block from.",
       "wall": "There's no room for a block there.",
       "gate": "A block won't move the gate.",
+      "full": "You're standing on your other blocks.",
       "other": "You can't raise a block there."
     }
   },

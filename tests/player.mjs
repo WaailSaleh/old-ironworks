@@ -57,8 +57,18 @@ function climb(game, height) {
   const { level, state } = game, around = (c) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => game.cellAt(c.x + x, c.z + z)), low = (n) => n?.kind === "floor" && n.height === height - 1;
   const ledge = level.cells.find((c) => c.kind === "floor" && c.height === height && around(c).some(low)), foot = around(ledge).find(low);
   if (ledge.block) { const move = walkTo(game, { x: foot.x - (ledge.x - foot.x), z: foot.z - (ledge.z - foot.z) }, 0.3); return move ? { move } : { use: "block", at: ledge }; } // someone raised the ledge itself: undo that
-  if (foot.block) return { move: walkTo(game, ledge) ?? { x: ledge.x - foot.x, z: ledge.z - foot.z } };
-  const move = walkTo(game, { x: foot.x - (ledge.x - foot.x), z: foot.z - (ledge.z - foot.z) }); return move ? { move } : { use: "block", at: ledge };
+  if (foot.block) return (walkTo(game, ledge) ? null : unstack(game)) ?? { move: walkTo(game, ledge) ?? { x: ledge.x - foot.x, z: ledge.z - foot.z } };
+  const move = walkTo(game, { x: foot.x - (ledge.x - foot.x), z: foot.z - (ledge.z - foot.z) }); return move ? { move } : (move === undefined && unstack(game)) || { use: "block", at: ledge };
+}
+
+// A stack too high to walk up is in the way. Go up to it: one more Block brings a full one down.
+function unstack(game) {
+  const { state, level } = game, p = state.player; if (!state.unlocked.includes("block")) return null;
+  for (const c of [...new Set(state.blocks)].map((i) => level.cells[i]).filter((o) => o.block > 1 && o !== game.cellAt(p.x, p.z)).sort((a, b) => near(a, p) - near(b, p))) {
+    if (near(c, p) < game.metrics.powers.block.reach - 0.5) return state.cool > 0 ? { wait: true } : { use: "block", at: { x: c.x, z: c.z } };
+    const move = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, z]) => walkTo(game, { x: c.x + x, z: c.z + z })).find(Boolean); if (move) return { move };
+  }
+  return null;
 }
 
 // Returns one of: { talk: which answer, or null }, { move }, { use: power, at }, { swing: at }, { press: key }, { wait: true }, { stuck: why }
@@ -79,7 +89,7 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
   if (level.hooks.length) return tryWires(game, memo);
   if (level.given.includes("root")) return tryMoves(game, memo);
   if (!level.studies.length && !state.unlocked.length) return travel(game, level.exit, memo);
-  const go = (to, then, close) => { const move = walkTo(game, to, close); return move === undefined ? (p.ground < 1 && state.unlocked.includes("block") ? climb(game, 1) : { stuck: `can't get to ${to.x}, ${to.z}` }) : move ? { move } : then; };
+  const go = (to, then, close) => { const move = walkTo(game, to, close); return move === undefined ? unstack(game) ?? (game.cellAt(p.x, p.z).height < 1 && state.unlocked.includes("block") ? climb(game, 1) : { stuck: `can't get to ${to.x}, ${to.z}` }) : move ? { move } : then; };
   const goal = level.goals.find((g) => g.text === game.goal())?.until ?? "exit", [kind, value] = goal.split(":");
   const foe = state.enemies.find((e) => e.alive), awake = foe && foe.phase !== "sleep" && foe.phase !== "return";
 

@@ -84,6 +84,13 @@ test("an enemy's stone cover stops the sword and Break. Press cracks it, once", 
   game.state.unlocked.push("break"); assert.equal(use(game, "break", e.x, e.z).why, "stone"); game.state.cool = 0; assert.equal(use(game, "press", e.x, e.z).does, "uncover"); assert.equal(e.armoured, false); assert.equal(e.hp, hp); assert.equal(e.phase, "stagger"); game.state.cool = 0; assert.equal(use(game, "press", e.x, e.z).why, "bare");
   assert.equal(foe(reload(game)).armoured, false);
 });
+test("taking the cover off does the same as taking armour off, with fire or without, on touch or not", () => {
+  const works = read("levels/iron_01"), iron = read("materials/iron");
+  for (const enemy_fire of [true, false]) for (const touch of [true, false]) {
+    const after = (levelData, mat, power) => { const game = createGame({ levelData: { ...levelData, enemy_fire }, material: mat, metrics, carried: { unlocked: [power] } }), e = foe(game); game.lighten(touch); put(game, e.x - 1.5, e.z); assert.ok(use(game, power, e.x, e.z).ok); return { hp: e.hp, phase: e.phase, t: e.t, full: game.healthOf(e), armoured: e.armoured }; };
+    const cover = after(room, material, "press"), armour = after(works, iron, "break"); assert.deepEqual(cover, armour); assert.equal(cover.hp, cover.full); assert.equal(cover.t, enemy_fire ? metrics.enemy.fire.stripped : metrics.enemy.stripped);
+  }
+});
 test("press skids off metal: armour and gates. It won't do a pocket's job on a cracked wall either", () => {
   const works = read("levels/iron_01"), iron = read("materials/iron"), game = createGame({ levelData: works, material: iron, metrics, carried: { unlocked: ["press"] } }), e = foe(game); put(game, e.x - 1.5, e.z); assert.equal(use(game, "press", e.x, e.z).why, "metal"); assert.equal(e.armoured, true); assert.equal(game.ready("press"), false);
   const gate = cellsOf(game, "gate")[0]; e.alive = false; put(game, gate.x, gate.z + 1.5); game.state.cool = 0; assert.equal(use(game, "press", gate.x, gate.z).why, "metal"); assert.equal(gate.broken, false);

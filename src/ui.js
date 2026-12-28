@@ -22,7 +22,7 @@ export function createUI({ stage, game, powers, people, materials, art, settings
   const clang = () => (state.unlocked.includes("break") ? level.lines.clang_break : null) ?? level.lines.clang;
   let held = 0, waiting = null; // the line after the armour comes off can be read before the fire's lines take its place
   function handle(e) {
-    if (e.type === "strip") held = state.time + READ;
+    if (["strip", "uncover"].includes(e.type)) held = state.time + READ;
     if (["swell", "steer"].includes(e.type) && state.time < held) waiting = e.type; else if (e.type === "clang") hud.answer(clang()); else if (e.why && told[e.power].fails?.[e.why]) hud.answer(told[e.power].fails[e.why]); else if (told[e.power]?.says?.[e.type]) hud.answer(told[e.power].says[e.type]); else hud.speak(level.lines[e.type]);
     if (e.type === "unlock") hud.setFresh(e.power);
     if (["block", "bridge", "strip", "gate", "crumble", "pocket", "split", "uncover", ...Object.keys(powers)].includes(e.type)) hud.setFresh(null);

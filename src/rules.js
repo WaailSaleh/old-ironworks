@@ -701,7 +701,9 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (foe && foe.d < 1.15 && gap2(foe.e, p) <= reach + 0.6 && clearTo(foe.e)) return stony(foe.e) ? here("uncover", { cells: [cellAt(foe.e.x, foe.e.z)], foe: foe.e }) : no(foe.e.armoured ? "metal" : "bare");
     return no({ gate: "metal", crack: "rubble" }[block?.kind] ?? "other");
   }
-  function uncover(e) { e.armoured = false; wake(e); e.phase = "stagger"; e.t = enemyStats.stripped; }
+  function uncover(e) { // armour or stone, it comes off the same way: staggered for a moment, with the health of a bare one
+    e.armoured = false; wake(e); e.phase = "stagger"; e.t = (level.fire ? enemyStats.fire : enemyStats).stripped; e.hp = Math.max(e.hp, healthOf(e));
+  }
 
   // ----- burn: a heap of charcoal. In plain air a flame only makes it glow. A pocket going up beside it makes it blaze, and that burns charred timber -----
 
@@ -1128,7 +1130,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     } else if (t.does === "lower") lower(t.cells[0]);
     else if (t.does === "spike") strike(t.foe, M.powers.block.damage);
     else if (t.does === "bridge") for (const c of t.cells) c.bridge = true;
-    else if (t.does === "strip") { t.foe.armoured = false; wake(t.foe); t.foe.phase = "stagger"; t.foe.t = level.fire ? enemyStats.fire.stripped : enemyStats.stripped; t.foe.hp = Math.max(t.foe.hp, healthOf(t.foe)); }
+    else if (t.does === "strip") uncover(t.foe);
     else if (t.does === "gate") openGate(t.cells[0]);
     else if (t.does === "crumble") t.cells[0].broken = true;
     emit(t.does, { power, why: t.why, cells: t.cells.map((c) => c.i), x: t.at?.x ?? t.foe?.x ?? t.cells[0]?.x ?? p.x, z: t.at?.z ?? t.foe?.z ?? t.cells[0]?.z ?? p.z, dir: t.dir });

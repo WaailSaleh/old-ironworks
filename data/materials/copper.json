@@ -1,0 +1,353 @@
+{
+  "schema_version": 1,
+  "id": "copper",
+  "name": "Copper",
+  "symbol": "Cu",
+  "layers": [
+    {
+      "id": "copper.1",
+      "title": "What it is",
+      "study_object": "nugget",
+      "label": "copper nugget",
+      "model": "nugget",
+      "power": "conduct",
+      "facts": [
+        {
+          "id": "copper.1.a",
+          "test": "strike",
+          "observe": "Your hammer leaves a dent. Nothing cracks, and nothing crumbles off.",
+          "text": "Copper can turn up in rock as nuggets of metal. It is so soft that people pounded them into thin sheets and tools without melting them.",
+          "source": "https://www.uwlax.edu/mvac/pre-european-people/native-technologies/native-copper/",
+          "source_name": "University of Wisconsin-La Crosse",
+          "approved": false,
+          "questions": [
+            {
+              "id": "copper.1.a.q1",
+              "prompt": "You find a copper nugget in the rock, but you have no furnace. How do you make a thin plate from it?",
+              "options": [
+                "Pound it flat",
+                "Soak it in water",
+                "Snap it into slices",
+                "Leave it in the sun"
+              ],
+              "answer": 0,
+              "why": "Copper is soft enough to pound into a thin sheet while it is cold. You do not have to melt it."
+            },
+            {
+              "id": "copper.1.a.q2",
+              "prompt": "Two lumps look alike. One is a copper nugget and one is plain rock. You hit both. What gives the copper away?",
+              "options": [
+                "It dents",
+                "It shatters",
+                "It splits in layers",
+                "It crumbles to sand"
+              ],
+              "answer": 0,
+              "why": "Copper is a soft metal, so a blow changes its shape. Rock breaks instead."
+            }
+          ]
+        },
+        {
+          "id": "copper.1.b",
+          "test": "heat",
+          "observe": "You heat one end. Soon the far end, well away from the flame, is too hot to hold.",
+          "text": "Heat runs through copper much faster than through wood or plastic. Metals that carry electricity well, like copper, are good at carrying heat too.",
+          "source": "https://openstax.org/books/college-physics-2e/pages/14-5-conduction",
+          "source_name": "OpenStax, Rice University",
+          "approved": false,
+          "questions": [
+            {
+              "id": "copper.1.b.q1",
+              "prompt": "You need to lift a copper pot off a fire with your bare hands. Which handle do you want on it?",
+              "options": [
+                "Wood",
+                "Copper",
+                "Silver",
+                "Aluminum"
+              ],
+              "answer": 0,
+              "why": "Copper, silver and aluminum all carry heat well, so those handles would burn you. Wood is a poor carrier of heat."
+            },
+            {
+              "id": "copper.1.b.q2",
+              "prompt": "Ice has jammed a lock at the far end of a long bar. You can only heat the near end. Which bar thaws the lock first?",
+              "options": [
+                "A copper bar",
+                "A wooden bar",
+                "A plastic bar",
+                "A rubber bar"
+              ],
+              "answer": 0,
+              "why": "Copper carries heat along its length. Wood, plastic and rubber carry it poorly, so little would reach the lock."
+            }
+          ]
+        },
+        {
+          "id": "copper.1.c",
+          "test": "look",
+          "observe": "Through your lens, bare metal shines in a scratch. A spark touches one end and jumps from the other.",
+          "text": "Electricity in a metal is moving electrons. Copper holds its outer electrons loosely, so they move with little push. Glass holds its own tightly.",
+          "source": "https://openstax.org/books/physics/pages/18-1-electrical-charges-conservation-of-charge-and-transfer-of-charge",
+          "source_name": "OpenStax, Rice University",
+          "approved": false,
+          "questions": [
+            {
+              "id": "copper.1.c.q1",
+              "prompt": "A gap in the line stops the current. What do you lay across it to get the power moving again?",
+              "options": [
+                "A copper bar",
+                "A glass rod",
+                "A plastic pipe",
+                "A dry wooden plank"
+              ],
+              "answer": 0,
+              "why": "Electrons move easily through copper. Glass, plastic and wood hold on to theirs, so they block the current."
+            },
+            {
+              "id": "copper.1.c.q2",
+              "prompt": "A spark runs along a copper rail but stops at a glass block. What is different about the copper?",
+              "options": [
+                "Its electrons move easily",
+                "Its surface is much smoother",
+                "It has no electrons in the way",
+                "It is heavier than the glass"
+              ],
+              "answer": 0,
+              "why": "Both have electrons. Copper holds its outer ones loosely, so they can move along. Glass keeps a tight hold on its own."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "copper.2",
+      "title": "How it's made",
+      "study_object": "drawbench",
+      "label": "wire bench",
+      "model": "drawbench",
+      "power": "wire",
+      "facts": [
+        {
+          "id": "copper.2.a",
+          "test": "strike",
+          "observe": "You strike the stretched wire. It hums, and it holds.",
+          "text": "Copper used to be too weak for overhead lines. In 1877 a process called hard drawing made copper wire stronger, and then it could hang overhead.",
+          "source": "https://www.telcomhistory.org/science-phones-work.html",
+          "source_name": "The Telecommunications History Group",
+          "approved": false,
+          "questions": [
+            {
+              "id": "copper.2.a.q1",
+              "prompt": "You have to swing across a shaft on a copper wire. All four are equally thick. Which one do you trust?",
+              "options": [
+                "The hard-drawn one",
+                "The soft, untreated one",
+                "The shiniest one",
+                "Any of them, copper is copper"
+              ],
+              "answer": 0,
+              "why": "Hard drawing makes copper wire stronger. That is what made it fit for overhead lines."
+            },
+            {
+              "id": "copper.2.a.q2",
+              "prompt": "Plain copper carried current very well, yet early phone lines could not hang it overhead. What was wrong with it?",
+              "options": [
+                "It was too weak",
+                "It was too magnetic",
+                "It rusted right through",
+                "It blocked the current"
+              ],
+              "answer": 0,
+              "why": "Copper was a good conductor, but it was not strong enough to hang overhead until hard drawing came along."
+            }
+          ]
+        },
+        {
+          "id": "copper.2.b",
+          "test": "heat",
+          "observe": "The hammered strip was about to crack. You heat it, cool it in water, and it bends again.",
+          "text": "Hammering makes copper brittle. Heat it in a fire and cool it in water, and you can go on shaping it. This is called annealing.",
+          "source": "https://ancientnc.web.unc.edu/galleries/3d-gallery/native-copper-objects/",
+          "source_name": "University of North Carolina",
+          "approved": false,
+          "questions": [
+            {
+              "id": "copper.2.b.q1",
+              "prompt": "You have hammered a copper strip thin, and now it is turning brittle. What do you do before the next blow?",
+              "options": [
+                "Heat it, then cool it in water",
+                "Hit it harder, but less often",
+                "Chill it in snow, then carry on",
+                "Rub it with salt, then carry on"
+              ],
+              "answer": 0,
+              "why": "Heating and cooling copper undoes the brittleness that hammering causes. That is annealing."
+            },
+            {
+              "id": "copper.2.b.q2",
+              "prompt": "Two copper plates were hammered equally thin. Only one was annealed afterward. Which is more likely to crack if you bend it?",
+              "options": [
+                "The one that was not annealed",
+                "The one that was annealed",
+                "Both, since copper always cracks",
+                "Neither, since copper never cracks"
+              ],
+              "answer": 0,
+              "why": "Hammering left both plates brittle. Annealing fixed one of them, and the other can still crack."
+            }
+          ]
+        },
+        {
+          "id": "copper.2.c",
+          "test": "look",
+          "observe": "Each hole in the steel plate is smaller than the last. The wire comes out thinner every time.",
+          "text": "Wire is made by pulling metal through a hole that is a little too small. It comes out thinner, longer and stronger. Fine wire takes many holes, each one smaller.",
+          "source": "https://technav.ieee.org/topic/wire-drawing/",
+          "source_name": "IEEE Technology Navigator",
+          "approved": false,
+          "questions": [
+            {
+              "id": "copper.2.c.q1",
+              "prompt": "Your copper wire is thick, but too short to cross the shaft. You pull it through a smaller hole. What do you get?",
+              "options": [
+                "A longer, thinner wire",
+                "A shorter, thinner wire",
+                "A longer, thicker wire",
+                "The same wire, but shinier"
+              ],
+              "answer": 0,
+              "why": "The hole squeezes the metal thinner, and the wire grows longer as it does."
+            },
+            {
+              "id": "copper.2.c.q2",
+              "prompt": "You try to pull a thick rod straight through a tiny hole, and it snaps. How do you get fine wire from it?",
+              "options": [
+                "Use many holes, each smaller",
+                "Use the same hole, but pull faster",
+                "Use a hole bigger than the rod",
+                "Use two rods in the same hole"
+              ],
+              "answer": 0,
+              "why": "Too much squeezing in one pull can break the metal. A row of holes, each a little smaller, does it in steps."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "copper.3",
+      "title": "How it fails",
+      "study_object": "joint",
+      "label": "cable joint",
+      "model": "joint",
+      "power": "carry",
+      "facts": [
+        {
+          "id": "copper.3.a",
+          "test": "strike",
+          "observe": "Your hammer scrapes off some green skin. The copper under it is still whole.",
+          "text": "Outdoors, copper slowly grows a blue-green skin called patina. Rust flakes off and lets iron rot, but patina stays on and protects the copper under it.",
+          "source": "https://openstax.org/books/chemistry-2e/pages/17-6-corrosion",
+          "source_name": "OpenStax, Rice University",
+          "approved": false,
+          "questions": [
+            {
+              "id": "copper.3.a.q1",
+              "prompt": "A sound copper roof has turned blue-green in the rain. You want it to last. What do you do about the colour?",
+              "options": [
+                "Leave it alone",
+                "Scrub it all off",
+                "Scrape it off every year",
+                "Tear off the roof and start over"
+              ],
+              "answer": 0,
+              "why": "That skin is patina. It protects the copper under it, so taking it off only bares fresh metal."
+            },
+            {
+              "id": "copper.3.a.q2",
+              "prompt": "An iron door and a copper door have stood in the rain for years. Which one is still being eaten away under its coating?",
+              "options": [
+                "The iron one",
+                "The copper one",
+                "Both, just as fast",
+                "Neither, both are sealed"
+              ],
+              "answer": 0,
+              "why": "Rust flakes off and bares fresh iron. Patina stays on and shields the copper."
+            }
+          ]
+        },
+        {
+          "id": "copper.3.b",
+          "test": "heat",
+          "observe": "You take your flame away. The loose joint still glows, and the rest of the cable does not.",
+          "text": "A loose joint can glow hot when current runs through it. In tests, a screw backed off by an eighth of a turn was enough. Tight joints did not glow.",
+          "source": "https://nvlpubs.nist.gov/nistpubs/Legacy/BSS/nbsbuildingscience103.pdf",
+          "source_name": "U.S. National Bureau of Standards, now NIST",
+          "approved": false,
+          "questions": [
+            {
+              "id": "copper.3.b.q1",
+              "prompt": "Someone worked on this copper cable, and now one spot glows. The power is off. What do you check first?",
+              "options": [
+                "Whether a screw is loose",
+                "Whether the cable is too shiny",
+                "Whether the cable is too short",
+                "Whether a magnet is nearby"
+              ],
+              "answer": 0,
+              "why": "A loose joint can glow when current runs through it, even if the screw has only backed off a little."
+            },
+            {
+              "id": "copper.3.b.q2",
+              "prompt": "You want this machine to overheat at one exact spot. The current is ready to flow. What do you do to that spot first?",
+              "options": [
+                "Loosen its joint",
+                "Tighten its joint",
+                "Polish its joint",
+                "Paint its joint green"
+              ],
+              "answer": 0,
+              "why": "Current heats a loose joint, sometimes until it glows. In tests, tight joints did not do that."
+            }
+          ]
+        },
+        {
+          "id": "copper.3.c",
+          "test": "look",
+          "observe": "Dug up last month, it looked sound. Now pale green powder breaks out in spots.",
+          "text": "Buried copper can take in chloride, which is found in salt. It hides near the metal. Later, damp air can set it off, and green powder breaks through.",
+          "source": "https://cool.culturalheritage.org/jaic/articles/jaic29-02-007_1.html",
+          "source_name": "Journal of the American Institute for Conservation",
+          "approved": false,
+          "questions": [
+            {
+              "id": "copper.3.c.q1",
+              "prompt": "You dig up an old copper blade, and it has taken in chloride. Where do you keep it so it does not fall apart?",
+              "options": [
+                "In a dry, sealed box",
+                "In a damp cellar",
+                "In a tub of salt water",
+                "In a steamy forge"
+              ],
+              "answer": 0,
+              "why": "The hidden chloride needs moisture to react. Keep the air dry and it stays quiet."
+            },
+            {
+              "id": "copper.3.c.q2",
+              "prompt": "A copper mask looked fine when it was dug up. In a damp room, green powder bursts out. Where did the trouble start?",
+              "options": [
+                "In the ground, long before",
+                "In the room, with the bright light",
+                "In your hands, as you held it",
+                "In the box, from the dry air"
+              ],
+              "answer": 0,
+              "why": "The copper took in chloride while it was buried. The damp air only set off what was already inside."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

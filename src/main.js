@@ -12,6 +12,16 @@ import { createLayout } from "./layout.js";
 import { createArt, paintFaces, wide, sure, clock } from "./dom.js";
 import { SORTS } from "./order.js";
 
+// Only the title tap has permission to enter fullscreen. Stay in the game if the browser refuses.
+function fillPhone() {
+  if (!layout.touch || document.fullscreenElement || document.webkitFullscreenElement || navigator.standalone || matchMedia("(display-mode: standalone)").matches) return;
+  const root = document.documentElement;
+  try {
+    if (root.requestFullscreen && document.fullscreenEnabled !== false) root.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    else if (document.webkitFullscreenEnabled) root.webkitRequestFullscreen?.()?.catch?.(() => {});
+  } catch { /* The page can still play in a tab. */ }
+}
+
 const stage = document.getElementById("stage"), picture = document.getElementById("picture"), title = document.getElementById("title"), playButton = document.getElementById("play"), titleButtons = playButton.parentElement;
 const load = async (name) => { const r = await fetch(new URL(`../data/${name}.json`, import.meta.url)); if (!r.ok) throw new Error(`data/${name}.json didn't load (${r.status})`); return r.json(); };
 // Everything is kept in this browser. Private windows can refuse, and then the title says so.
@@ -227,10 +237,10 @@ async function boot(hot = {}) {
       map.close(); current?.toTitle(); if (current?.won) await open(current.level); title.hidden = false; const saved = room && readSave(store.get(`save/${room.level}`), room.level);
       document.title = document.getElementById("game-name").textContent = room ? room.name : setup.title ?? "Ironworks"; document.getElementById("intro").textContent = list ? "Small rooms for trying one thing at a time. Nothing here changes your game." : room ? "A test room. Nothing here changes your game." : setup.intro ?? "";
       document.getElementById("unsaved").hidden = store.works;
-      playButton.textContent = room ? (saved ? "Continue" : "Play") : "Start"; playButton.disabled = false; playButton.onclick = room ? () => current.begin() : showMap;
+      playButton.textContent = room ? (saved ? "Continue" : "Play") : "Start"; playButton.disabled = false; playButton.onclick = () => { fillPhone(); if (room) current.begin(); else showMap(); };
       const toRoom = (r) => wide(r.name, once(guard(async () => { await open(r.level); await showTitle(); })), false, { "data-room": r.level }), main = wide("Main game", once(guard(async () => { await open(levelOf(trip.here) ?? setup.first_level); await showTitle(); })));
-      const fresh = sure("New game", "Lose everything and start again?", once(guard(async () => { trip = newJourney(chart.start); keepTrip(); await open(levelOf(trip.here) ?? setup.first_level); await showTitle(); showMap(); })));
-      const more = list ? [...rooms.map(toRoom), wide("Back", () => showTitle())] : room ? [saved && wide("Start over", once(guard(async () => { store.set(`save/${room.level}`, null); await open(room.level); current.begin(); }))), wide("Settings", () => current.settings()), main]
+      const fresh = sure("New game", "Lose everything and start again?", once(guard(async () => { fillPhone(); trip = newJourney(chart.start); keepTrip(); await open(levelOf(trip.here) ?? setup.first_level); await showTitle(); showMap(); })));
+      const more = list ? [...rooms.map(toRoom), wide("Back", () => showTitle())] : room ? [saved && wide("Start over", once(guard(async () => { fillPhone(); store.set(`save/${room.level}`, null); await open(room.level); current.begin(); }))), wide("Settings", () => current.settings()), main]
         : [started() && fresh, wide("Settings", () => current.settings()), rooms.length > 0 && Object.assign(wide("Test rooms", () => showTitle(true)), { className: "link" })];
       titleButtons.classList.toggle("many", list); titleButtons.replaceChildren(...(list ? [] : [playButton]), ...more.filter(Boolean)); if (!layout.touch && document.hasFocus()) titleButtons.querySelector("button").focus({ preventScroll: true }); // inside another page, focus has to wait for a click
     }

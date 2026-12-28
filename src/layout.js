@@ -19,6 +19,9 @@ export function createLayout(touch) {
     for (const k of ["up", "side", "desk"]) classList.toggle(k, k === kind); classList.toggle("touch", now.touch); style.setProperty("--z", zoom);
     for (const f of watchers) f();
   }
-  addEventListener("resize", refresh); refresh();
+  addEventListener("resize", refresh);
+  document.addEventListener("fullscreenchange", refresh);
+  document.addEventListener("webkitfullscreenchange", refresh);
+  refresh();
   return Object.assign(now, { setTouch: (on) => { if (now.touch !== on) { now.touch = on; refresh(); } }, watch: (f) => { watchers.add(f); return () => watchers.delete(f); } });
 }

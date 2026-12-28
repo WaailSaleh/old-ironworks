@@ -33,7 +33,7 @@ export function parseLevel(data, from) {
   const layers = new Map(material.layers.map((l) => [l.study_object, l]));
   const rows = data.ground.length, cols = data.ground[0].length;
   if (data.height.length !== rows) throw new Error("ground and height need the same number of rows");
-  const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, end: data.end ?? null, finale: data.finale ?? null, scenes: data.scenes ?? [], wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, dark: !!data.dark_until_breath, pull: data.current ?? [-1, 0], armour: data.enemy_armour ?? true, cover: !!data.enemy_cover, look: data.look ?? null, props: data.props ?? [], people: data.people ?? [], camera: data.camera ?? null, testRoom: !!data.test_room, given: data.powers ?? [], brings: data.brings ?? [], wind: data.wind ?? [-1, 0], exitNeeds: data.exit_needs ?? null, roofs: data.roofs ?? [], back: data.back_at ? { x: data.back_at[0], z: data.back_at[1] } : null, choosing: data.choosing ?? null, rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
+  const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, end: data.end ?? null, finale: data.finale ?? null, scenes: data.scenes ?? [], wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, dark: !!data.dark_until_breath, pull: data.current ?? [-1, 0], armour: data.enemy_armour ?? true, cover: !!data.enemy_cover, fire: !!data.enemy_fire, look: data.look ?? null, props: data.props ?? [], people: data.people ?? [], camera: data.camera ?? null, testRoom: !!data.test_room, given: data.powers ?? [], brings: data.brings ?? [], wind: data.wind ?? [-1, 0], exitNeeds: data.exit_needs ?? null, roofs: data.roofs ?? [], back: data.back_at ? { x: data.back_at[0], z: data.back_at[1] } : null, choosing: data.choosing ?? null, rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
   for (let r = 0; r < rows; r++) {
     if (data.ground[r].length !== cols || data.height[r].length !== cols) throw new Error(`row ${r} is the wrong width`);
     for (let c = 0; c < cols; c++) {
@@ -287,7 +287,8 @@ export function createGame({ levelData, material: studied, materials = [], metri
   let events = [], enemyStats = M.enemy; // the numbers in force for enemies: normal, or lighter on touch screens
   const emit = (type, data = {}) => events.push({ type, ...data });
 
-  const newEnemy = (home) => ({ ...home, home, ground: top(cellAt(home.x, home.z)), hp: enemyStats.health, armoured: level.armour, rooted: 0, alive: true, phase: "sleep", t: 0, flash: 0, dir: { x: -1, z: 0 }, flip: true });
+  const healthOf = (e) => (level.fire && !e.armoured ? enemyStats.fire : enemyStats).health; // breathing fire, it lasts long enough to show it, on a phone too
+  const newEnemy = (home) => ({ ...home, home, ground: top(cellAt(home.x, home.z)), hp: healthOf({ armoured: level.armour }), armoured: level.armour, rooted: 0, gas: [], end: null, fire: null, burnt: false, press: 0, alive: true, phase: "sleep", t: 0, flash: 0, dir: { x: -1, z: 0 }, flip: true });
   const state = {
     mode: "play", time: 0,
     player: { ...level.start, ground: top(cellAt(level.start.x, level.start.z)), facing: "down", flip: false, look: { x: 0, z: 1 }, moving: false, hearts: M.player.hearts, hurt: 0, safe: 0, cast: 0, push: null, bubble: 0, breath: 1, beat: 0, ...LANDED(), swim: cellAt(level.start.x, level.start.z).wet, holding: false, firm: { ...level.start }, caught: null, blown: false, shut: false, glow: null },
@@ -705,7 +706,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   }
   function burning(e) { return e.alive && !e.armoured && !level.plain && !(e.chill > 0); }
   const fade = (k) => emit("fade", { x: k.x, z: k.z, y: k.y });
-  const flames = () => [...level.cells.filter((c) => c.kind === "fire" && !(c.chill > 0)).map((c) => ({ x: c.x, z: c.z, y: c.height + 0.7 })), ...state.enemies.filter(burning).map((e) => ({ x: e.x, z: e.z, y: e.ground + 0.7 }))]; // an enemy with its armour off is burning inside
+  const flames = () => [...level.cells.filter((c) => c.kind === "fire" && !(c.chill > 0)).map((c) => ({ x: c.x, z: c.z, y: c.height + 0.7 })), ...state.enemies.filter(burning).map((e) => ({ x: e.x, z: e.z, y: e.ground + 0.7 })), ...state.enemies.flatMap((e) => [...e.gas.filter((g) => g.burn > 0), ...(e.fire ? [e.fire] : [])]).map((f) => ({ x: f.x, z: f.z, y: f.y + 0.5 }))]; // an enemy with its armour off is burning inside, and so is any gas it has lit
   const near3 = (a, b, reach) => gap2(a, b) < reach && Math.abs(a.y - b.y) < 1.3;
   const beside = (k, c) => Math.hypot(Math.max(0, Math.abs(k.x - c.x) - 0.5), Math.max(0, Math.abs(k.z - c.z) - 0.5));
   function didUse(what) { if (!state.stats.used?.includes(what)) (state.stats.used ??= []).push(what); }
@@ -728,7 +729,11 @@ export function createGame({ levelData, material: studied, materials = [], metri
     const S = M.powers.pocket, p = state.player, body = { ...p, y: feet(p) + 0.7 }; state.pockets.splice(state.pockets.indexOf(k), 1);
     emit("flare", { x: k.x, z: k.z, y: k.y }); feedCoals(k);
     for (const o of state.pockets) if (near3(o, k, S.blast)) o.lit = Math.min(o.lit, 0.12);
-    for (const e of state.enemies) if (e.alive && near3({ ...e, y: e.ground + 0.7 }, k, S.blast)) { strike(e, S.damage, true); if (e.alive && !e.armoured) stun(e, S.stun); }
+    for (const e of state.enemies) { // it takes the enemy's own gas and flame with it, all in one flash
+      if (e.fire && near3({ ...e.fire, y: e.fire.y + 0.5 }, k, S.blast)) putOut(e);
+      if (e.gas.some((g) => near3({ ...g, y: g.y + 0.5 }, k, S.blast))) { emit("flash", { at: e.gas.map((g) => ({ x: g.x, y: g.y, z: g.z })), x: k.x, z: k.z }); e.gas = []; if (e.phase !== "stagger") stun(e, S.stun); }
+    }
+    for (const e of state.enemies) if (e.alive && near3({ ...e, y: e.ground + 0.7 }, k, S.blast)) { strike(e, level.fire && !e.armoured ? enemyStats.fire.pocket : S.damage, true); if (e.alive && !e.armoured) stun(e, S.stun); }
     for (const c of level.cells) if (["vine", "crack"].includes(c.kind) && !c.broken && beside(k, c) < S.blast - 0.5 && Math.abs(c.height + 0.7 - k.y) < 1.3) { const all = clump(level, c).filter((o) => !o.broken); for (const o of all) o.broken = true; emit(c.kind === "vine" ? "withered" : "breach", { cells: all.map((o) => o.i), x: c.x, z: c.z }); }
     if (near3(body, k, S.shove_range) && !p.rooted && !p.lost && !p.grab && !p.leap && !p.dash && state.mode === "play") { const d = gap2(p, k), away = d < 0.05 ? { x: -p.look.x, z: -p.look.z } : { x: (p.x - k.x) / d, z: (p.z - k.z) / d }; p.push = { x: away.x * S.shove, z: away.z * S.shove, t: 0.18 }; } // it throws you back, but never hurts you
   }
@@ -832,12 +837,18 @@ export function createGame({ levelData, material: studied, materials = [], metri
     };
     e.t -= dt; e.rooted = e.phase === "stagger" ? Math.max(0, e.rooted - dt) : 0; e.flash = Math.max(0, e.flash - dt); clear(e, E.radius, E.climb, E.climb, 4 * dt);
     if (Math.abs(e.dir.x) > 0.15) e.flip = e.dir.x < 0;
+    if (e.gas.length || e.fire) tendFire(e, dt, E.fire);
     if (e.phase === "sleep") { if (d < E.wake_distance) wake(e); }
     else if (e.phase === "return") { // you got away: it walks home and goes back to sleep
       if (d < E.wake_distance && gap2(p, e.home) < E.give_up) return go("chase", 0);
       if (gap2(e, e.home) < 0.2) { go("sleep", 0); e.flip = true; } else walk(e.home);
     } else if (e.phase === "chase") {
       if (gap2(p, e.home) > E.give_up) return go("return", 0);
+      if (level.fire && burning(e) && d < E.fire.range && laneTo(e, p) && laneFor(e, E.fire, toPlayer()).length) { // with no room to breathe, it charges
+        if ((e.press -= dt) <= 0) return breatheOut(e, E.fire);
+        if (d > E.fire.close) return walk(p);
+        e.dir = toPlayer(); e.press = Math.min(e.press, E.fire.linger); return; // right in front of you, getting its breath back: your turn
+      }
       if (d < E.charge_distance) { e.dir = toPlayer(); go("windup", E.windup); emit("windup", { x: e.x, z: e.z }); return; }
       walk(p);
     } else if (e.phase === "windup") {
@@ -846,23 +857,67 @@ export function createGame({ levelData, material: studied, materials = [], metri
     } else if (e.phase === "charge") {
       const moved = stride(e.dir, E.charge_speed);
       if (gap2(e, p) < E.radius + M.player.radius + 0.12 && feet(p) - e.ground < E.height && p.rooted) { p.rooted = 0; go("stagger", E.crash); emit("brace", { x: (e.x + p.x) / 2, z: (e.z + p.z) / 2 }); } // you were holding on, so it comes off worse
-      else if (gap2(e, p) < E.radius + M.player.radius + 0.12 && feet(p) - e.ground < E.height) { hurt(e); go("recover", E.recover); }
+      else if (gap2(e, p) < E.radius + M.player.radius + 0.12 && feet(p) - e.ground < E.height) { hurt(e.dir, burning(e) ? "heat" : null); go("recover", E.recover); }
       else if (!moved) { // it ran into something. A block takes the blow and is gone.
         const ahead = around(level, cellAt(e.x, e.z)).find((c) => c.block && over({ x: e.x + e.dir.x * 0.25, z: e.z + e.dir.z * 0.25 }, c, E.radius));
         if (ahead) lower(ahead);
         go("stagger", ahead ? E.crash : E.recover); emit(ahead ? "crash" : "thud", { x: e.x, z: e.z });
       } else if (e.t <= 0) go("recover", E.recover);
-    } else if (e.t <= 0) go("chase", 0); // wake, recover and stagger all end in a chase
+    } else if (e.phase === "swell") { // the gas keeps to the line it started on. You can see it, and it does nothing until it's lit
+      const lane = laneFor(e, E.fire, e.dir); while (e.gas.length < lane.length && e.gas.length < E.fire.puffs * (1 - e.t / E.fire.swell) * 1.4) e.gas.push({ ...lane[e.gas.length], age: 0, burn: null });
+      if (e.t <= 0 && !e.gas.length) go("recover", E.fire.recover); // something is blocking its mouth
+      else if (e.t <= 0) { go("spark", E.fire.spark); emit("spark", { x: e.x, z: e.z, dir: e.dir }); }
+    } else if (e.phase === "spark") { if (e.t <= 0) { go("ignite", e.gas.length * E.fire.catch + E.fire.burn); emit("ignite", { x: e.x, z: e.z }); } }
+    else if (e.phase === "ignite") {
+      const waiting = e.gas.filter((g) => g.burn === null); if (waiting.length && e.t <= E.fire.burn + (waiting.length - 1) * E.fire.catch) waiting[0].burn = E.fire.burn; // from its mouth outwards
+      if (e.gas.length) { e.end = e.gas.at(-1); return; } if (e.burnt) return go("recover", E.fire.recover); // one breath costs you one heart at most
+      const end = e.end; e.fire = { x: end.x, z: end.z, y: end.y, dir: { ...e.dir }, wait: E.fire.gather, t: E.fire.steer, tail: [], under: false }; go("steer", 0); emit("steer", { x: end.x, z: end.z });
+    } else if (e.phase === "steer") { if (d > 0.01) e.dir = toPlayer(); if (!e.fire) go("recover", E.fire.recover); } // out of breath, and easy to hit
+    else if (e.t <= 0) go("chase", 0); // wake, recover and stagger all end in a chase
+  }
+  // ----- fire, for an enemy with its armour off, in a level with enemy_fire. The gas is its own fuel, and the flame lasts only while it keeps breathing out -----
+
+  const passes = (e, x, z) => !inWay(e, cellAt(x, z), enemyStats.climb, enemyStats.climb); // gas and flame stop at whatever would stop an enemy: walls, gaps, ledges and raised blocks
+  function laneTo(e, to) { const d = gap2(e, to); for (let s = 0.1; s < d + 0.1; s += 0.1) { const k = Math.min(1, s / (d || 1)); if (!passes(e, e.x + (to.x - e.x) * k, e.z + (to.z - e.z) * k)) return false; } return true; } // with something in the way, even a block you're standing on, it charges instead and smashes the block
+  function laneFor(e, F, dir) {
+    const out = [];
+    for (let s = 0.1; out.length < F.puffs; s += 0.1) { const x = e.x + dir.x * s, z = e.z + dir.z * s; if (!passes(e, x, z)) break; if (s >= F.first + out.length * F.spacing - 1e-6) out.push({ x, z, y: top(cellAt(x, z)) }); }
+    return out;
+  }
+  function breatheOut(e, F) { // the first rush of gas shoves you back, and never hurts. It gives you room to see what's coming
+    const p = state.player, d = gap2(e, p); e.dir = d > 0.01 ? { x: (p.x - e.x) / d, z: (p.z - e.z) / d } : e.dir;
+    e.phase = "swell"; e.t = F.swell; e.burnt = false; e.press = F.press; e.gas = []; emit("swell", { x: e.x, z: e.z, dir: e.dir });
+    if (d < F.near && !p.rooted && !p.lost && !p.grab && !p.leap && !p.dash) p.push = { x: e.dir.x * F.shove, z: e.dir.z * F.shove, t: 0.2 };
+  }
+  const touches = (f, reach) => gap2(f, state.player) < reach + M.player.radius && feet(state.player) - f.y > -T, above = (f, F) => feet(state.player) - f.y >= F.flame_height;
+  function putOut(e) { emit("flame_out", { x: e.fire.x, z: e.fire.z, y: e.fire.y }); e.fire = null; }
+  function tendFire(e, dt, F) {
+    const p = state.player, f = e.fire;
+    for (const g of e.gas) { g.age += dt; if (g.burn > 0) { g.burn = Math.max(0, g.burn - dt); if (touches(g, F.spread) && !above(g, F) && hurt(e.dir, "heat")) e.burnt = true; } }
+    e.gas = e.gas.filter((g) => g.burn !== 0 && (g.burn > 0 || ["swell", "spark", "ignite"].includes(e.phase))); // stop it early and the gas drifts away unlit
+    if (!f) return;
+    if (e.phase !== "steer") return putOut(e); // hit it and the gas stops, so the flame has nothing left to burn
+    if (f.wait > 0) { f.wait -= dt; return; } // it draws the flame together first, which is your moment to move
+    if ((f.t -= dt) <= 0) return putOut(e);
+    const want = Math.atan2(p.z - f.z, p.x - f.x), was = Math.atan2(f.dir.z, f.dir.x), off = Math.atan2(Math.sin(want - was), Math.cos(want - was)), to = f.under ? was : was + Math.max(-F.turn * dt, Math.min(F.turn * dt, off)); // it turns wide, so stepping aside works
+    f.dir = { x: Math.cos(to), z: Math.sin(to) }; const x = f.x + f.dir.x * F.flame_speed * dt, z = f.z + f.dir.z * F.flame_speed * dt;
+    if (inWay({ ground: f.y }, cellAt(x, z), enemyStats.climb, enemyStats.climb)) return putOut(e);
+    if (!f.tail.length || gap2(f.tail[0], f) > 0.3) { f.tail.unshift({ x: f.x, z: f.z }); f.tail.length = Math.min(f.tail.length, 5); }
+    f.x = x; f.z = z; f.y = top(cellAt(x, z));
+    f.under = touches(f, F.flame_radius) && (f.under || above(f, F)); // jump as it reaches you and it runs on straight underneath, whichever way you were going
+    if (touches(f, F.flame_radius) && !f.under && hurt(f.dir, "heat")) putOut(e);
   }
   function wake(e) { if (e.phase === "sleep") { e.phase = "wake"; e.t = 0.7; emit("wake", { x: e.x, z: e.z }); } }
-  function hurt(e) {
+  function hurt(dir, element) { // says whether it landed
     const p = state.player;
-    if (p.hurt > 0 || p.safe > 0 || p.lost || state.mode !== "play") return;
+    if (p.hurt > 0 || p.safe > 0 || p.lost || state.mode !== "play") return false;
     p.hearts -= 1; p.hurt = M.player.hurt_pause;
-    p.push = { x: e.dir.x * 6, z: e.dir.z * 6, t: 0.18 }; p.grab = null;
+    p.push = { x: dir.x * 6, z: dir.z * 6, t: 0.18 }; p.grab = null;
+    if (p.rooted) { p.rooted = 0; emit("loose", { x: p.x, z: p.z }); } // Root holds you against a charge, but fire burns you loose
     emit("hurt", { x: p.x, z: p.z });
-    if (p.hearts > 0) takeIn(e.element ?? (e.armoured === false ? "heat" : null)); // with its armour off, an enemy is burning inside
+    if (p.hearts > 0) takeIn(element);
     if (p.hearts <= 0) { state.mode = "dead"; state.dead = 1.5; state.stats.falls += 1; emit("fell", { x: p.x, z: p.z }); }
+    return true;
   }
   function respawn() {
     Object.assign(state.player, state.checkpoint, { hearts: M.player.hearts, hurt: 1.5, push: null, cast: 0, bubble: 0, breath: 1, ...LANDED(), firm: { ...state.checkpoint }, glow: null }); state.live = [];
@@ -877,8 +932,9 @@ export function createGame({ levelData, material: studied, materials = [], metri
     wake(e);
     if (e.armoured) { emit("clang", at); return; }
     e.hp -= amount; e.flash = 0.2; emit("hit", at);
-    if (e.phase === "chase" || e.phase === "wake") { e.phase = "stagger"; e.t = enemyStats.stagger; } // it can't be stopped mid-attack
-    if (e.hp <= 0) { e.alive = false; emit("enemy_down", at); }
+    const fiery = level.fire; // with fire to show, the sword only makes it flinch in the middle of steering. Powers that stun or hold it still stop it at any time
+    if (fiery ? e.phase === "steer" : e.phase === "chase" || e.phase === "wake") { e.phase = "stagger"; e.t = enemyStats.stagger; } // it can't be stopped mid-attack
+    if (e.hp <= 0) { if (e.fire) putOut(e); e.gas = []; e.alive = false; emit("enemy_down", at); }
   }
 
   // ----- sparks and heat: metal that's live, and what you take in -----
@@ -900,7 +956,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     for (const l of state.live) {
       l.t -= dt;
       for (const e of state.enemies) if (e.alive && !l.hit.includes(e) && on(l, e)) { l.hit.push(e); zap(e, l.element, M.powers.conduct); if (e.armoured) emit("clang", { x: e.x, z: e.z }); }
-      if (!l.hit.includes(p) && !p.leap && !p.dash && on(l, p)) { l.hit.push(p); hurt({ dir: { x: -p.look.x, z: -p.look.z }, element: l.element }); }
+      if (!l.hit.includes(p) && !p.leap && !p.dash && on(l, p)) { l.hit.push(p); hurt({ x: -p.look.x, z: -p.look.z }, l.element); }
     }
     state.live = state.live.filter((l) => l.t > 0);
   }
@@ -1040,7 +1096,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     } else if (t.does === "lower") lower(t.cells[0]);
     else if (t.does === "spike") strike(t.foe, M.powers.block.damage);
     else if (t.does === "bridge") for (const c of t.cells) c.bridge = true;
-    else if (t.does === "strip") { t.foe.armoured = false; wake(t.foe); t.foe.phase = "stagger"; t.foe.t = enemyStats.stripped; }
+    else if (t.does === "strip") { t.foe.armoured = false; wake(t.foe); t.foe.phase = "stagger"; t.foe.t = level.fire ? enemyStats.fire.stripped : enemyStats.stripped; t.foe.hp = Math.max(t.foe.hp, healthOf(t.foe)); }
     else if (t.does === "gate") openGate(t.cells[0]);
     else if (t.does === "crumble") t.cells[0].broken = true;
     emit(t.does, { power, why: t.why, cells: t.cells.map((c) => c.i), x: t.at?.x ?? t.foe?.x ?? t.cells[0]?.x ?? p.x, z: t.at?.z ?? t.foe?.z ?? t.cells[0]?.z ?? p.z, dir: t.dir });
@@ -1244,8 +1300,8 @@ export function createGame({ levelData, material: studied, materials = [], metri
     select(power) { if (state.unlocked.includes(power)) { state.selected = power; return true; } return false; },
     takeEvents() { const e = events; events = []; return e; },
     layerOf, autoAim, aimable, swing, swingAim, ready, whyNot, hiding, tanked, lineNow, talkOn, skipTalk, storyEnds, storyRead,
-    get enemyStats() { return enemyStats; },
-    lighten(on) { enemyStats = on ? { ...M.enemy, ...M.enemy_light } : M.enemy; for (const e of state.enemies) e.hp = Math.min(e.hp, enemyStats.health); },
+    get enemyStats() { return enemyStats; }, healthOf,
+    lighten(on) { enemyStats = on ? { ...M.enemy, ...M.enemy_light, fire: { ...M.enemy.fire, ...M.enemy_light.fire } } : M.enemy; for (const e of state.enemies) e.hp = Math.min(e.hp, healthOf(e)); },
   };
 }
 

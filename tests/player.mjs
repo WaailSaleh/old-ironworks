@@ -84,6 +84,12 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
   const foe = state.enemies.find((e) => e.alive), awake = foe && foe.phase !== "sleep" && foe.phase !== "return";
 
   const phase = seen ?? foe?.phase; // what the player has had time to notice
+  if (awake && dodge && (["swell", "spark", "ignite"].includes(phase) || foe.gas.some((g) => g.burn > 0))) { // get out of its gas before it lights, then stay out
+    const x = p.x - foe.x, z = p.z - foe.z, along = x * foe.dir.x + z * foe.dir.z, off = x * -foe.dir.z + z * foe.dir.x;
+    if (along > 0 && Math.abs(off) < 1.05) { memo.aside ??= [1, -1].map((s) => ({ x: -foe.dir.z * s, z: foe.dir.x * s })).sort((a, b) => roomFor(game, b) - roomFor(game, a))[0]; return { move: memo.aside }; }
+    return near(p, foe) < 1.7 && state.swung <= 0 ? { swing: { x: foe.x, z: foe.z } } : { wait: true };
+  }
+  memo.aside = null;
   if (awake && dodge && (phase === "windup" || phase === "charge")) { // step sideways out of its line, towards open ground, and don't change your mind
     if (!memo.side) {
       const sides = [{ x: -foe.dir.z, z: foe.dir.x }, { x: foe.dir.z, z: -foe.dir.x }].map((v) => ({ v, room: roomFor(game, v) })).sort((a, b) => b.room - a.room);

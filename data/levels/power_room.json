@@ -10,6 +10,7 @@
     "break"
   ],
   "enemy_wakes_on": "break",
+  "enemy_fire": true,
   "test_room": true,
   "low_jump": true,
   "legend": {
@@ -76,9 +77,11 @@
     }
   ],
   "lines": {
-    "wake": "The Clinker is awake. Step aside when it rears back to charge.",
+    "wake": "The Clinker is awake. Step aside when it rears back.",
     "clang": "Its iron armour shrugs that off. Use Break on it first.",
-    "strip": "The armour is gone. Now swing your sword.",
+    "strip": "The armour is gone. Swing your sword, but keep clear of its gas.",
+    "swell": "That's fuel gas. It does nothing until it's lit, so get out of its way now.",
+    "steer": "Its breath feeds the flame and steers it. Keep moving, or hit the Clinker to cut off the gas.",
     "enemy_down": "The Clinker falls apart. Start over to bring it back."
   }
 }

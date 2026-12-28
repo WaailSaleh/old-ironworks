@@ -411,7 +411,32 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   const laneMap = texture(4, 64, (g) => { const f = g.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, "rgba(255,70,40,0)"); f.addColorStop(1, "rgba(255,70,40,.75)"); g.fillStyle = f; g.fillRect(0, 0, 4, 64); }, false), reach = game.metrics.enemy.charge_speed * game.metrics.enemy.charge_time;
   for (const a of foes) {
     a.pips = Array.from({ length: game.metrics.enemy.health }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.13), new THREE.MeshBasicMaterial({ toneMapped: false })); m.renderOrder = 2; scene.add(m); return m; });
-    const flat = new THREE.PlaneGeometry(0.8, reach); flat.translate(0, reach / 2, 0); flat.rotateX(-Math.PI / 2); a.lane = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ map: laneMap, transparent: true, depthWrite: false, toneMapped: false })); a.lane.renderOrder = 2; scene.add(a.lane);
+    const flat = new THREE.PlaneGeometry(0.8, reach); flat.translate(0, reach / 2, 0); flat.rotateX(-Math.PI / 2); a.lane = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ map: laneMap, transparent: true, depthWrite: false, toneMapped: false })); a.lane.renderOrder = 2; scene.add(a.lane); if (level.fire) a.fire = fuelAndFire();
+  }
+  // Its gas, once the armour is off, and the flame it steers. The shapes are made once and reused, with one light between them.
+  function fuelAndFire() {
+    const B = game.metrics.enemy.fire, ball = new THREE.IcosahedronGeometry(1, 1), many = (n, make) => Array.from({ length: n }, () => { const o = make(); o.visible = false; scene.add(o); return o; });
+    const cone = (r, h, colour) => { const g = new THREE.ConeGeometry(r, h, 6); g.translate(0, h / 2, 0); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour })); }, tongue = (size) => { const g = new THREE.Group(); for (const [r, h, x, z, colour] of [[0.3, 0.8, 0, 0, "#ff8a2b"], [0.17, 0.52, 0.17, 0.12, "#ffb03c"], [0.15, 0.46, -0.16, 0.14, "#ffb03c"], [0.13, 0.4, 0, 0.24, "#fff1c4"]]) { const m = cone(r * size, h * size, colour); m.position.set(x * size, 0, z * size); g.add(m); } return g; };
+    const cloud = () => { const m = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: "#d5e07c", transparent: true, opacity: 0.4, depthWrite: false })); m.renderOrder = 1; return m; }, ring = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ringMap, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 1; return m; }; // before the sprites, so they never hide anyone
+    const light = new THREE.PointLight("#ff8a35", 0, 6, 1.6); scene.add(light);
+    return { clouds: many(B.puffs, cloud), rings: many(B.puffs + 1, ring), burning: many(B.puffs, () => tongue(1)), head: many(1, () => tongue(1.15))[0], tail: many(5, () => tongue(0.85)), breath: many(5, cloud), light };
+  }
+  function drawFire(a, e, time, dt) {
+    const F = a.fire, B = game.enemyStats.fire, f = e.alive ? e.fire : null, flick = (i) => (calm ? 1 : 1 + Math.sin(time * 13 + i * 2.1) * 0.16 + Math.sin(time * 29 + i) * 0.07), hot = e.phase === "spark" && (calm || Math.floor(time * 16) % 2 === 0); // the gas glints just before it lights
+    F.clouds.forEach((m, i) => {
+      const g = e.alive ? e.gas[i] : null, lit = g?.burn > 0, r = F.rings[i], t = F.burning[i]; m.visible = !!g && !lit; r.visible = !!g; t.visible = lit; if (!g) return;
+      const size = B.spread * clamp(g.age / 0.25, 0.2, 1), sway = calm ? 0 : Math.sin(time * 3 + i * 1.7) * 0.05;
+      m.position.set(g.x, yOf(g.y) + 0.34 + sway, g.z); m.scale.set(size, size * 0.72, size); m.material.color.set(hot ? "#ffc14d" : "#d5e07c"); m.material.opacity = hot ? 0.7 : 0.45;
+      r.position.set(g.x, yOf(g.y) + 0.03, g.z); r.scale.setScalar(size * 2); r.rotation.z = yaw; r.material.color.set(lit || e.phase !== "swell" ? "#ff6a2b" : "#e9f28f"); r.material.opacity = 0.9;
+      if (lit) { t.position.set(g.x, yOf(g.y), g.z); t.rotation.y = yaw; t.scale.set(1, flick(i) * clamp(g.burn / 0.15, 0.2, 1), 1); if (Math.random() < dt * 14) burst(g.x, yOf(g.y) + 0.5, g.z, FX.ember); }
+    });
+    const mark = F.rings.at(-1), lit = e.alive && e.gas.find((g) => g.burn > 0); F.head.visible = mark.visible = !!f; F.light.intensity = f || lit ? 6 * flick(3) : 0; if (f || lit) F.light.position.set((f ?? lit).x, yOf((f ?? lit).y) + 0.9, (f ?? lit).z);
+    F.tail.forEach((m, i) => { const at = f?.tail[i]; m.visible = !!at; if (!at) return; const size = 0.85 - i * 0.15; m.position.set(at.x, yOf(f.y), at.z); m.rotation.y = yaw; m.scale.set(size, size * flick(i), size); });
+    F.breath.forEach((m, i) => { m.visible = !!f; if (!f) return; const k = ((calm ? 0 : time * 0.9) + i / 5) % 1, size = 0.13 + 0.12 * Math.sin(k * Math.PI); m.position.set(e.x + (f.x - e.x) * k, yOf(f.y) + 0.5 - k * 0.25, e.z + (f.z - e.z) * k); m.scale.setScalar(size); }); // the gas that keeps it going
+    if (!f) return;
+    const grow = clamp(1 - f.wait / B.gather, 0.35, 1); F.head.position.set(f.x, yOf(f.y), f.z); F.head.rotation.y = yaw; F.head.scale.set(grow, grow * flick(1), grow);
+    mark.position.set(f.x, yOf(f.y) + 0.03, f.z); mark.rotation.z = yaw; mark.scale.setScalar(1 + (f.wait > 0 && !calm ? f.wait : 0)); mark.material.color.set(f.wait > 0 ? "#ffd27a" : "#ff6a2b"); mark.material.opacity = 0.9;
+    if (Math.random() < dt * 20) burst(f.x, yOf(f.y) + 0.6, f.z, FX.ember);
   }
 
   // ----- conjured metal: glows hot when it appears, then cools -----
@@ -641,6 +666,11 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (e.type === "brace") { burst(e.x, y(e.x, e.z) + 0.6, e.z, { ...FX.sand, n: 30 }); shake = 0.24; }
     if (e.type === "unlock" && state.study) { const s = state.study; for (const up of [2, 4]) burst(s.x, yOf(game.cellAt(s.x, s.z).height) + 0.8, s.z + 0.3, { ...FX.spark, n: 30, up, life: 0.9, colours: ["#fff1c4", "#ffc14d", "#ffe08a"] }); }
     if (e.type === "crash") { burst(e.x, y(e.x, e.z) + 0.4, e.z, { ...FX.spark, n: 30, colours: ["#c3ced8", "#8b99a8", "#fff1c4"], size: 0.1 }); shake = 0.26; }
+    if (e.type === "swell") burst(e.x + e.dir.x * 0.6, y(e.x, e.z) + 0.5, e.z + e.dir.z * 0.6, { ...FX.air, colours: ["#d5e07c", "#eef3b4", "#b9c65a"], n: 22, speed: 2.4 });
+    if (e.type === "spark") burst(e.x + e.dir.x * 0.6, y(e.x, e.z) + 0.7, e.z + e.dir.z * 0.6, { ...FX.spark, n: 20, speed: 1.6 });
+    if (e.type === "ignite") shake = 0.12;
+    if (e.type === "flash") for (const g of e.at) burst(g.x, yOf(g.y) + 0.4, g.z, { ...FX.spark, n: 18, up: 4, size: 0.11 });
+    if (e.type === "flame_out") burst(e.x, yOf(e.y) + 0.3, e.z, { ...FX.dust, colours: ["#6b5a58", "#8a7672", "#ff8a2b"], n: 12 });
     if (e.type === "thud") { burst(e.x, y(e.x, e.z) + 0.3, e.z, FX.dust); shake = 0.16; }
     if (e.type === "fizzle") burst(e.x, yOf(state.player.ground) + 0.5, e.z, { ...FX.dust, n: 4 });
     if (e.type === "test") { studyCast = 0.45; const s = studies.find((s) => s.name === e.name); TOOLS[e.tool](s); }
@@ -706,17 +736,18 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
 
     // enemies
     state.enemies.forEach((e, i) => {
-      const a = foes[i], E = game.enemyStats, there = e.alive && !game.hiding(e); a.mesh.visible = a.blob.visible = there; // someone in the dark, out of your light, isn't drawn at all
+      const a = foes[i], E = game.enemyStats, health = game.healthOf(e), there = e.alive && !game.hiding(e); a.mesh.visible = a.blob.visible = there; // someone in the dark, out of your light, isn't drawn at all
       a.lane.visible = there && e.phase === "windup" && e.t < E.commit + 0.1;
-      a.pips.forEach((m, n) => { m.visible = there && !e.armoured && n < E.health; m.material.color.set(n < e.hp ? "#ff8a2b" : "#4a2c33"); m.scale.y = tall(); const along = (n - (E.health - 1) / 2) * 0.21; m.rotation.y = yaw; m.position.set(e.x + right.x * along + near.x * 0.02, yOf(e.ground) + 1.95, e.z + right.z * along + near.z * 0.02); });
+      a.pips.forEach((m, n) => { m.visible = there && !e.armoured && n < health; m.material.color.set(n < e.hp ? "#ff8a2b" : "#4a2c33"); m.scale.y = tall(); const along = (n - (health - 1) / 2) * 0.21; m.rotation.y = yaw; m.position.set(e.x + right.x * along + near.x * 0.02, yOf(e.ground) + 1.95, e.z + right.z * along + near.z * 0.02); });
       if (shells[i]) shells[i].visible = there && e.armoured;
+      if (a.fire) drawFire(a, e, time, dt);
       if (!there) return;
       const across = toScreen(e.dir, quarter).x; a.flip = quarter === 0 ? e.flip : Math.abs(across) > 0.15 ? across < 0 : !!a.flip;
       const name = (e.armoured && !level.cover) || level.plain ? "enemy_armoured" : "enemy_bare", up = settle(a, e.ground), asleep = e.phase === "sleep";
-      a.show(name, e.flash > 0 || e.phase === "stagger" ? "hit" : e.phase === "windup" || e.phase === "wake" ? "windup" : asleep ? "sleep" : `walk_${Math.floor(time * (e.phase === "charge" ? 14 : 6)) % 2}`, a.flip);
+      a.show(name, e.flash > 0 || e.phase === "stagger" ? "hit" : ["windup", "wake", "swell", "spark", "ignite", "steer"].includes(e.phase) ? "windup" : asleep ? "sleep" : `walk_${Math.floor(time * (e.phase === "charge" ? 14 : 6)) % 2}`, a.flip);
       const jig = e.phase === "windup" ? Math.sin(time * 60) * 0.03 : 0;
       a.mesh.position.set(e.x + right.x * jig, up, e.z + right.z * jig); a.mesh.scale.y = tall() * (asleep ? 0.97 + Math.sin(time * 2) * 0.03 : e.phase === "charge" ? 0.92 : 1);
-      if (asleep && (a.snore = (a.snore ?? 0) - dt) <= 0) { a.snore = 1.1; const z = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: snore, alphaTest: 0.5, toneMapped: false })), from = a.flip ? -0.5 : 0.5; later(z, 2, (k) => { const along = from + Math.sin(k * 5) * 0.1; z.rotation.y = yaw; z.position.set(e.x + right.x * along + near.x * 0.05, up + 0.95 + k * 1.1, e.z + right.z * along + near.z * 0.05); const size = k < 0.15 || k > 0.85 ? 0.6 : 1; z.scale.set(size, size * tall(), 1); }); }
+      if (asleep && (a.snore = (a.snore ?? 0) - dt) <= 0) { a.snore = 1.1; const z = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: snore, alphaTest: 0.5, toneMapped: false })), from = a.flip ? -0.5 : 0.5; later(z, 2, (k) => { z.visible = state.enemies[i].alive && state.enemies[i].phase === "sleep" && !game.hiding(state.enemies[i]); const along = from + Math.sin(k * 5) * 0.1; z.rotation.y = yaw; z.position.set(e.x + right.x * along + near.x * 0.05, up + 0.95 + k * 1.1, e.z + right.z * along + near.z * 0.05); const size = k < 0.15 || k > 0.85 ? 0.6 : 1; z.scale.set(size, size * tall(), 1); }); }
       a.mat.color.set(e.chill > 0 ? "#a5d8ec" : asleep ? "#a89da6" : e.phase === "windup" && (calm || Math.floor(time * 16) % 2) ? "#ffb38a" : "#ffffff"); a.blob.position.set(e.x, up + 0.02, e.z + 0.03);
       a.lane.position.set(e.x, up + 0.03, e.z); a.lane.rotation.y = Math.atan2(-e.dir.x, -e.dir.z);
       if (shells[i]) { shells[i].position.set(e.x + right.x * jig, up, e.z + right.z * jig); shells[i].rotation.y = yaw; }

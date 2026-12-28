@@ -34,7 +34,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `data/map.json`, `data/people.json` | The places on the map, and who can speak |
 | `data/scenes/`, `data/looks.json` | Places only seen in a memory; colours, light and fog |
 | `data/game.json` | The name. `materials` lists every material you can carry, in the order they show. `first_level` starts a new game, `old_level` is where saves from before the map belong |
-| `data/metrics.json` | Every speed, reach, timing and health number. `carry` is how much you can hold, all materials together. `enemy_light` is the gentler enemy for touch screens |
+| `data/metrics.json` | Every speed, reach, timing and health number. `carry` is how much you can hold, all materials together. `enemy_light` is the gentler enemy for touch screens. `fire` inside each enemy is for a bare one where the level has `enemy_fire` |
 | `data/powers.json` | Names and instructions for the powers |
 | `data/sprites.json` | Pixel art as text. Generated: edit `tools/sprites/`, never this file |
 | `src/rules.js` | The whole game with no graphics. Runs in Node |
@@ -109,6 +109,7 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - `gust` and `quicksand` floors need Root and Dash (`HAZARDS` in `src/rules.js`). `waysFrom` knows them, and Burst, so change both. `tests/oasis.test.mjs` checks each one with and without its power.
 - `hollow`, `plug` and `timber` need Mark, Press, and Burn with Bubble. `waysFrom` knows them, and `trapsIn` knows a mark gets you out of a hollow. Mark can only take you back to where you've stood, so it never opens a new way. `tests/carbon.test.mjs` checks each one with and without its power.
 - Charcoal (`tendCoals` in `src/rules.js`) takes its flame from `flames()`. A new kind of fire goes in there, and Burn works with it.
+- `enemy_fire` in a level file lets an enemy that has lost its armour breathe gas, light it and steer the flame. It works in any level. Sword hits stop the enemy only while it steers, so the sword alone can't beat it before it lights its gas. Dash, Burst, Root and oxygen pockets can. After each breath it walks into sword reach and waits (`press`, `close` and `linger`), so somebody who stands still can win too. If a wall or block is in the way, or it has no room to breathe out, it charges instead, so standing on a block is no hiding place. Without it, and while armoured, nothing changes: `tests/fire.test.mjs` checks each of these.
 - A cell's `roof` is a height you can't rise past or come in above. `waysFrom` knows it too. The pipes at the ironworks are all that stops Burst from skipping Block: `tests/home.test.mjs` checks it.
 - Sparks, heat and wire (`CHARGED` in `src/rules.js`): `waysFrom` swings from hooks with `swingPath`, the same function the game uses, and opens doors with `doorOpens`. If you change how far a glow or a wire takes you, `tests/currents.test.mjs` checks both.
 - `solveLevel` also proves that a talk named in `exit_needs` can happen. A scene with `needs` waits until they're all true.

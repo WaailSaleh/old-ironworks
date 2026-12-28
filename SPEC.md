@@ -229,7 +229,7 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `pit` cells put you back on the last solid ground. `water` cells need `water_level`, in steps, and their height is the bed.
 - `stale`, `current` and `undertow` cells are water that only Bubble, Dash and Slow fall get through. `current` in the level is the way it pushes, as `[x, z]`. Its speeds are in `data/metrics.json`.
 - `gust` cells blow you along `wind`, as `[x, z]`, and only Root holds. `quicksand` cells swallow anyone who doesn't Dash.
-- `hollow` cells are low ground with no way up but Mark. Go down without a mark and you're put back. Make them deeper than Burst's 3 steps, or it gets you out too. `plug` cells are solid stone that only Press splits. `timber` cells are charred logs that only a blaze burns, so they need Burn, Bubble and a `fire` cell beside them. One go clears every cell that touches.
+- `hollow` cells are low ground with no way up but Mark. Go down without a mark and you're put back. Make them deeper than Burst's 3 steps, or it gets you out too. `plug` cells are solid stone that only Press splits. `timber` cells are charred logs that only a blaze burns, so they need Burn, Bubble, and a `fire` cell beside them with solid floor to leave the charcoal on, all on the side you come from. One go clears every cell that touches.
 - `enemy_cover` set to `true` makes an enemy's armour stone, so Press cracks it and Break doesn't.
 - `roofs` are low roofs, each with an `area` as `[column, row, column, row]` and a height `at`, in steps. There's no bursting under one, and you can't come in from above it.
 - `rail` cells are floor with metal in it. A rail that touches a `coil` carries a spark, and one that touches a `fire` carries heat.
@@ -299,7 +299,7 @@ You approve facts, art and tools, judge the fun, and merge.
 - `inventory` holds a count for each material's id. A save from before it was added starts with an empty one and loses nothing else. A count that isn't a whole number, is below 0, or isn't for a material in the game is dropped. If the rest add up to more than the total, they're dealt out again, one of each in turn, until it's full. So small amounts are kept whole, and the big ones are cut.
 - Starting a place over keeps your whole inventory. Look at this again once a place has something to collect, or players could collect it twice.
 - A lesson, a question and a talk are saved halfway, and come back at the same spot with the same answers in the same order.
-- The spot you've marked is saved in `mark`, which can be left out. A mark that's damaged, or isn't on solid ground, is dropped. Charcoal isn't saved. Timber that had caught comes back burned.
+- The spot you've marked is saved in `mark`, which can be left out. A mark that's damaged, or isn't on solid ground, is dropped. A Block raised on it doesn't count against it. Charcoal isn't saved. Timber that had caught comes back burned.
 - Finishing a place keeps it. You can walk round it again.
 - A damaged save never stops the game. What can't be read is dropped, and the rest is kept.
 - With the game open in two tabs, the one that didn't save last stops saving and says so.

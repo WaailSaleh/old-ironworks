@@ -39,7 +39,7 @@
                 "Its layers slip over each other",
                 "Its grains are round like beads",
                 "It melts as soon as it is rubbed",
-                "It holds a little water inside"
+                "It turns to oil when it is rubbed"
               ],
               "answer": 0,
               "why": "Graphite is made of flat layers that slide past each other easily, so it makes a good dry lubricant."
@@ -128,7 +128,7 @@
         {
           "id": "carbon.2.a",
           "test": "strike",
-          "observe": "You set its point on the rock and tap. The rock cracks. The point has no scratch on it.",
+          "observe": "You tap the rock with its point. A chip of rock flies off. The point has no scratch on it.",
           "text": "Diamond is the hardest material we know of. Industrial diamonds are used to cut rock and to drill through it.",
           "source": "https://periodic-table.rsc.org/element/6/carbon",
           "source_name": "Royal Society of Chemistry",
@@ -164,9 +164,9 @@
           "id": "carbon.2.b",
           "test": "heat",
           "observe": "The flame warms it and nothing changes. A fire like this could never have made it.",
-          "text": "Diamonds in nature need extreme pressure to form. The Earth only squeezes that hard more than 150 km down.",
-          "source": "https://rocksminerals.flexiblelearning.auckland.ac.nz/minerals/diamond.html",
-          "source_name": "University of Auckland",
+          "text": "Natural diamonds need extreme pressure to form. The Earth usually squeezes that hard only about 150 km down or deeper.",
+          "source": "https://courseware.e-education.psu.edu/courses/earth105new/content/lesson11/07.html",
+          "source_name": "Penn State",
           "approved": false,
           "questions": [
             {
@@ -179,11 +179,11 @@
                 "Bright light"
               ],
               "answer": 0,
-              "why": "Natural diamonds form under extreme pressure, more than 150 km down. A forge has heat, but nothing like that squeeze."
+              "why": "Natural diamonds form under extreme pressure, usually 150 km down or deeper. A forge has heat, but nothing like that squeeze."
             },
             {
               "id": "carbon.2.b.q2",
-              "prompt": "A miner says these diamonds formed right here, just under the grass. Why is he wrong?",
+              "prompt": "A miner says these diamonds formed right here, just under the grass. Why is that wrong?",
               "options": [
                 "The pressure here is too low",
                 "The soil here is too damp",
@@ -191,7 +191,7 @@
                 "The air here is too thin"
               ],
               "answer": 0,
-              "why": "Diamonds need the extreme pressure found more than 150 km down. They formed there and were moved later."
+              "why": "Natural diamonds usually form 150 km down or deeper, where the pressure is extreme. These were carried up later."
             }
           ]
         },
@@ -243,7 +243,7 @@
           "id": "carbon.3.a",
           "test": "strike",
           "observe": "It snaps with a dry crack. Black all the way in, with no fresh wood left.",
-          "text": "Heat wood with very little air and it smoulders instead of burning up. Water and gases are driven out, and what stays is charcoal, nearly pure carbon.",
+          "text": "Heat wood with very little air and it smoulders instead of burning up. Water and gases are driven out, and what stays is charcoal, which is mostly carbon.",
           "source": "https://engr.psu.edu/MTAH/essays/making_charcoal.htm",
           "source_name": "Penn State Engineering",
           "approved": false,
@@ -255,7 +255,7 @@
                 "Cover it so little air gets in",
                 "Fan it so the flames grow tall",
                 "Spread it out so the wind helps",
-                "Soak it until the fire is out"
+                "Leave it open until it burns out"
               ],
               "answer": 0,
               "why": "With little air, the wood smoulders and leaves charcoal. With plenty, it burns away to ash."
@@ -265,12 +265,12 @@
               "prompt": "A log was baked under hot mud and came out as charcoal. What did the heat drive out of the wood?",
               "options": [
                 "Water and gases",
-                "Most of its carbon",
+                "All of its carbon",
                 "Iron and copper",
                 "Sand and clay"
               ],
               "answer": 0,
-              "why": "Heat drives the water and gases out of the wood. The carbon stays behind, and that is the charcoal."
+              "why": "Heat drives water and gases out of the wood. Much of the carbon stays behind, and that is what charcoal is mostly made of."
             }
           ]
         },
@@ -278,19 +278,19 @@
           "id": "carbon.3.b",
           "test": "heat",
           "observe": "In air, it glows a slow orange. You let oxygen flow over it, and it bursts into bright flame.",
-          "text": "Charcoal burns slowly in air, with an orange glow. In pure oxygen it burns fast, with a bright flame. Powdered charcoal may even explode.",
+          "text": "Charcoal burns slowly in air, with an orange glow. In pure oxygen it burns fast, with a bright flame. That makes pure oxygen dangerous near a fire.",
           "source": "https://van.physics.illinois.edu/ask/listing/1546",
           "source_name": "University of Illinois",
           "approved": false,
           "questions": [
             {
               "id": "carbon.3.b.q1",
-              "prompt": "A lump of charcoal is glowing orange. How do you make it flare up?",
+              "prompt": "A lump of charcoal is glowing orange. Which of these would make it flare up?",
               "options": [
-                "Give it pure oxygen",
-                "Give it carbon dioxide",
-                "Bury it in fine sand",
-                "Seal it in a jar"
+                "Pure oxygen",
+                "Carbon dioxide",
+                "A layer of fine sand",
+                "A sealed jar"
               ],
               "answer": 0,
               "why": "Charcoal burns much faster in pure oxygen than in air. The other three would starve it."
@@ -313,7 +313,7 @@
           "id": "carbon.3.c",
           "test": "look",
           "observe": "Where the air got in, only white ash is left. Where mud sealed the log, it is still black.",
-          "text": "A fire needs fuel, heat and oxygen. Take one away and it goes out. In nature, the heat that starts it comes from lightning or lava.",
+          "text": "A fire needs fuel, heat and oxygen. Take one away and it goes out. In nature, the heat that starts it usually comes from lightning or lava.",
           "source": "https://www.nps.gov/articles/wildlandfire-facts-fuel-heat-oxygen.htm",
           "source_name": "U.S. National Park Service",
           "approved": false,
@@ -337,7 +337,7 @@
                 "Smother it with dirt",
                 "Blow on it steadily",
                 "Add some dry leaves",
-                "Break it into bits"
+                "Pile more charcoal on it"
               ],
               "answer": 0,
               "why": "Dirt keeps oxygen away, and a fire can't go on without it. The others give it more air or more fuel."

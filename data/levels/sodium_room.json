@@ -2,17 +2,22 @@
   "schema_version": 1,
   "id": "sodium_room",
   "title": "Sodium room",
-  "intro": "A lamp for dark places, ready to use.",
+  "intro": "A lamp and a pebble, ready to use.",
   "material": null,
   "powers": [
     "bubble",
-    "lamp"
+    "lamp",
+    "pebble"
   ],
   "enemy_wakes_on": "lamp",
   "enemy_plain": true,
   "test_room": true,
   "dark_areas": [
     [7, 0, 16, 6]
+  ],
+  "puddles": [
+    [20, 2, 22, 4],
+    [27, 2, 27, 4]
   ],
   "legend": {
     "#": "wall",
@@ -21,25 +26,26 @@
     "o": "pit",
     "P": "player",
     "E": "enemy",
-    "X": "exit"
+    "X": "exit",
+    "C": "brittle"
   },
   "ground": [
-    "#######################",
-    "#,.....,..o......,...,#",
-    "#.......o.o...E.......#",
-    "#..P....o.o.o..o....X.#",
-    "#...........o..o......#",
-    "#,...,...o.......,.,..#",
-    "#######################"
+    "###################################",
+    "#,.....,..o......,....,.....C....,#",
+    "#.......o.o...E...,.........C.....#",
+    "#..P....o.o.o..o.....E......C...X.#",
+    "#...........o..o............C.....#",
+    "#,...,...o.......,.,......,.C,.,..#",
+    "###################################"
   ],
   "height": [
-    "33333333333333333333333",
-    "31111111111111111111113",
-    "31111111111111111111113",
-    "31111111111111111111113",
-    "31111111111111111111113",
-    "31111111111111111111113",
-    "33333333333333333333333"
+    "33333333333333333333333333333333333",
+    "31111111111111111111111111111111113",
+    "31111111111111111111111111111111113",
+    "31111111111111111111111111111111113",
+    "31111111111111111111111111111111113",
+    "31111111111111111111111111111111113",
+    "33333333333333333333333333333333333"
   ],
   "goals": [
     {
@@ -53,9 +59,24 @@
       "mark": [17, 5]
     },
     {
+      "until": "used:splosh",
+      "text": "Pebble: throw one into the puddle that the enemy stands in.",
+      "mark": [21, 3]
+    },
+    {
+      "until": "used:kept",
+      "text": "Bubble over a puddle, then a Pebble into the bubble. It stays dry.",
+      "mark": [27, 3]
+    },
+    {
+      "until": "brittle",
+      "text": "Use Pebble again to pop it. The wall of salt is cracked.",
+      "mark": [28, 3]
+    },
+    {
       "until": "exit",
       "text": "Try anything you like. The light is the way out.",
-      "mark": [20, 3]
+      "mark": [32, 3]
     }
   ],
   "lines": {
@@ -65,6 +86,8 @@
     "rescued": "Back to solid ground.",
     "wake": "It heard you.",
     "enemy_down": "It falls apart. Start over to bring it back.",
-    "gasp": "Out of breath. Swim up."
+    "gasp": "Out of breath. Swim up.",
+    "breach": "The cracked salt comes down.",
+    "kept": "It's dry in there. Use Pebble again to pop the bubble."
   }
 }

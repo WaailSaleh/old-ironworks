@@ -156,10 +156,16 @@ function downTheMine(game, memo) {
     if (["windup", "charge"].includes(foe.phase)) { memo.side ??= [{ x: -foe.dir.z, z: foe.dir.x }, { x: foe.dir.z, z: -foe.dir.x }].sort((a, b) => roomFor(game, b) - roomFor(game, a))[0]; return { move: memo.side }; }
     memo.side = null; if (near(p, foe) < 1.7) return state.swung > 0 ? { wait: true } : { swing: { x: foe.x, z: foe.z } }; const move = walkTo(game, foe, 1.4); if (move) return { move };
   }
-  const from = (x, then, dir = 1) => { const spot = { x, z: mark.z }; if (game.cellAt(p.x, p.z) !== game.cellAt(x, mark.z) || Math.abs(p.x - x) > 0.25 || Math.abs(p.z - mark.z) > 0.3) return travel(game, spot, memo).move ? travel(game, spot, memo) : { wait: true }; return p.look.x * dir < 0.9 ? { move: { x: dir, z: 0 } } : then(); };
+  const from = (x, then) => { // stand here, look right, then do it
+    const spot = { x, z: mark.z }, off = Math.max(Math.abs(p.x - x), Math.abs(p.z - mark.z)); if (off > 0.4) memo.back = true; else if (off < 0.1) memo.back = false; // walk all the way back, or you'd turn round at the edge for ever
+    return memo.back ? travel(game, spot, memo) : p.look.x < 0.9 ? { move: { x: 1, z: 0 } } : then();
+  };
   if (value === "lamp") return near(p, mark) > 0.4 ? travel(game, mark, memo) : use("lamp", { x: p.x + 1, z: p.z });
   if (!state.lit && game.ready("lamp") && p.x < level.gloomy[0].x) return use("lamp", { x: p.x + 1, z: p.z }); // it went out on the way back
   if (kind === "column") return travel(game, mark, memo);
+  if (value === "splosh") return from(18.5, () => use("pebble", mark)); // into the puddle, from where it can't reach you
+  const wet = { x: 27.5, z: 3.5 }; if (value === "kept") return from(24.5, () => (state.pebbles.length || state.pockets.some((k) => k.age < 0.4) ? { wait: true } : use(state.pockets.length ? "pebble" : "bubble", wet)));
+  if (kind === "brittle") return from(24.5, () => (state.pebbles.length ? { wait: true } : use("pebble", wet))); // pops the one that's waiting
   return travel(game, level.exit, memo);
 }
 // A room full of moves: use each one where its hint points, then get past the enemy by rooting it.

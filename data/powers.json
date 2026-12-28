@@ -157,5 +157,21 @@
       "bright": "It's bright enough here. Save it for the dark.",
       "lit": "Your lamp is already lit."
     }
+  },
+  "pebble": {
+    "name": "Pebble",
+    "element": "Sodium",
+    "symbol": "Na",
+    "type": "Fight",
+    "short": "Thrown into water, it bursts.",
+    "how": [
+      "Throw it into water to hurt whoever is close. On dry ground it only fizzles.",
+      "Throw it into a bubble to keep it dry. Use it again to pop the bubble.",
+      "Stand well back. The blast throws you off your feet."
+    ],
+    "fails": {
+      "dry": "It only fizzles on dry ground. Aim for water.",
+      "wet": "It has to stay dry in your hand. Get out of the water first."
+    }
   }
 }

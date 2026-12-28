@@ -963,6 +963,30 @@
     ]
    }
   },
+  "icon_pebble": {
+   "w": 16,
+   "h": 16,
+   "frames": {
+    "0": [
+     "......kkkkk.....",
+     "....kkPWWPpk....",
+     "...kPWWPPppok...",
+     "...kPWPPppook...",
+     "..kPPPPpppoOk...",
+     "..kpPPpppooOk...",
+     "..kpppppooOk....",
+     "...kooooOOk.....",
+     "....kkkkkk......",
+     "..L........L....",
+     ".L..L.LL.L..L...",
+     ".l.LlLWWLlL.l...",
+     "..llLWLLWLll....",
+     ".mllllLLllllm...",
+     "..mmllllllmm....",
+     "....mmmmmm......"
+    ]
+   }
+  },
   "heart": {
    "w": 11,
    "h": 10,

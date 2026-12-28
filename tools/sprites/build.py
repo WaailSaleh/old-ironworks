@@ -23,6 +23,7 @@ SPRITES = {
     "icon_break": (16, 16, {"0": icons.BREAK}),
     **{f"icon_{n}": (16, 16, {"0": getattr(icons, n.upper())}) for n in ("bubble", "stream", "drift", "root", "dash", "burst")},
     "icon_lamp": (16, 16, {"0": icons.LANTERN}),
+    "icon_pebble": (16, 16, {"0": icons.PEBBLE}),
     "heart": (11, 10, {"full": icons.HEART_FULL, "empty": icons.HEART_EMPTY}),
     **{f"key_{n}": (len(art[0]), len(art), {"0": art}) for n in ("lock", "jump", "turn", "help", "close", "grid", "lamp") for art in [getattr(icons, n.upper())]},
     "figure": (20, 28, {"0": people.FIGURE}),
@@ -68,7 +69,7 @@ def sheet(path, scale):
     rows.append([("bare " + k, v) for k, v in enemy.FRAMES_B.items()])
     rows.append([("icon_block", icons.BLOCK), ("icon_shape", icons.SHAPE), ("icon_break", icons.BREAK),
                  *[(f"icon_{n}", getattr(icons, n.upper())) for n in ("bubble", "stream", "drift", "root", "dash", "burst")],
-                 ("icon_lamp", icons.LANTERN),
+                 ("icon_lamp", icons.LANTERN), ("icon_pebble", icons.PEBBLE),
                  ("heart full", icons.HEART_FULL), ("heart empty", icons.HEART_EMPTY)])
     rows.append([("figure", people.FIGURE), ("smith", people.SMITH), ("woman", people.WOMAN), *[(f"key_{n}", getattr(icons, n.upper())) for n in ("lock", "jump", "turn", "help", "close", "grid", "lamp")]])
     W = max(sum(len(f[0]) * scale + pad for _, f in r) for r in rows) + pad

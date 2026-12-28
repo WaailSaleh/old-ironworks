@@ -1,4 +1,4 @@
-// The sodium powers: a lamp for dark places.
+// The sodium powers: a lamp for dark places, and a pebble that bursts in water.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, readSave, solveLevel } from "../src/rules.js";
@@ -51,6 +51,53 @@ test("lamp: falling with your last heart in the dark brings you back lit", () =>
 test("lamp: the level check knows the dark needs it, and that nothing else gets you through", () => {
   assert.equal(check({ ...LOW, powers: ["lamp"] }).ok, true); const others = ["bubble", "stream", "drift", "root", "dash", "burst"]; assert.equal(check({ ...LOW, powers: others }).ok, false); assert.equal(solveLevel(parseLevel({ ...LOW, powers: others }), metrics, null, true).exit, false);
   assert.throws(() => parseLevel({ ...LOW, dark_areas: [[1, 1, 2, 1]] }), /dark/);
+});
+
+// ----- the pebble -----
+const pond = (more) => createGame({ levelData: small(["#############", "#P....E....X#", "#...........#", "#############"], { powers: ["bubble", "pebble"], enemy_plain: true, puddles: [[5, 1, 7, 2]], ...more }), metrics });
+const WALLED = small(["#########", "#P....B.#", "#.....BX#", "#########"], { powers: ["pebble"], puddles: [[5, 1, 5, 2]] });
+const throws = (game, x, z, n = 40) => { const t = use(game, "pebble", x, z); return [t, steps(game, n)]; };
+
+test("pebble: it bursts in water, hurts and stuns whoever is close, and wakes them", () => {
+  const game = pond(), e = game.state.enemies[0]; put(game, 2.5, 1.5); const [t, said] = throws(game, 6.5, 1.5, 24); assert.equal(t.does, "toss"); assert.ok(said.includes("splosh"));
+  assert.equal(e.hp, metrics.enemy.health - P.pebble.damage); assert.equal(e.phase, "stagger"); assert.equal(game.state.player.hearts, metrics.player.hearts);
+});
+test("pebble: on dry ground it only fizzles, says why, and hurts nobody", () => {
+  const game = pond({ puddles: [] }), e = game.state.enemies[0]; put(game, 2.5, 1.5); assert.equal(game.ready("pebble"), false); assert.equal(game.whyNot("pebble"), "dry");
+  const [t, said] = throws(game, 6.5, 1.5); assert.deepEqual([t.ok, t.why], [false, "dry"]); assert.ok(said.includes("fizzle") && said.includes("dud") && !said.includes("splosh")); assert.equal(e.hp, metrics.enemy.health); assert.equal(game.state.uses.pebble, undefined);
+});
+test("pebble: a raised block or a finished bridge keeps the water off it", () => {
+  const game = pond(); put(game, 2.5, 1.5); assert.equal(game.target("pebble", { x: 5.5, z: 2.5 }).ok, true); game.cellAt(5.5, 2.5).block = true; assert.equal(game.target("pebble", { x: 5.5, z: 2.5 }).why, "dry");
+});
+test("pebble: a bubble keeps it dry until you use it again, wherever you've gone and wherever you point", () => {
+  const game = alone(pond()); put(game, 2.5, 1.5); use(game, "bubble", 6.5, 1.5); steps(game, 30); assert.ok(throws(game, 6.5, 1.5)[1].includes("kept")); assert.equal(game.state.pockets.length, 1);
+  assert.ok(!steps(game, 60 * (metrics.powers.pocket.time + 1)).includes("splosh"), "it outlasts an ordinary pocket"); put(game, 10.5, 2.5); assert.equal(game.ready("pebble"), true);
+  const [t, said] = throws(game, 11.5, 2.5, 3); assert.equal(t.does, "prick"); assert.ok(said.includes("prick") && said.includes("splosh")); assert.deepEqual([game.state.pockets.length, game.state.kept], [0, null]);
+});
+test("pebble: left too long, the bubble gives out and the pebble drops by itself. Over dry ground nothing happens", () => {
+  for (const [puddles, end, not] of [[[[5, 1, 7, 2]], "splosh", "dud"], [[], "dud", "splosh"]]) { const game = alone(pond({ puddles })); put(game, 2.5, 1.5); use(game, "bubble", 6.5, 1.5); steps(game, 30); const said = [...throws(game, 6.5, 1.5)[1], ...steps(game, 60 * (P.pebble.keep + 1))]; assert.ok(said.includes("kept") && said.includes(end) && !said.includes(not)); }
+});
+test("pebble: it brings down a cracked wall of salt with water at its foot. The sword, a flame's pocket and a dry throw don't", () => {
+  const game = createGame({ levelData: WALLED, metrics }), wall = game.level.cells.filter((c) => c.kind === "brittle"); put(game, 4.5, 1.5); game.state.swung = 0; game.swing({ x: 6.5, z: 1.5 }); steps(game, 30); assert.ok(wall.every((c) => !c.broken));
+  put(game, 2.5, 1.5); throws(game, 3.5, 1.5); assert.ok(wall.every((c) => !c.broken)); const [, said] = throws(game, 5.5, 1.5); assert.ok(said.includes("breach")); assert.ok(wall.every((c) => c.broken));
+  const back = createGame({ levelData: WALLED, metrics, save: readSave(JSON.stringify(game.toSave()), "small") }); assert.ok(back.level.cells.filter((c) => c.kind === "brittle").every((c) => c.broken));
+});
+test("pebble: it throws you back if you're close, never hurts you, and never throws you into anything", () => {
+  const game = alone(pond()); put(game, 4.5, 1.5); throws(game, 5.5, 1.5, 60); assert.ok(game.state.player.x < 4); assert.equal(game.state.player.hearts, metrics.player.hearts);
+  const edge = createGame({ levelData: small(["########", "#Po..X.#", "########"], { powers: ["pebble"], puddles: [[4, 1, 5, 1]] }), metrics }); put(edge, 3.5, 1.5); throws(edge, 4.5, 1.5, 60); assert.ok(edge.state.player.x > 3 && !edge.state.player.lost);
+});
+test("pebble: refused while you swim, and a thumb always finds the water", () => {
+  const lake = read("levels/lake"), g = createGame({ levelData: { ...lake, brings: ["bubble", "pebble"] }, material: read(`materials/${lake.material}`), metrics, carried: { unlocked: ["bubble", "pebble"], learned: [], selected: "pebble", uses: {}, seen: [] } }); assert.equal(g.state.player.swim, true); assert.equal(use(g, "pebble").why, "wet"); assert.equal(g.state.pebbles.length, 0);
+  const near = alone(pond()); put(near, 3.5, 1.5); near.state.player.look = { x: 1, z: 0 }; use(near, "bubble", ...Object.values(near.autoAim("bubble"))); steps(near, 30); assert.equal(near.cellAt(near.state.pockets[0].x, 1.5).puddle, true); use(near, "pebble", ...Object.values(near.autoAim("pebble"))); assert.ok(steps(near, 40).includes("kept"));
+  const game = pond(); put(game, 3.5, 2.5); game.state.player.look = { x: -1, z: 0 }; assert.equal(game.ready("pebble"), true); assert.equal(game.target("pebble", game.autoAim("pebble")).does, "toss");
+});
+test("pebble: nothing in the air or in a bubble is saved, so a reload never sets one off", () => {
+  const game = alone(pond()); put(game, 2.5, 1.5); use(game, "bubble", 6.5, 1.5); steps(game, 30); throws(game, 6.5, 1.5); const save = game.toSave(); assert.ok(!("pebbles" in save) && !("kept" in save)); assert.equal(save.schema_version, 3);
+  for (const bad of [{ pebbles: [{ t: "x" }] }, { kept: 7 }, { broken: [] }]) { const back = createGame({ levelData: pond().level && small(["#############", "#P....E....X#", "#...........#", "#############"], { powers: ["bubble", "pebble"], enemy_plain: true, puddles: [[5, 1, 7, 2]] }), metrics, save: readSave(JSON.stringify({ ...save, ...bad }), "small") }); assert.ok(!steps(back, 120).includes("splosh")); assert.equal(back.state.pebbles.length, 0); }
+});
+test("pebble: the level check knows a brittle wall needs it, and that one with no water can't come down", () => {
+  assert.equal(check(WALLED).ok, true); const others = ["bubble", "stream", "drift", "root", "dash", "burst", "lamp"]; assert.equal(solveLevel(parseLevel({ ...WALLED, powers: others }), metrics, null, true).exit, false);
+  assert.throws(() => parseLevel({ ...WALLED, puddles: [] }), /water at its foot/); assert.throws(() => parseLevel({ ...WALLED, puddles: [[6, 1, 6, 1]] }), /plain floor/);
 });
 
 // ----- coming back with these to places made before them -----

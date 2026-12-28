@@ -170,6 +170,10 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (level.water !== null) land.holes.push(new THREE.Path([[-a, -b], [-a, b], [a, b], [a, -b]].map(([x, y]) => new THREE.Vector2(x, y)))); // it mustn't cover the water
     const m = new THREE.Mesh(new THREE.ShapeGeometry(land), new THREE.MeshLambertMaterial({ map })); m.rotation.x = -Math.PI / 2; m.position.set(level.cols / 2, look.outside_at, level.rows / 2); m.receiveShadow = true; scene.add(m);
   } else flow(180, 180, level.cols / 2, BASE + 0.35, level.rows / 2, { x: 0.02, y: 0.012 }, look.sea);
+  for (const [c0, r0, c1, r1] of level.puddles) { // a thin sheet of water with a damp edge
+    const w = c1 - c0 + 1, d = r1 - r0 + 1, x = c0 + w / 2, z = r0 + d / 2, y = yOf(cellAt(c0, r0).height), damp = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, d - 0.02), new THREE.MeshLambertMaterial({ color: "#6f6a5c", transparent: true, opacity: 0.45, depthWrite: false }));
+    damp.rotation.x = -Math.PI / 2; damp.position.set(x, y + 0.012, z); scene.add(damp); flow(w - 0.22, d - 0.22, x, y + 0.022, z, { x: 0.015, y: 0.02 }, "#dffaf4");
+  }
   createScenery({ scene, level, yOf, cellAt, moving, wind: game.wind, seen: (id) => state.seen.includes(id), player: () => state.player });
   const gaps = level.cells.filter((c) => c.kind === "gap");
   if (gaps.length) {
@@ -289,7 +293,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   // ----- flames, plants and cracked walls -----
   const licks = [], growth = [], cracked = [];
   for (const c of level.cells) {
-    if (!["fire", "vine", "crack"].includes(c.kind)) continue;
+    if (!["fire", "vine", "crack", "brittle"].includes(c.kind)) continue;
     const g = new THREE.Group(); g.position.set(c.x, yOf(c.height), c.z); scene.add(g);
     if (c.kind === "fire") {
       const metal = lambert("#4b3f49"), rim = lambert("#7a6672"), bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.26, 0.3, 8), metal), lip = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 8), rim); bowl.position.y = 0.55; lip.position.y = 0.7; bowl.castShadow = lip.castShadow = true; g.add(bowl, lip); part(g, 0.16, 0.42, 0.16, 0, 0.21, 0, metal); part(g, 0.5, 0.08, 0.5, 0, 0.04, 0, rim);
@@ -299,11 +303,17 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       const stem = lambert("#3f7a3c"), leaf = lambert("#64a848"), pale = lambert("#8cc65a"), mats = [stem, leaf, pale].map((m) => ({ m, from: m.color.clone() }));
       for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * 0.32 + (rnd() - 0.5) * 0.12, z = (i > 2 ? 0.22 : -0.22) + (rnd() - 0.5) * 0.12, h = (c.wet ? (yOf(level.water) - yOf(c.height)) * 0.8 : 1.1) + rnd() * 0.6; part(g, 0.09, h, 0.09, x, h / 2, z, stem).rotation.z = (rnd() - 0.5) * 0.35; for (let k = 0, most = c.wet ? 6 : 3; k < most; k++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17 + rnd() * 0.1, 0), k % 2 ? pale : leaf); o.position.set(x + (rnd() - 0.5) * 0.3, 0.25 + (k / (most * 0.8)) * h, z + (rnd() - 0.5) * 0.3); o.scale.y = 0.7; o.castShadow = o.receiveShadow = true; g.add(o); } }
       growth.push({ c, g, mats });
-    } else {
+    } else if (c.kind === "brittle") { cracked.push({ c, g }); saltWall(g); } else {
       part(g, 0.94, 1.9, 1, 0, 0.95, 0, worldMapped({ map: brick })); part(g, 1, 0.12, 1.02, 0, 1.95, 0, lambert("#d3ba8e")); const dark = new THREE.MeshBasicMaterial({ color: "#2a1418" });
       for (const s of [-1, 1]) [[0.1, 1.55, 0.5], [-0.06, 1.15, -0.55], [0.12, 0.75, 0.6], [-0.02, 0.36, -0.4], [0.3, 1.0, 1.1], [-0.28, 0.6, -1.1]].forEach(([z, y, a]) => (part(g, 0.02, 0.5, 0.07, s * 0.48, y, z, dark).rotation.x = a));
       cracked.push({ c, g });
     }
+  }
+  function saltWall(g) { // pale blocks that don't quite fit, split from top to bottom, with a white crust at the foot
+    const tones = ["#f1e6e4", "#dccbcd", "#e8d3cb", "#cdbcc4"].map((c) => lambert(c)), dark = new THREE.MeshBasicMaterial({ color: "#5a4150" });
+    for (const [y, h, z, d] of [[0.3, 0.6, -0.24, 0.52], [0.26, 0.52, 0.27, 0.46], [0.86, 0.5, -0.27, 0.46], [0.8, 0.54, 0.24, 0.52], [1.36, 0.48, -0.22, 0.56], [1.3, 0.44, 0.28, 0.44], [1.68, 0.34, 0.2, 0.5]]) part(g, 0.86 + rnd() * 0.12, h - 0.02, d - 0.02, (rnd() - 0.5) * 0.06, y, z, tones[Math.floor(rnd() * 4)]).rotation.y = (rnd() - 0.5) * 0.08;
+    for (const s of [-1, 1]) for (const [z, y, a] of [[0.04, 1.5, 0.5], [-0.08, 1.1, -0.6], [0.1, 0.7, 0.55], [-0.04, 0.32, -0.45], [0.26, 0.98, 1.1]]) part(g, 0.02, 0.48, 0.07, s * 0.5, y, z, dark).rotation.x = a;
+    for (let i = 0; i < 5; i++) part(g, 0.18, 0.12, 0.16, (rnd() - 0.5) * 1.1, 0.05, (rnd() - 0.5) * 0.9, tones[0]).rotation.y = rnd() * 3;
   }
   const DEAD = new THREE.Color("#8a6a3c"), clearAway = (cells) => { for (const o of [...growth, ...cracked]) if (cells.includes(o.c)) o.g.visible = false; };
 
@@ -400,6 +410,19 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   const airy = (opacity) => new THREE.MeshBasicMaterial({ color: "#c9fff6", transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
   const bubble = new THREE.Group(); { const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 2), airy(0.2)), shine = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.03, 4, 28), airy(0.85)), glint = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.24), airy(0.95)); glint.position.set(-0.45, 0.5, 0.35); bubble.add(shell, shine, glint); for (const m of bubble.children) m.renderOrder = 7; bubble.visible = false; scene.add(bubble); }
   const pockets = Array.from({ length: game.metrics.powers.pocket.most }, () => { const g = bubble.clone(); g.visible = false; scene.add(g); return g; });
+  const pebbles = Array.from({ length: game.powers.includes("pebble") ? 3 : 0 }, () => { const g = new THREE.Group(), silver = lambert("#c9d3da", { emissive: "#39424a" }), crust = lambert("#f3efe8"); for (const [r, x, y, z, m] of [[0.17, 0, 0, 0, silver], [0.1, 0.1, 0.05, 0.08, crust], [0.09, -0.1, -0.05, 0.07, crust]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); o.position.set(x, y, z); g.add(o); } g.visible = false; scene.add(g); return g; });
+  function drawPebbles(time) { // the first is the one waiting in a pocket, and the rest are in the air
+    pebbles.forEach((g, i) => {
+      const k = i ? null : state.pockets.includes(state.kept) && state.kept, b = i ? state.pebbles[i - 1] : null; g.visible = !!(k || b); if (!g.visible) return;
+      if (k) { g.position.set(k.x, yOf(k.y) + (calm ? 0 : Math.sin(time * 4) * 0.05), k.z); g.rotation.set(0, time, 0); return; }
+      const s = clamp(b.t / b.time, 0, 1); g.position.set(b.from.x + (b.to.x - b.from.x) * s, yOf(b.from.y + (b.to.y - b.from.y) * s) + Math.sin(s * Math.PI) * 0.7, b.from.z + (b.to.z - b.from.z) * s); g.rotation.set(time * 11, time * 7, 0);
+    });
+  }
+  function drawSplosh(x, y, z) { // a yellow flash, and the water it threw up
+    burst(x, y, z, { colours: ["#ffffff", "#dcfff6", "#8fdcd6"], speed: 3.4, up: 7, size: 0.13, life: 0.8, n: 46, spread: 0.5 }); burst(x, y, z, { ...FX.spark, colours: ["#fff3b0", "#ffd23a", "#ffb02e"], n: 34, speed: 5, up: 4.5, size: 0.1 });
+    for (const [size, colour, all] of [[1.8, "#ffcf3a", 0.3], [1.1, "#fff6c8", 0.2]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: colour, transparent: true, depthWrite: false })); o.renderOrder = 7; o.position.set(x, y, z); scene.add(o); brief.push({ o, t: 0, all, at: (k) => { o.scale.setScalar(size * (0.3 + 0.7 * Math.sqrt(k))); o.material.opacity = 0.7 * (1 - k); } }); }
+    shake = 0.3;
+  }
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.38), airy(0.6)); cap.renderOrder = 7; cap.visible = false; scene.add(cap);
   function claws() { const g = new THREE.Group(), [m, dark] = (look.claws ?? ["#d9bd86", "#b89a66"]).map((c) => lambert(c)); for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.85, 4), i % 2 ? m : dark); c.position.set(Math.cos(a) * 0.52, 0.3, Math.sin(a) * 0.46); c.rotation.set(-Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5); c.castShadow = true; g.add(c); } g.visible = false; g.scale.y = 0.01; scene.add(g); return g; }
   const holds = [claws(), ...state.enemies.map(claws)];
@@ -488,6 +511,9 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (e.type === "cut") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.6, c.z, { ...FX.dust, colours: ["#5f8a3a", "#86ad4d", "#3f6430"], n: 18, up: 3 }); shake = 0.1; }
     if (e.type === "withered") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.3, c.z, { ...FX.dust, colours: ["#8a6a3c", "#a98a52", "#6d5430"], n: 14 }); }
     if (e.type === "lamp") burst(e.x, feet + 0.8, e.z, { ...FX.spark, n: 14, speed: 1.6, up: 1.5, colours: ["#ffe27a", "#ffc83a", "#fff6cf"] });
+    if (e.type === "splosh") drawSplosh(e.x, yOf(e.y), e.z);
+    if (e.type === "kept" || e.type === "prick") burst(e.x, y(e.x, e.z) + 0.6, e.z, FX.air);
+    if (e.type === "dud") burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.dust, n: 7, up: 1.1, size: 0.09, colours: ["#f3efe8", "#d8d2cc"] });
     if (["bubble", "drift", "stream", "pop", "stale"].includes(e.type)) burst(e.x, feet + 0.4, e.z, FX.air);
     if (["root", "anchor", "dash", "loose"].includes(e.type)) burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.sand, n: e.type === "loose" ? 8 : 18, up: 2 });
     if (["burst", "pounce", "slam"].includes(e.type)) { burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.sand, n: 36, up: 5 }); shake = 0.2; }
@@ -549,7 +575,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     pockets.forEach((g, i) => { const k = state.pockets[i]; g.visible = !!k && (k.t > 1.2 || calm || Math.floor(time * 10) % 2 === 0); if (!k) return; const size = 0.72 * clamp(k.age / 0.3, 0.15, 1); g.position.set(k.x, yOf(k.y) + sway, k.z); g.rotation.y = yaw; g.scale.set(size * (1 + sway), size * (1 - sway), size * (1 + sway)); });
     for (const { c, g, mats } of growth) if (c.wilt !== undefined && g.visible) { const k = clamp(1 - c.wilt / game.metrics.powers.pocket.wilt, 0, 1); g.scale.y = 1 - k * 0.6; for (const { m, from } of mats) m.color.lerpColors(from, DEAD, Math.min(1, k * 1.5)); }
     if (!calm) licks.forEach((m, i) => { m.scale.y = 1 + Math.sin(time * 11 + i * 2.1) * 0.18 + Math.sin(time * 27 + i) * 0.08; });
-    drawLamp(dt, time, stand.x, hero.y, stand.z);
+    drawLamp(dt, time, stand.x, hero.y, stand.z); drawPebbles(time);
     cap.visible = p.drift > 0 && (p.air || p.swim) && !p.bubble; cap.position.set(stand.x, hero.y + 1.35 + sway, stand.z);
     if (p.dash) burst(p.x, yOf(feet) + 0.35, p.z, p.dash.wet ? { ...FX.air, n: 3 } : { ...FX.sand, n: 3, up: 1.4 });
     holding(holds[0], p.rooted > 0, p.x, yOf(p.ground), p.z, dt); state.enemies.forEach((e, i) => holding(holds[i + 1], e.alive && e.rooted > 0, e.x, yOf(e.ground), e.z, dt));

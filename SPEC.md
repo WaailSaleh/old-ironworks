@@ -50,26 +50,26 @@ A small game that proves one idea: understanding a material is what gives you po
 | Questions written before release, with no live AI yet | Proposed |
 | An original world, with no names or characters from Fullmetal Alchemist | Proposed |
 | What comes next | Decided 27 December 2026: new materials first, then crafting once there are six materials. Built for people who want to learn |
-| Three new materials: copper, carbon and sodium | Decided 27 December 2026. Built side by side. Nothing ships until its facts have sources and you've approved them. Each new level uses a fact in play at least once |
-| Copper's powers | Decided 27 December 2026: Conduct passes a spark or heat along metal. Wire is something to swing on. The third has no name yet: when an element hits you, or your sword passes through one, your next attack briefly deals it |
-| Carbon's powers | Decided 27 December 2026: Burn uses carbon, oxygen from Bubble and a spark. Mark leaves a trail you can jump back to. Press makes one very hard point that cracks stone |
-| Sodium's powers | Decided 27 December 2026: Pebble is thrown. It fizzles on dry ground and bursts in water, and Bubble primes it so you choose when. Lamp lights the dark, with a cheap and a better version depending on the phone. Heat transfer pulls heat from one thing into another |
-| Still to settle for those nine powers | Open: what most of them do in a fight, what they get you past, and which sourced fact each comes from |
-| Where the new levels are | Decided 27 December 2026: all three open from the oasis at once, in different directions and in any order. Sodium is a cold salt mine underground, copper is a mine or a power plant, and carbon is a volcano. All are roomy. Proposed: none needs a power from another new material |
+| Three new materials: copper, carbon and sodium | Decided 27 December 2026. Built side by side. You approved all 27 facts 27 December 2026, after a second reader checked them against their sources. Each new level uses a fact in play at least once |
+| Copper's powers | Decided 27 December 2026: Conduct passes a spark or heat along metal. Wire is something to swing on. The third is Afterglow: when an element hits you, or your sword passes through one, your attacks deal it for a few seconds. Copper can't really do that, so the game doesn't call it a fact |
+| Carbon's powers | Decided 27 December 2026: Burn uses carbon, oxygen from Bubble and a spark. Mark leaves a trail you can jump back to, and holds one spot, on solid ground. Press makes one very hard point that cracks stone |
+| Sodium's powers | Decided 27 December 2026: Pebble is thrown. It fizzles on dry ground and bursts in water, and Bubble keeps it dry until you pop it, so you choose when. Lamp lights the dark, with a cheap and a better version depending on the phone. Heat transfer pulls heat from one thing into another |
+| What the nine powers do | You approved what each does in a fight and what it gets you past, 27 December 2026. Open: how Heat transfer differs from Conduct, or whether they become one power |
+| Where the new levels are | Decided 27 December 2026: all three open from the oasis at once, in different directions and in any order. Sodium is a cold salt mine underground, copper is a mine or a power plant, and carbon is a volcano. All are roomy. A new level can need a power from another new material. Proposed, so any order still works: only side areas do, and the way to the end never does |
 | Enemies in the new levels | Decided 27 December 2026: each has its own, and none are reused. Copper has a lightning bug with copper wings, carbon a fire thrower, and sodium a water sprayer that sets off the sodium around you |
-| The fire creature | Decided 27 December 2026: it's the Clinker once its armour has rusted off. Proposed: only in that fight |
+| The fire creature | Decided 27 December 2026: it's the Clinker once its armour has rusted off. It can appear in other places too. Open: which ones |
 | Two powers called Dash | Decided 27 December 2026: keep the name, and show which element each belongs to |
 | How powers fit on a phone | Decided 27 December 2026: up to five in the row, plus All. Look again after playing |
 | Wrong answers | Decided 27 December 2026: no penalty, and a different question. It already works this way: each fact has two questions, which take turns |
 | The places | Decided 27 December 2026: keep the look, the layouts and the puzzles. Each place needs a backdrop that shows what's around it. The lake is wide, with a far shore you can see |
-| The roof on the ironworks | Open: you'll choose between see-through beams and a solid roof that's cut away, from pictures. Either way it's low enough that Burst hurts you |
+| The roof on the ironworks | Decided 27 December 2026, from pictures: a solid roof that's cut away, with beam ends showing and dimmer light. It's low enough that Burst hurts you |
 | Burst indoors | Decided 27 December 2026: not in friendly places such as homes. Allowed in hostile ones where it suits. A low ceiling hurts you |
 | Your people | Decided 27 December 2026: only a new game asks again. What they change comes after the new materials |
 | Lighting | Decided 27 December 2026: a better-lit toy, not realism. No bloom or blur for now. Surface maps and clearer particles, all made in code. You test each change on your own phone before it's merged, at 30 frames a second. If it's slow, shadows go first, then lights, then the new surfaces, and never the sharpness of words |
 | Test rooms | Decided 27 December 2026: one room for everything |
 | Engine | Decided 27 December 2026: the web, in JavaScript |
 | Carrying things | Decided 27 December 2026: a glove takes Swing's place on the button. It picks up loose pieces first, or draws elements from the ground or wall you're on, up to half of what's there. One total limit, which the player splits between materials in a menu. What doesn't fit stays on the ground. Iron is scarce at first |
-| Powers that spend what you carry | Decided 27 December 2026: Block first. The spent piece drops, and going back for it is the cost. Block should stack, so you can climb high if you have the iron. Open: how high, so nobody climbs past a puzzle |
+| Powers that spend what you carry | Decided 27 December 2026: Block first. The spent piece drops, and going back for it is the cost. Block stacks two high, and puzzle walls get built taller than that. Starting a place over keeps what you collected there. Proposed: pieces you've already taken don't come back, so nobody can collect them twice |
 | Crafting | Reopened 27 December 2026. Decided 27 December 2026: soap first, then flint and steel, then a sodium battery whose first use is bringing power back to the oasis. Soap comes from the oasis, free for now. Each of its first five uses shows a short scene about what's in it. Tools should combine with each other |
 | Multiplayer | Reopened 27 December 2026, and it won't be dropped. Decided 27 December 2026: friends join with a code. Groups under four scale to your level. Encounters for 20 or more come later, are optional, and give everyone every power. Trade is with characters, not players, until co-op with friends is fun |
 | Saves on other devices | Waiting until multiplayer is planned. A code is likelier than an account |
@@ -350,6 +350,8 @@ What the code can't do yet, checked on 27 December 2026:
 
 ## Still open
 
+- **How does Heat transfer differ from Conduct?** Either Conduct needs a metal path and Heat transfer links any two things, or they become one power.
+- **Where else does the burning Clinker appear?** The three new levels each have their own enemies, and none are reused.
 - **What should players tell a friend about the game,** in one sentence?
 - **Does any enemy use cold?** The salt mine is cold, and copper could catch frost, but nothing planned deals it.
 - **How many enemies are in each new level?** The plan says two or three, but only one kind each has been named.

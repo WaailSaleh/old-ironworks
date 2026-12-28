@@ -179,7 +179,7 @@ function tryCarbon(game, memo) {
     const d = near(p, foe); if (d > 4.2) return travel(game, foe, memo);
     if (foe.rooted < 0.6 && !(foe.phase === "stagger" && foe.t > 0.6)) return use("root", foe);
     if (foe.armoured) return d > 2.2 ? travel(game, foe, memo) : use("press", foe);
-    if (d < 2.4 && p.x > level.studies[0].x + 14) return { move: { x: Math.sign(p.x - foe.x) || -1, z: 0 } };
+    const back = Math.sign(p.x - foe.x) || -1; if (d < 2.4 && !game.solid(game.cellAt(p.x + back * 0.6, p.z))) return { move: { x: back, z: 0 } }; // give it room, unless there's a wall behind
     return state.coals.length ? (state.pockets.length ? { wait: true } : use("bubble", foe)) : use("burn", foe);
   }
   if (kind === "timber") {

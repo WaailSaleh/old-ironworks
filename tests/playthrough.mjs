@@ -7,7 +7,7 @@ import { toScreen } from "../src/turn.js";
 import { read, secondMaterial } from "./data.mjs";
 
 const phone = process.argv.includes("--phone") ? process.argv[process.argv.indexOf("--phone") + 1] : null, shots = process.argv[2]?.startsWith("--") ? null : process.argv[2]; if (shots) mkdirSync(shots, { recursive: true });
-const MINE = 6; // how many things there are to use in the sodium room
+const MINE = 8; // how many things there are to use in the sodium room
 const dist = process.argv.includes("--dist"); // plays the build instead of the source
 const other = process.argv.includes("--second-material") && secondMaterial(read(`levels/${read("game").old_level}`)), data = other ? { game: { schema_version: 1, first_level: other.level.id }, map: other.map, [`levels/${other.level.id}`]: other.level, [`materials/${other.material.id}`]: other.material } : {};
 const level = process.argv.includes("--level") ? process.argv[process.argv.indexOf("--level") + 1] : null; // a level with nothing to study: jump and swim to the end

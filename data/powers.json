@@ -173,5 +173,27 @@
       "dry": "It only fizzles on dry ground. Aim for water.",
       "wet": "It has to stay dry in your hand. Get out of the water first."
     }
+  },
+  "transfer": {
+    "name": "Heat transfer",
+    "element": "Sodium",
+    "symbol": "Na",
+    "type": "Fight",
+    "short": "Takes heat out of one thing and puts it into another.",
+    "how": [
+      "Pick something hot, then something colder. The heat goes from one to the other.",
+      "What you take from cools down. What you give to warms up.",
+      "Pick only one, and nothing moves. The heat stays where it was."
+    ],
+    "fails": {
+      "hot": "Start with something hot, like a fire or a glowing gate.",
+      "colder": "Now it needs something colder to go to. Nothing colder is close."
+    },
+    "says": {
+      "pull": "You have hold of its heat. Now pick something colder.",
+      "push": "The heat goes across. One cools down, and the other warms up.",
+      "letgo": "You let go. The heat stayed where it was.",
+      "lapsed": "You let go. The heat stayed where it was."
+    }
   }
 }

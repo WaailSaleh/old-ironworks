@@ -987,6 +987,30 @@
     ]
    }
   },
+  "icon_transfer": {
+   "w": 16,
+   "h": 16,
+   "frames": {
+    "0": [
+     "...k............",
+     "..kRk...........",
+     "..kRrk..........",
+     ".krRRrk.........",
+     ".krYRrkkkkkkk...",
+     "kRYYYRkPPPPPPk..",
+     "kRYWYRkkkkkkPPk.",
+     "krYWYrk...kkPkk.",
+     ".krrrk....kPPPk.",
+     "..kkk......kPk..",
+     ".........kkkkkk.",
+     "........kLWLllk.",
+     "........kWLlllk.",
+     "........kLllllk.",
+     "........klllmmk.",
+     ".........kkkkk.."
+    ]
+   }
+  },
   "heart": {
    "w": 11,
    "h": 10,

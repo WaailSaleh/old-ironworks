@@ -1,4 +1,4 @@
-// The sodium powers: a lamp for dark places, and a pebble that bursts in water.
+// The sodium powers: a lamp for dark places, a pebble that bursts in water, and heat moved from one thing to another.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, readSave, solveLevel } from "../src/rules.js";
@@ -99,6 +99,54 @@ test("pebble: the level check knows a brittle wall needs it, and that one with n
   assert.equal(check(WALLED).ok, true); const others = ["bubble", "stream", "drift", "root", "dash", "burst", "lamp"]; assert.equal(solveLevel(parseLevel({ ...WALLED, powers: others }), metrics, null, true).exit, false);
   assert.throws(() => parseLevel({ ...WALLED, puddles: [] }), /water at its foot/); assert.throws(() => parseLevel({ ...WALLED, puddles: [[6, 1, 6, 1]] }), /plain floor/);
 });
+
+// ----- heat transfer -----
+// A hot gate with water by it, someone with a frozen tank, then a fire by a door that's frozen shut.
+const FORGE = small(["################", "#P...H.....F.I.#", "#...oH.......IX#", "#..E.H.......I.#", "################"].map((r) => r.replace("o", ".")), { powers: ["transfer"], enemy_plain: true, puddles: [[4, 2, 4, 2]], enemy_tanks: [[3, 3]] });
+const forge = (x, z, more) => { const game = createGame({ levelData: { ...FORGE, ...more }, metrics }); put(game, x, z); return game; }, kinds = (game, kind) => game.level.cells.filter((c) => c.kind === kind), GATE = [5.5, 1.5], FIRE = [11.5, 1.5], DOOR = [13.5, 1.5];
+
+test("heat transfer: both ends change at once. The gate cools and opens, and the enemy's frozen tank bursts", () => {
+  const game = forge(2.5, 1.5), e = game.state.enemies[0]; assert.equal(game.tanked(e), true); assert.equal(use(game, "transfer", ...GATE).does, "pull"); steps(game, 5); assert.ok(kinds(game, "scald").every((c) => !c.broken), "nothing moves until you pick the other end"); assert.equal(e.hp, metrics.enemy.health);
+  const t = use(game, "transfer", e.x, e.z); assert.equal(t.does, "push"); const said = steps(game, 2); assert.ok(["flow", "cooled", "tankburst"].every((s) => said.includes(s)), said.join()); assert.ok(kinds(game, "scald").every((c) => c.broken)); assert.equal(e.hp, metrics.enemy.health - P.transfer.tank); assert.equal(game.tanked(e), false); assert.equal(e.phase, "stagger"); assert.equal(game.state.link, null);
+});
+test("heat transfer: a fire's heat thaws the frozen door. The fire goes out for a while, then catches again", () => {
+  const game = alone(forge(10.5, 2.5)); use(game, "transfer", ...FIRE); assert.equal(use(game, "transfer", ...DOOR).does, "push"); assert.ok(kinds(game, "frozen").every((c) => c.broken)); const fire = kinds(game, "fire")[0]; assert.ok(fire.chill > 0); assert.equal(use(game, "transfer", ...FIRE).why, "hot");
+  assert.ok(steps(game, 60 * (P.transfer.dim + 1)).includes("relit")); assert.equal(use(game, "transfer", ...FIRE).does, "pull");
+});
+test("heat transfer: with only one end picked, nothing has moved. It lets go by itself, or when you pick the same thing again", () => {
+  const game = alone(forge(2.5, 1.5)); use(game, "transfer", ...GATE); const said = steps(game, 60 * (P.transfer.hold + 1)); assert.ok(said.includes("lapsed") && !said.includes("cooled")); assert.equal(game.state.link, null);
+  use(game, "transfer", ...GATE); assert.equal(use(game, "transfer", ...GATE).does, "letgo"); assert.equal(game.state.link, null); assert.ok(kinds(game, "scald").every((c) => !c.broken)); assert.ok(!steps(game, 30).includes("cooled"));
+});
+test("heat transfer: refused with nothing hot to start from, and with nothing colder to give it to", () => {
+  const game = alone(forge(8.5, 1.5)); assert.equal(use(game, "transfer", 9.5, 3.5).why, "hot"); assert.equal(use(game, "transfer", ...GATE).does, "pull"); assert.equal(use(game, "transfer", 9.5, 3.5).why, "colder"); assert.ok(game.state.link, "a miss doesn't lose what you picked");
+  assert.equal(use(game, "transfer", ...FIRE).does, "pull", "a fire is hotter than the gate, so you pick that instead"); assert.equal(use(game, "transfer", ...GATE).does, "push"); assert.ok(kinds(game, "scald").every((c) => !c.broken), "heating the gate doesn't open it");
+  const cold = alone(forge(8.5, 3.5)); cold.level.cells.filter((c) => ["scald", "fire"].includes(c.kind)).forEach((c) => { c.kind === "fire" ? (c.chill = 9) : (c.broken = true); }); assert.equal(cold.ready("transfer"), false); assert.equal(cold.whyNot("transfer"), "hot");
+});
+test("heat transfer: an enemy on fire can be the hot end. It goes cold for a while, and its flame can't light a pocket", () => {
+  const game = forge(2.5, 1.5, { enemy_plain: false, enemy_armour: false, enemy_tanks: [] }), e = game.state.enemies[0]; assert.equal(use(game, "transfer", e.x, e.z).does, "pull"); assert.equal(use(game, "transfer", 4.5, 2.5).does, "push"); assert.ok(steps(game, 2).includes("chilled")); assert.ok(e.chill > 0 && e.phase === "stagger"); assert.equal(use(game, "transfer", e.x, e.z).why, "hot"); steps(game, 60 * (P.transfer.chill + 1)); assert.equal(e.chill, 0);
+});
+test("heat transfer: a pointer only lands on things that suit this pick", () => {
+  const game = forge(10.5, 2.5), at = () => game.aimable("transfer").map((t) => [t.x, t.z].join()); assert.ok(at().includes(FIRE.join()) && !at().includes(DOOR.join()), "the door is no use yet, so it doesn't get in the way of the fire");
+  use(game, "transfer", ...FIRE); assert.ok(at().includes(DOOR.join()) && !at().includes(FIRE.join()));
+});
+test("heat transfer: the source going away lets go of it", () => {
+  const game = forge(2.5, 1.5, { enemy_plain: false, enemy_armour: false, enemy_tanks: [] }), e = game.state.enemies[0]; use(game, "transfer", e.x, e.z); e.alive = false; assert.ok(steps(game, 2).includes("lapsed")); assert.equal(game.state.link, null);
+});
+test("heat transfer: two presses of one button do it on a phone, and it's lit only when a press would do something", () => {
+  const press = (game) => { const at = game.autoAim("transfer"); return use(game, "transfer", at.x, at.z).does; }, game = forge(2.5, 1.5); assert.equal(game.ready("transfer"), true); assert.equal(press(game), "pull"); assert.equal(game.ready("transfer"), true); assert.equal(press(game), "push"); assert.equal(game.state.enemies[0].burst, true, "the enemy comes before the water");
+  const door = alone(forge(11.5, 2.5)); assert.equal(press(door), "pull"); assert.equal(press(door), "push"); assert.ok(kinds(door, "frozen").every((c) => c.broken));
+  const far = alone(forge(11.5, 3.5)); for (const c of [...kinds(far, "scald"), ...kinds(far, "frozen")]) c.broken = true; assert.equal(press(far), "pull"); assert.equal(far.ready("transfer"), false); assert.equal(far.whyNot("transfer"), "colder");
+});
+test("heat transfer: what it opened and burst is saved. Half done, nothing is, and a damaged save starts whole", () => {
+  const game = forge(2.5, 1.5), e = game.state.enemies[0]; use(game, "transfer", ...GATE); const half = game.toSave(); assert.ok(!("link" in half) && half.schema_version === 3); const again = createGame({ levelData: FORGE, metrics, save: readSave(JSON.stringify(half), "small") }); assert.equal(again.state.link, null); assert.ok(kinds(again, "scald").every((c) => !c.broken)); assert.equal(again.tanked(again.state.enemies[0]), true);
+  use(game, "transfer", e.x, e.z); const save = game.toSave(), back = createGame({ levelData: FORGE, metrics, save: readSave(JSON.stringify(save), "small") }); assert.ok(kinds(back, "scald").every((c) => c.broken)); assert.equal(back.tanked(back.state.enemies[0]), false); assert.equal(back.state.enemies[0].hp, e.hp);
+  for (const burst of ["yes", 1, null, {}]) { const odd = structuredClone(save); odd.enemies[0].burst = burst; const g = createGame({ levelData: FORGE, metrics, save: readSave(JSON.stringify(odd), "small") }); assert.equal(g.tanked(g.state.enemies[0]), true); }
+});
+test("heat transfer: the level check knows both doors need it, and that each has what it takes to open it", () => {
+  assert.equal(check(FORGE).ok, true); assert.equal(solveLevel(parseLevel({ ...FORGE, powers: ["bubble", "stream", "drift", "root", "dash", "burst", "lamp", "pebble"] }), metrics, null, true).exit, false);
+  assert.throws(() => parseLevel({ ...FORGE, puddles: [] }), /needs water/); assert.throws(() => parseLevel({ ...FORGE, ground: FORGE.ground.map((r) => r.replace("F", ".")) }), /needs a fire/); assert.throws(() => parseLevel({ ...FORGE, enemy_tanks: [[1, 1]] }), /no enemy/);
+});
+test("none of the words about moving heat say which metal does it best", () => { const p = read("powers").transfer; assert.ok(![p.short, ...p.how, ...Object.values(p.fails), ...Object.values(p.says)].some((t) => /conduct|better|best|faster/i.test(t))); });
 
 // ----- coming back with these to places made before them -----
 test("none of these powers skips a puzzle in the places you've already been", () => {

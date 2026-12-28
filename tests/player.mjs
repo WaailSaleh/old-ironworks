@@ -156,6 +156,7 @@ function downTheMine(game, memo) {
     if (["windup", "charge"].includes(foe.phase)) { memo.side ??= [{ x: -foe.dir.z, z: foe.dir.x }, { x: foe.dir.z, z: -foe.dir.x }].sort((a, b) => roomFor(game, b) - roomFor(game, a))[0]; return { move: memo.side }; }
     memo.side = null; if (near(p, foe) < 1.7) return state.swung > 0 ? { wait: true } : { swing: { x: foe.x, z: foe.z } }; const move = walkTo(game, foe, 1.4); if (move) return { move };
   }
+  if (kind === "scald" && state.link) { const foe = state.enemies.find((e) => e.alive && near(e, p) < 4.5 && !game.cellAt(e.x, e.z).gloom); return use("transfer", foe ?? { x: 31.5, z: 4.5 }); }
   const from = (x, then) => { // stand here, look right, then do it
     const spot = { x, z: mark.z }, off = Math.max(Math.abs(p.x - x), Math.abs(p.z - mark.z)); if (off > 0.4) memo.back = true; else if (off < 0.1) memo.back = false; // walk all the way back, or you'd turn round at the edge for ever
     return memo.back ? travel(game, spot, memo) : p.look.x < 0.9 ? { move: { x: 1, z: 0 } } : then();
@@ -166,6 +167,8 @@ function downTheMine(game, memo) {
   if (value === "splosh") return from(18.5, () => use("pebble", mark)); // into the puddle, from where it can't reach you
   const wet = { x: 27.5, z: 3.5 }; if (value === "kept") return from(24.5, () => (state.pebbles.length || state.pockets.some((k) => k.age < 0.4) ? { wait: true } : use(state.pockets.length ? "pebble" : "bubble", wet)));
   if (kind === "brittle") return from(24.5, () => (state.pebbles.length ? { wait: true } : use("pebble", wet))); // pops the one that's waiting
+  if (kind === "scald") return from(30.5, () => use("transfer", { x: 32.5, z: 3.5 }));
+  if (kind === "frozen") return from(35.5, () => use("transfer", state.link ? { x: 38.5, z: 3.5 } : { x: 37.5, z: 2.5 }));
   return travel(game, level.exit, memo);
 }
 // A room full of moves: use each one where its hint points, then get past the enemy by rooting it.

@@ -2,22 +2,27 @@
   "schema_version": 1,
   "id": "sodium_room",
   "title": "Sodium room",
-  "intro": "A lamp and a pebble, ready to use.",
-  "material": null,
+  "intro": "Three sodium powers, all ready to use, and Bubble to go with them.",
+  "material": "sodium",
   "powers": [
     "bubble",
     "lamp",
-    "pebble"
+    "pebble",
+    "transfer"
   ],
   "enemy_wakes_on": "lamp",
   "enemy_plain": true,
+  "enemy_tanks": [
+    [30, 3]
+  ],
   "test_room": true,
   "dark_areas": [
     [7, 0, 16, 6]
   ],
   "puddles": [
     [20, 2, 22, 4],
-    [27, 2, 27, 4]
+    [27, 2, 27, 4],
+    [31, 4, 31, 5]
   ],
   "legend": {
     "#": "wall",
@@ -27,25 +32,31 @@
     "P": "player",
     "E": "enemy",
     "X": "exit",
-    "C": "brittle"
+    "C": "brittle",
+    "H": "scald",
+    "F": "fire",
+    "I": "frozen",
+    "S": "rock salt",
+    "M": "melting cell",
+    "J": "oil jar"
   },
   "ground": [
-    "###################################",
-    "#,.....,..o......,....,.....C....,#",
-    "#.......o.o...E...,.........C.....#",
-    "#..P....o.o.o..o.....E......C...X.#",
-    "#...........o..o............C.....#",
-    "#,...,...o.......,.,......,.C,.,..#",
-    "###################################"
+    "###############################################",
+    "#,S.M.J,..o......,....,.....C...#.....#......,#",
+    "#.......o.o...E...,.........C...H....FI.......#",
+    "#..P....o.o.o..o.....E......C.E.H.....I.....X.#",
+    "#...........o..o............C...H.....I..,....#",
+    "#,...,...o.......,.,......,.C,..#..,..#....,..#",
+    "###############################################"
   ],
   "height": [
-    "33333333333333333333333333333333333",
-    "31111111111111111111111111111111113",
-    "31111111111111111111111111111111113",
-    "31111111111111111111111111111111113",
-    "31111111111111111111111111111111113",
-    "31111111111111111111111111111111113",
-    "33333333333333333333333333333333333"
+    "33333333333333333333333333333333333333333333333",
+    "31111111111111111111111111111111311111311111113",
+    "31111111111111111111111111111111111111111111113",
+    "31111111111111111111111111111111111111111111113",
+    "31111111111111111111111111111111111111111111113",
+    "31111111111111111111111111111111311111311111113",
+    "33333333333333333333333333333333333333333333333"
   ],
   "goals": [
     {
@@ -74,9 +85,19 @@
       "mark": [28, 3]
     },
     {
+      "until": "scald",
+      "text": "Heat transfer: pull heat from the hot gate, then push it into the enemy or the puddle.",
+      "mark": [32, 3]
+    },
+    {
+      "until": "frozen",
+      "text": "Heat transfer: pull heat from the fire, then push it into the frozen door.",
+      "mark": [38, 3]
+    },
+    {
       "until": "exit",
       "text": "Try anything you like. The light is the way out.",
-      "mark": [32, 3]
+      "mark": [44, 3]
     }
   ],
   "lines": {
@@ -88,6 +109,12 @@
     "enemy_down": "It falls apart. Start over to bring it back.",
     "gasp": "Out of breath. Swim up.",
     "breach": "The cracked salt comes down.",
-    "kept": "It's dry in there. Use Pebble again to pop the bubble."
+    "kept": "It's dry in there. Use Pebble again to pop the bubble.",
+    "toohot": "Too hot to touch. Something has to take the heat out of it.",
+    "iced": "Frozen shut. It needs heat.",
+    "cooled": "The gate goes dark. It's safe to pass.",
+    "thawed": "The ice lets go of the door.",
+    "tankburst": "Its frozen tank bursts.",
+    "relit": "The fire catches again."
   }
 }

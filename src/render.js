@@ -291,23 +291,56 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   }
 
   // ----- flames, plants and cracked walls -----
-  const licks = [], growth = [], cracked = [];
+  const licks = [], growth = [], cracked = [], doors = [];
   for (const c of level.cells) {
-    if (!["fire", "vine", "crack", "brittle"].includes(c.kind)) continue;
+    if (!["fire", "vine", "crack", "brittle", "scald", "frozen"].includes(c.kind)) continue;
     const g = new THREE.Group(); g.position.set(c.x, yOf(c.height), c.z); scene.add(g);
     if (c.kind === "fire") {
       const metal = lambert("#4b3f49"), rim = lambert("#7a6672"), bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.26, 0.3, 8), metal), lip = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 8), rim); bowl.position.y = 0.55; lip.position.y = 0.7; bowl.castShadow = lip.castShadow = true; g.add(bowl, lip); part(g, 0.16, 0.42, 0.16, 0, 0.21, 0, metal); part(g, 0.5, 0.08, 0.5, 0, 0.04, 0, rim);
-      for (const [r, h, x, z, colour] of [[0.3, 0.85, 0, 0, "#ff8a2b"], [0.18, 0.6, 0.17, 0.08, "#ffb03c"], [0.17, 0.55, -0.17, 0.06, "#ffb03c"], [0.15, 0.5, 0, 0.12, "#fff1c4"]]) { const cone = new THREE.ConeGeometry(r, h, 6); cone.translate(0, h / 2, 0); const m = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: colour })); m.position.set(x, 0.7, z); g.add(m); licks.push(m); }
-      const light = new THREE.PointLight("#ff8a35", 6, 6.5, 1.6); light.position.set(0, 1.4, 0.3); g.add(light); fires.push({ light, g });
+      for (const [r, h, x, z, colour] of [[0.3, 0.85, 0, 0, "#ff8a2b"], [0.18, 0.6, 0.17, 0.08, "#ffb03c"], [0.17, 0.55, -0.17, 0.06, "#ffb03c"], [0.15, 0.5, 0, 0.12, "#fff1c4"]]) { const cone = new THREE.ConeGeometry(r, h, 6); cone.translate(0, h / 2, 0); const m = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: colour })); m.position.set(x, 0.7, z); m.userData.cell = c; g.add(m); licks.push(m); }
+      const light = new THREE.PointLight("#ff8a35", 6, 6.5, 1.6); light.position.set(0, 1.4, 0.3); g.add(light); fires.push({ light, g, cell: c });
     } else if (c.kind === "vine") {
       const stem = lambert("#3f7a3c"), leaf = lambert("#64a848"), pale = lambert("#8cc65a"), mats = [stem, leaf, pale].map((m) => ({ m, from: m.color.clone() }));
       for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * 0.32 + (rnd() - 0.5) * 0.12, z = (i > 2 ? 0.22 : -0.22) + (rnd() - 0.5) * 0.12, h = (c.wet ? (yOf(level.water) - yOf(c.height)) * 0.8 : 1.1) + rnd() * 0.6; part(g, 0.09, h, 0.09, x, h / 2, z, stem).rotation.z = (rnd() - 0.5) * 0.35; for (let k = 0, most = c.wet ? 6 : 3; k < most; k++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17 + rnd() * 0.1, 0), k % 2 ? pale : leaf); o.position.set(x + (rnd() - 0.5) * 0.3, 0.25 + (k / (most * 0.8)) * h, z + (rnd() - 0.5) * 0.3); o.scale.y = 0.7; o.castShadow = o.receiveShadow = true; g.add(o); } }
       growth.push({ c, g, mats });
-    } else if (c.kind === "brittle") { cracked.push({ c, g }); saltWall(g); } else {
+    } else if (c.kind === "scald" || c.kind === "frozen") { doors.push(c.kind === "scald" ? hotGate(c, g) : iceDoor(c, g)); } else if (c.kind === "brittle") { cracked.push({ c, g }); saltWall(g); } else {
       part(g, 0.94, 1.9, 1, 0, 0.95, 0, worldMapped({ map: brick })); part(g, 1, 0.12, 1.02, 0, 1.95, 0, lambert("#d3ba8e")); const dark = new THREE.MeshBasicMaterial({ color: "#2a1418" });
       for (const s of [-1, 1]) [[0.1, 1.55, 0.5], [-0.06, 1.15, -0.55], [0.12, 0.75, 0.6], [-0.02, 0.36, -0.4], [0.3, 1.0, 1.1], [-0.28, 0.6, -1.1]].forEach(([z, y, a]) => (part(g, 0.02, 0.5, 0.07, s * 0.48, y, z, dark).rotation.x = a));
       cracked.push({ c, g });
     }
+  }
+  function across(c) { return [[0, -1], [0, 1]].some(([dc, dr]) => { const n = cellAt(c.c + dc, c.r + dr); return n && (n.kind === "wall" || n.kind === c.kind); }); } // does the doorway run up and down the map?
+  function hotGate(c, g) { // bars of a gate, glowing. They go dark and sink once the heat is out of them
+    const bars = [], turn = new THREE.Group(); g.add(turn); if (across(c)) turn.rotation.y = Math.PI / 2; const bar = lambert("#ff7a2e", { emissive: "#d8430c" }), cold = lambert("#4d4650"); bars.push(bar);
+    for (const x of [-0.4, -0.2, 0, 0.2, 0.4]) part(turn, 0.09, 1.7, 0.09, x, 0.85, 0, bar); for (const y of [0.35, 1.1, 1.6]) part(turn, 1, 0.09, 0.07, 0, y, 0, bar); part(g, across(c) ? 0.3 : 1, 0.05, across(c) ? 1 : 0.3, 0, 0.025, 0, cold);
+    return { c, g, part: turn, k: c.broken ? 1 : 0, show: (k, time) => { const beat = calm ? 0 : Math.sin(time * 3 + c.r) * 0.12; bar.color.lerpColors(new THREE.Color("#ff7a2e"), new THREE.Color("#4d4650"), Math.min(1, k * 2)); bar.emissive.set("#d8430c").multiplyScalar((1 - Math.min(1, k * 2)) * (0.85 + beat)); turn.scale.y = k > 0.5 ? Math.max(0.03, 1 - (k - 0.5) * 2) : 1; } };
+  }
+  function iceDoor(c, g) { // planks in a slab of ice. The ice shrinks away and takes the door down with it
+    const ice = new THREE.MeshLambertMaterial({ color: "#bfe6f5", emissive: "#2f5a70", transparent: true, opacity: 0.72, flatShading: true }), white = lambert("#f2fbff", { emissive: "#3f5a66" }), wood = lambert("#6b4a35"), side = across(c), all = new THREE.Group(); g.add(all); if (side) all.rotation.y = Math.PI / 2;
+    for (const x of [-0.32, 0, 0.32]) part(all, 0.3, 1.6, 0.12, x, 0.8, 0, wood); const slab = part(all, 1, 1.75, 0.5, 0, 0.87, 0, ice); slab.renderOrder = 2; part(all, 1.02, 0.14, 0.56, 0, 1.76, 0, white); for (let i = 0; i < 5; i++) { const o = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.3 + rnd() * 0.25, 5), white); o.rotation.x = Math.PI; o.position.set(-0.4 + i * 0.2, 1.56, 0.27); all.add(o); } for (const x of [-0.35, 0.05, 0.38]) part(all, 0.26, 0.14, 0.2, x, 0.07, 0.3, white);
+    return { c, g, part: all, k: c.broken ? 1 : 0, show: (k) => { all.scale.set(1, Math.max(0.01, 1 - k), 1 - k * 0.6); all.visible = k < 1; } };
+  }
+  function drawHeat(dt, time) {
+    for (const d of doors) { if (d.c.broken && d.k < 1) { d.k = Math.min(1, d.k + dt * 1.5); if (Math.random() < dt * 26) burst(d.g.position.x, d.g.position.y + 0.5, d.g.position.z, { ...FX.smoke, size: 0.16, life: 0.8, spread: 0.8 }); } d.show(d.k, time); }
+    for (const f of fires) if (f.cell) f.light.intensity *= f.cell.chill > 0 ? 0.08 : 1; for (const m of licks) if (m.userData.cell.chill > 0) m.scale.setScalar(0.22); else m.scale.x = m.scale.z = 1;
+    tanks.forEach((g, i) => { const e = state.enemies[i]; g.visible = e.alive && !game.hiding(e) && game.tanked(e); if (g.visible) { const back = e.flip ? 0.42 : -0.42; g.position.set(e.x + right.x * back + near.x * 0.05, yOf(e.ground) + (e.phase === "sleep" ? 0.55 : 0.8), e.z + right.z * back + near.z * 0.05); g.rotation.y = yaw; } });
+    const from = state.link; hold.visible = !!from; if (!from) return; // a ring round what you've picked, and beads of bright metal running from it to you
+    hold.position.set(from.x, yOf(from.cell ? from.cell.height : from.foe.ground) + 0.07, from.z); hold.scale.setScalar(1 + (calm ? 0 : Math.sin(time * 6) * 0.08)); const p = state.player;
+    if (!calm && Math.random() < dt * 30) { const k = (time * 1.3) % 1; burst(from.x + (p.x - from.x) * k, yOf(p.ground) + 0.7 + Math.sin(k * Math.PI) * 0.5, from.z + (p.z - from.z) * k, { ...MOLTEN, n: 1 }); }
+  }
+  function pourHeat(a, b) { // the heat goes across in a stream of bright liquid metal
+    const y = (o) => yOf(game.top(game.cellAt(o.x, o.z))) + 0.8, beads = Array.from({ length: 9 }, (_, i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 - i * 0.008, 1), new THREE.MeshBasicMaterial({ color: i % 3 ? "#ffb25a" : "#eef4f8", toneMapped: false })); m.visible = false; return m; });
+    beads.forEach((m, i) => { scene.add(m); brief.push({ o: m, t: 0, all: 0.75, at: (t) => { const k = clamp(t * 1.9 - i * 0.1, 0, 1); m.visible = k > 0 && k < 1; m.position.set(a.x + (b.x - a.x) * k, y(a) + (y(b) - y(a)) * k + Math.sin(k * Math.PI) * 0.8, a.z + (b.z - a.z) * k); } }); });
+  }
+  const FROST = ["#f2fbff", "#cfeefa", "#9fd6ec"];
+  function heatFx(e, y, cells) {
+    if (e.type === "flow") pourHeat(e.from, e.to);
+    if (e.type === "pull") burst(e.x, y(e.x, e.z) + 0.8, e.z, { ...MOLTEN, n: 14, speed: 1.4, up: 2 });
+    if (e.type === "chilled") burst(e.x, y(e.x, e.z) + 0.9, e.z, { ...FX.dust, colours: FROST, n: 20, up: 1.2 });
+    if (e.type === "steam" || e.type === "cooled") for (const c of cells.length ? cells : [e]) burst(c.x, y(e.x, e.z) + 0.2, c.z, { ...FX.smoke, n: 9, size: 0.2, life: 1.3, spread: 0.7 });
+    if (e.type === "thawed") for (const c of cells) burst(c.x, yOf(c.height) + 0.9, c.z, { ...FX.rust, colours: FROST, n: 22, spread: 1 });
+    if (e.type === "tankburst") { burst(e.x, y(e.x, e.z) + 0.9, e.z, { ...FX.rust, colours: FROST, n: 46, speed: 4.5, up: 4 }); shake = 0.26; }
+    if (e.type === "relit") burst(e.x, y(e.x, e.z) + 0.9, e.z, { ...FX.spark, n: 14 });
   }
   function saltWall(g) { // pale blocks that don't quite fit, split from top to bottom, with a white crust at the foot
     const tones = ["#f1e6e4", "#dccbcd", "#e8d3cb", "#cdbcc4"].map((c) => lambert(c)), dark = new THREE.MeshBasicMaterial({ color: "#5a4150" });
@@ -423,6 +456,9 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     for (const [size, colour, all] of [[1.8, "#ffcf3a", 0.3], [1.1, "#fff6c8", 0.2]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: colour, transparent: true, depthWrite: false })); o.renderOrder = 7; o.position.set(x, y, z); scene.add(o); brief.push({ o, t: 0, all, at: (k) => { o.scale.setScalar(size * (0.3 + 0.7 * Math.sqrt(k))); o.material.opacity = 0.7 * (1 - k); } }); }
     shake = 0.3;
   }
+  const MOLTEN = { colours: ["#ffb25a", "#ffe0a8", "#eef4f8"], speed: 0.3, up: 0.4, size: 0.09, life: 0.45, gravity: 0, n: 1, spread: 0.1 };
+  const hold = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.7, 24), new THREE.MeshBasicMaterial({ color: "#ffb25a", transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false })); hold.rotation.x = -Math.PI / 2; hold.renderOrder = 3; hold.visible = false; scene.add(hold);
+  const tanks = level.tanks.length ? state.enemies.map(() => { const g = new THREE.Group(), ice = lambert("#bfe6f5", { emissive: "#2f5a70" }), steel = lambert("#8b99a8"), body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.6, 10), ice); g.add(body); for (const y of [-0.2, 0.2]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.07, 10), steel); o.position.y = y; g.add(o); } part(g, 0.12, 0.12, 0.12, 0, 0.36, 0, steel); for (const [x, y] of [[-0.14, -0.4], [0.02, -0.44], [0.15, -0.39]]) { const o = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 5), ice); o.rotation.x = Math.PI; o.position.set(x, y, 0.12); g.add(o); } g.visible = false; scene.add(g); return g; }) : [];
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.38), airy(0.6)); cap.renderOrder = 7; cap.visible = false; scene.add(cap);
   function claws() { const g = new THREE.Group(), [m, dark] = (look.claws ?? ["#d9bd86", "#b89a66"]).map((c) => lambert(c)); for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.85, 4), i % 2 ? m : dark); c.position.set(Math.cos(a) * 0.52, 0.3, Math.sin(a) * 0.46); c.rotation.set(-Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5); c.castShadow = true; g.add(c); } g.visible = false; g.scale.y = 0.01; scene.add(g); return g; }
   const holds = [claws(), ...state.enemies.map(claws)];
@@ -511,6 +547,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (e.type === "cut") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.6, c.z, { ...FX.dust, colours: ["#5f8a3a", "#86ad4d", "#3f6430"], n: 18, up: 3 }); shake = 0.1; }
     if (e.type === "withered") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.3, c.z, { ...FX.dust, colours: ["#8a6a3c", "#a98a52", "#6d5430"], n: 14 }); }
     if (e.type === "lamp") burst(e.x, feet + 0.8, e.z, { ...FX.spark, n: 14, speed: 1.6, up: 1.5, colours: ["#ffe27a", "#ffc83a", "#fff6cf"] });
+    heatFx(e, y, cells);
     if (e.type === "splosh") drawSplosh(e.x, yOf(e.y), e.z);
     if (e.type === "kept" || e.type === "prick") burst(e.x, y(e.x, e.z) + 0.6, e.z, FX.air);
     if (e.type === "dud") burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.dust, n: 7, up: 1.1, size: 0.09, colours: ["#f3efe8", "#d8d2cc"] });
@@ -533,7 +570,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     const p = state.player, studying = state.mode === "study" ? state.study : null;
     for (const move of moving) move(calm ? time * 0.25 : time);
     for (const w of waves) { w.map.offset.x -= w.x * dt; w.map.offset.y += w.y * dt; }
-    for (const f of fires) { f.light.intensity = 6 + Math.sin(time * 9) * 0.8 + Math.sin(time * 23) * 0.6; if (Math.random() < dt * 9) burst(f.g.position.x + 0.25, f.g.position.y + 1, f.g.position.z, FX.ember); }
+    for (const f of fires) { f.light.intensity = 6 + Math.sin(time * 9) * 0.8 + Math.sin(time * 23) * 0.6; if (!(f.cell?.chill > 0) && Math.random() < dt * 9) burst(f.g.position.x + 0.25, f.g.position.y + 1, f.g.position.z, FX.ember); }
     for (const c of chimneys) if (quarter === 0 && Math.random() < dt * 2.6) burst(c.x, c.y, c.z, FX.smoke); // from any other side, it drifts in front of you
 
     for (const s of studies) {
@@ -575,7 +612,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     pockets.forEach((g, i) => { const k = state.pockets[i]; g.visible = !!k && (k.t > 1.2 || calm || Math.floor(time * 10) % 2 === 0); if (!k) return; const size = 0.72 * clamp(k.age / 0.3, 0.15, 1); g.position.set(k.x, yOf(k.y) + sway, k.z); g.rotation.y = yaw; g.scale.set(size * (1 + sway), size * (1 - sway), size * (1 + sway)); });
     for (const { c, g, mats } of growth) if (c.wilt !== undefined && g.visible) { const k = clamp(1 - c.wilt / game.metrics.powers.pocket.wilt, 0, 1); g.scale.y = 1 - k * 0.6; for (const { m, from } of mats) m.color.lerpColors(from, DEAD, Math.min(1, k * 1.5)); }
     if (!calm) licks.forEach((m, i) => { m.scale.y = 1 + Math.sin(time * 11 + i * 2.1) * 0.18 + Math.sin(time * 27 + i) * 0.08; });
-    drawLamp(dt, time, stand.x, hero.y, stand.z); drawPebbles(time);
+    drawLamp(dt, time, stand.x, hero.y, stand.z); drawPebbles(time); drawHeat(dt, time);
     cap.visible = p.drift > 0 && (p.air || p.swim) && !p.bubble; cap.position.set(stand.x, hero.y + 1.35 + sway, stand.z);
     if (p.dash) burst(p.x, yOf(feet) + 0.35, p.z, p.dash.wet ? { ...FX.air, n: 3 } : { ...FX.sand, n: 3, up: 1.4 });
     holding(holds[0], p.rooted > 0, p.x, yOf(p.ground), p.z, dt); state.enemies.forEach((e, i) => holding(holds[i + 1], e.alive && e.rooted > 0, e.x, yOf(e.ground), e.z, dt));
@@ -592,9 +629,9 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       const jig = e.phase === "windup" ? Math.sin(time * 60) * 0.03 : 0;
       a.mesh.position.set(e.x + right.x * jig, up, e.z + right.z * jig); a.mesh.scale.y = tall() * (asleep ? 0.97 + Math.sin(time * 2) * 0.03 : e.phase === "charge" ? 0.92 : 1);
       if (asleep && (a.snore = (a.snore ?? 0) - dt) <= 0) { a.snore = 1.1; const z = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: snore, alphaTest: 0.5, toneMapped: false })), from = a.flip ? -0.5 : 0.5; later(z, 2, (k) => { const along = from + Math.sin(k * 5) * 0.1; z.rotation.y = yaw; z.position.set(e.x + right.x * along + near.x * 0.05, up + 0.95 + k * 1.1, e.z + right.z * along + near.z * 0.05); const size = k < 0.15 || k > 0.85 ? 0.6 : 1; z.scale.set(size, size * tall(), 1); }); }
-      a.mat.color.set(asleep ? "#a89da6" : e.phase === "windup" && (calm || Math.floor(time * 16) % 2) ? "#ffb38a" : "#ffffff"); a.blob.position.set(e.x, up + 0.02, e.z + 0.03);
+      a.mat.color.set(e.chill > 0 ? "#a5d8ec" : asleep ? "#a89da6" : e.phase === "windup" && (calm || Math.floor(time * 16) % 2) ? "#ffb38a" : "#ffffff"); a.blob.position.set(e.x, up + 0.02, e.z + 0.03);
       a.lane.position.set(e.x, up + 0.03, e.z); a.lane.rotation.y = Math.atan2(-e.dir.x, -e.dir.z);
-      if (!e.armoured && !level.plain && Math.random() < dt * 8) burst(e.x, up + 0.8, e.z, FX.ember);
+      if (!e.armoured && !level.plain && !(e.chill > 0) && Math.random() < dt * 8) burst(e.x, up + 0.8, e.z, FX.ember);
     });
 
     // conjured metal

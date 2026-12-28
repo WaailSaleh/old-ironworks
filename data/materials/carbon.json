@@ -18,7 +18,7 @@
           "text": "Graphite is carbon in flat layers with only a weak pull between them. They slide apart, and thin flakes rub off. That is how a pencil writes.",
           "source": "https://chem.libretexts.org/Bookshelves/General_Chemistry/ChemPRIME_(Moore_et_al.)/08%3A_Properties_of_Organic_Compounds/8.21%3A_Diamond_and_Graphite",
           "source_name": "Chemistry LibreTexts",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "carbon.1.a.q1",
@@ -53,7 +53,7 @@
           "text": "Keep air away, and graphite stays solid even at 3,000 °C. Let oxygen in, and it slowly starts to burn away from about 300 °C.",
           "source": "https://pubs.usgs.gov/pp/1802/j/pp1802j.pdf",
           "source_name": "U.S. Geological Survey",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "carbon.1.b.q1",
@@ -88,7 +88,7 @@
           "text": "Graphite and diamond are both made of carbon. Their atoms are arranged and joined in different ways, and that is why they are so different.",
           "source": "https://courseware.e-education.psu.edu/courses/earth105new/content/lesson11/07.html",
           "source_name": "Penn State",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "carbon.1.c.q1",
@@ -132,7 +132,7 @@
           "text": "Diamond is the hardest material we know of. Industrial diamonds are used to cut rock and to drill through it.",
           "source": "https://periodic-table.rsc.org/element/6/carbon",
           "source_name": "Royal Society of Chemistry",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "carbon.2.a.q1",
@@ -167,7 +167,7 @@
           "text": "Natural diamonds need extreme pressure to form. The Earth usually squeezes that hard only about 150 km down or deeper.",
           "source": "https://courseware.e-education.psu.edu/courses/earth105new/content/lesson11/07.html",
           "source_name": "Penn State",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "carbon.2.b.q1",
@@ -202,7 +202,7 @@
           "text": "Rare magma from deep in the Earth carries diamonds up and erupts in small, violent volcanoes. The rock it leaves is called kimberlite.",
           "source": "https://courseware.e-education.psu.edu/courses/earth105new/content/lesson11/07.html",
           "source_name": "Penn State",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "carbon.2.c.q1",
@@ -246,7 +246,7 @@
           "text": "Heat wood with very little air and it smoulders instead of burning up. Water and gases are driven out, and what stays is charcoal, which is mostly carbon.",
           "source": "https://engr.psu.edu/MTAH/essays/making_charcoal.htm",
           "source_name": "Penn State Engineering",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "carbon.3.a.q1",
@@ -281,7 +281,7 @@
           "text": "Charcoal burns slowly in air, with an orange glow. In pure oxygen it burns fast, with a bright flame. That makes pure oxygen dangerous near a fire.",
           "source": "https://van.physics.illinois.edu/ask/listing/1546",
           "source_name": "University of Illinois",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "carbon.3.b.q1",
@@ -316,7 +316,7 @@
           "text": "A fire needs fuel, heat and oxygen. Take one away and it goes out. In nature, the heat that starts it usually comes from lightning or lava.",
           "source": "https://www.nps.gov/articles/wildlandfire-facts-fuel-heat-oxygen.htm",
           "source_name": "U.S. National Park Service",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "carbon.3.c.q1",

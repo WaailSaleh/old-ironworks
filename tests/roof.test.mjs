@@ -3,7 +3,7 @@ import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, waysFrom, checkLevel, readSave } from "../src/rules.js";
-import { covered } from "../src/roof.js";
+import { roofed, cutAt, CUTS } from "../src/roof.js";
 import { read, list } from "./data.mjs";
 
 const metrics = read("metrics"), works = read("levels/iron_01"), material = read(`materials/${works.material}`), powers = read("powers"), SIX = works.brings, NINE = [...SIX, "block", "shape", "break"], DT = 1 / 60, T = metrics.player.tall;
@@ -51,9 +51,16 @@ test("every ceiling leaves room to stand on two blocks, one on the other", () =>
 test("from every side, the roof only covers walls with nothing but wall behind them", () => {
   const level = parseLevel(works, material), away = [[0, -1], [-1, 0], [0, 1], [1, 0]];
   away.forEach(([dc, dr], q) => {
-    const on = level.cells.filter((c) => covered(level, c.c, c.r, q)); assert.ok(on.length > level.rows, `side ${q}`);
+    const on = level.cells.filter((c) => roofed(level, c.c, c.r, q)); assert.ok(on.length > level.rows, `side ${q}`);
     for (const c of on) for (let x = c.c, z = c.r; x >= 0 && z >= 0 && x < level.cols && z < level.rows; x += dc, z += dr) assert.equal(level.cells[z * level.cols + x].kind, "wall", `side ${q}: ${c.c},${c.r}`);
   });
+});
+test("as the view turns, the roof keeps only what both sides keep", () => {
+  const level = parseLevel(works, material), quarter = Math.PI / 2; for (let n = -5; n < 9; n++) {
+    const from = ((n % 4) + 4) % 4, to = (from + 1) % 4; assert.equal(cutAt(n * quarter), from); assert.deepEqual(CUTS[cutAt((n + 0.5) * quarter)], [from, to]); assert.equal(cutAt((n + 0.95) * quarter), to);
+    const kept = level.cells.filter((c) => roofed(level, c.c, c.r, cutAt((n + 0.5) * quarter))); assert.ok(kept.length > level.rows); for (const c of kept) assert.ok(roofed(level, c.c, c.r, from) && roofed(level, c.c, c.r, to));
+    const near = [[0, 9], [24, 9], [24, 0], [0, 0]][to]; assert.ok(!kept.some((c) => c.c === near[0] && c.r === near[1]), "and not the corner nearest you");
+  }
 });
 test("however you mash, your head stays under the ceiling and Burst alone never beats you", () => {
   for (const seed of seeds(Number(process.env.SEEDS) || 200)) {

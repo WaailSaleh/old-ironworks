@@ -2,7 +2,7 @@
 import * as THREE from "../vendor/three/three.min.js";
 import { toScreen } from "./turn.js";
 import { createScenery, underwater, insand, inmine } from "./scenery.js";
-import { createRoof, covered } from "./roof.js";
+import { createRoof, roofed, cutAt, CUTS } from "./roof.js";
 import { createCurrents, wired, LIT } from "./currents.js";
 
 const FOV = 28;
@@ -117,7 +117,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       const n = north(cell), open = n && n.kind !== "wall" && n.kind !== "study";
       if (open && n.kind === "gap") { walls.push(column(cell, BASE, yOf(n.height) - 0.62)); continue; }
       const topY = open ? yOf(n.height) + 0.2 : surface; // walls in front of you are cut low, so they never hide you
-      cuts.push({ cell, wall: walls.length, cap: caps.length, now: topY, tops: [topY, ...[1, 2, 3].map((q) => cutFor(cell, q))].map((t, q) => (level.ceiling !== null && covered(level, cell.c, cell.r, q) ? yOf(level.ceiling) - 0.13 : t)) }); // a wall that holds up the roof reaches it
+      cuts.push({ cell, wall: walls.length, cap: caps.length, now: topY, tops: [topY, ...[1, 2, 3].map((q) => cutFor(cell, q))], holds: level.ceiling === null ? [] : CUTS.map((_, i) => roofed(level, cell.c, cell.r, i)) }); // holds: when it holds up the roof, so has to reach it
       walls.push(column(cell, BASE, topY, { tint: cell.gloom ? SOOT : pick(look.wall) }));
       caps.push({ x: cell.x, z: cell.z, y: topY + 0.06, w: 1.07, h: 0.13, d: 1.07, tint: cell.gloom ? SOOT : pick(look.cap) });
     } else if (cell.kind === "gap") {
@@ -154,7 +154,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   function cutWalls(ease) { // slide each wall to the height it needs from this side
     let moved = false;
     for (const w of cuts) {
-      const to = w.tops[quarter]; if (w.now === to) continue;
+      const to = w.holds[cutAt(yaw)] ? yOf(level.ceiling) - 0.13 : w.tops[quarter]; if (w.now === to) continue;
       w.now = ease >= 1 || Math.abs(to - w.now) < 0.01 ? to : w.now + (to - w.now) * ease; moved = true;
       wallMesh.setMatrixAt(w.wall, M4.compose(V(w.cell.x, (BASE + w.now) / 2, w.cell.z), Q.identity(), V(1, w.now - BASE, 1))); capMesh.setMatrixAt(w.cap, M4.compose(V(w.cell.x, w.now + 0.06, w.cell.z), Q.identity(), V(1.07, 0.13, 1.07)));
     }
@@ -702,7 +702,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     const shot = !title && state.mode === "talk" && state.talk.scene.camera, to4 = studying || title || shot ? Math.round(turns / 4) * 4 : turns, turnTo = (to4 * Math.PI) / 2; quarter = ((to4 % 4) + 4) % 4;
     yaw = calm || Math.abs(turnTo - yaw) < 0.002 ? turnTo : yaw + (turnTo - yaw) * (1 - Math.exp(-dt * 9));
     right.x = near.z = Math.cos(yaw); near.x = Math.sin(yaw); right.z = -near.x;
-    cutWalls(calm ? 1 : 1 - Math.exp(-dt * 12)); fronts.forEach((m, q) => (m.visible = q === quarter)); roof?.draw(quarter); for (const c of chimneys) c.show(quarter !== 2); // from behind, the chimneys would be in the way
+    cutWalls(calm ? 1 : 1 - Math.exp(-dt * 12)); fronts.forEach((m, q) => (m.visible = q === quarter)); roof?.draw(cutAt(yaw)); for (const c of chimneys) c.show(quarter !== 2); // from behind, the chimneys would be in the way
     if (beam) { beam.rotation.y = yaw; beam.visible = !game.closed(); beamLight.intensity = game.closed() ? 0 : 7; }
 
     // the player

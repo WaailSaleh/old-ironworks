@@ -4,10 +4,15 @@ import * as THREE from "../vendor/three/three.min.js";
 const AWAY = [[0, -1], [-1, 0], [0, 1], [1, 0]]; // one cell away from the camera, for each quarter turn
 const DEEP = 2; // how far in from the edge of the level it reaches, in cells
 
-// A cell keeps its roof only if there's nothing but wall behind it, as seen from this side. So by its shape it can't hide anything.
-export function covered(level, c, r, q) {
+// The ways it can be cut: one for each side you look in from, then one for each turn from a side to the next, which keeps only what both sides keep.
+export const CUTS = [[0], [1], [2], [3], [0, 1], [1, 2], [2, 3], [3, 0]];
+export function cutAt(yaw) { const at = yaw / (Math.PI / 2), near = Math.round(at), side = (n) => ((n % 4) + 4) % 4; return Math.abs(at - near) < 0.12 ? side(near) : 4 + side(Math.floor(at)); }
+
+// A cell keeps its roof only if there's nothing but wall behind it. So by its shape it can't hide anything.
+export function roofed(level, c, r, cut) {
   if (Math.min(c, r, level.cols - 1 - c, level.rows - 1 - r) >= DEEP) return false;
-  for (let x = c, z = r; x >= 0 && z >= 0 && x < level.cols && z < level.rows; x += AWAY[q][0], z += AWAY[q][1]) if (level.cells[z * level.cols + x].kind !== "wall") return false;
+  const [a, b] = CUTS[cut].map((q) => AWAY[q]), ways = b ? [a, b, [a[0] + b[0], a[1] + b[1]]] : [a]; // in the middle of a turn, look along the diagonal too, or the corner nearest you keeps its roof
+  for (const [dc, dr] of ways) for (let x = c, z = r; x >= 0 && z >= 0 && x < level.cols && z < level.rows; x += dc, z += dr) if (level.cells[z * level.cols + x].kind !== "wall") return false;
   return true;
 }
 
@@ -24,8 +29,8 @@ export function createRoof({ scene, level, under, worldMapped, texture }) { // u
     list.forEach((b, i) => { mesh.setMatrixAt(i, M.makeScale(b.w, b.h, b.d).setPosition(b.x, b.y, b.z)); mesh.setColorAt(i, new THREE.Color(b.tint ?? "#ffffff")); });
     mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh); return mesh;
   };
-  const sets = AWAY.map((_, q) => {
-    const top = [], trim = [], inside = (c, r) => c >= 0 && r >= 0 && c < level.cols && r < level.rows, on = (c, r) => inside(c, r) && covered(level, c, r, q);
+  const sets = CUTS.map((_, cut) => {
+    const top = [], trim = [], inside = (c, r) => c >= 0 && r >= 0 && c < level.cols && r < level.rows, on = (c, r) => inside(c, r) && roofed(level, c, r, cut);
     for (const { c, r } of level.cells) {
       if (!on(c, r)) continue;
       const x0 = c - (c === 0 ? OUT : 0), x1 = c + 1 + (c === level.cols - 1 ? OUT : 0), z0 = r - (r === 0 ? OUT : 0), z1 = r + 1 + (r === level.rows - 1 ? OUT : 0), x = (x0 + x1) / 2, z = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
@@ -40,5 +45,5 @@ export function createRoof({ scene, level, under, worldMapped, texture }) { // u
     }
     return top.length ? [pieces(top, skin), pieces(trim, plain)] : [];
   });
-  return { draw(quarter) { sets.forEach((set, q) => { for (const m of set) m.visible = q === quarter; }); } };
+  return { draw(cut) { sets.forEach((set, i) => { for (const m of set) m.visible = i === cut; }); } };
 }

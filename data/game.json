@@ -7,6 +7,7 @@
   "old_level": "iron_01",
   "materials": ["iron", "oxygen", "silicon", "carbon", "sodium", "copper"],
   "test_rooms": [
+    { "level": "bell_trial", "source": "bell_yard", "name": "The bell yard" },
     { "level": "glove_room", "name": "Glove room" },
     {
       "level": "movement_room",

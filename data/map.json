@@ -52,10 +52,20 @@
         "text": "Warm sand, and someone watching you."
       },
       "opens_after": {
+        "oasis.fire": ["yard"],
         "oasis.smith": [
           "ironworks"
         ]
       }
+    },
+    {
+      "id": "yard",
+      "level": "bell_yard",
+      "name": "Bell yard",
+      "text": "Two small rings across the lake. Find the smith by the ditch.",
+      "art": "bell",
+      "upright": [0.22, 0.2],
+      "wide": [0.56, 0.235]
     },
     {
       "id": "ironworks",
@@ -76,6 +86,7 @@
     }
   ],
   "trails": [
+    ["oasis", "yard"],
     [
       "oasis",
       "ironworks"

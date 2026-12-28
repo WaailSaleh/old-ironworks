@@ -1445,6 +1445,42 @@
     ]
    }
   },
+  "mina": {
+   "w": 20,
+   "h": 28,
+   "frames": {
+    "0": [
+     "....................",
+     "....................",
+     "....................",
+     "......kkkkkkk.......",
+     ".....k9999900k......",
+     "....k988899900k.....",
+     "...k99099990000k....",
+     "..k99hhhhhhhh909k...",
+     ".k90hHHhhHHhh009k...",
+     ".k0hhSSSSSSshh90k...",
+     ".khhSkkSSSkkshhk....",
+     ".khhSWkSSSWkshhk....",
+     ".khhSSSssSSSshhk....",
+     ".khhhSSSSSSshhhk....",
+     "..khhhzsszzhhhk.....",
+     "...klmWwwWmlhk......",
+     "..kllmmlmmmlmkk.....",
+     "..klmmlmlmmlmkWk....",
+     "..kSSmlyyllsSSwk....",
+     "...ksmlllmlmkkbk....",
+     "...kmlllmmlmkBbbk...",
+     "..kmlllllmmmvBBBBk..",
+     "..kmlllmlllmkkvkk...",
+     "..kmmmmmmmmmmkk.....",
+     "...kkTtkkTtkk.......",
+     "....kTtkkTtk........",
+     "...kfffkkfffk.......",
+     "...kqqqkkqqqk......."
+    ]
+   }
+  },
   "woman": {
    "w": 20,
    "h": 28,

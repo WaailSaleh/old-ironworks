@@ -35,6 +35,7 @@ export function parseLevel(data, from) {
   if (data.height.length !== rows) throw new Error("ground and height need the same number of rows");
   const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, end: data.end ?? null, finale: data.finale ?? null, scenes: data.scenes ?? [], wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, dark: !!data.dark_until_breath, pull: data.current ?? [-1, 0], armour: data.enemy_armour ?? true, cover: !!data.enemy_cover, fire: !!data.enemy_fire, look: data.look ?? null, props: data.props ?? [], people: data.people ?? [], camera: data.camera ?? null, testRoom: !!data.test_room, given: data.powers ?? [], brings: data.brings ?? [], wind: data.wind ?? [-1, 0], exitNeeds: data.exit_needs ?? null, roofs: data.roofs ?? [], back: data.back_at ? { x: data.back_at[0], z: data.back_at[1] } : null, choosing: data.choosing ?? null, rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
   level.glove = !!data.glove;
+  level.gloveAfter = data.glove_after;
   level.gathering = data.gathering;
   level.holds = new Set([...(data.holds ?? []), material.id].filter(Boolean));
   level.taughtHere = new Set(material.layers.map((l) => l.power));
@@ -1220,7 +1221,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   function talkOn(pick = null) {
     const line = lineNow(); if (!line || (line.choices ? !Number.isInteger(pick) || !line.choices[pick] : pick !== null)) return false;
     if (pick !== null) { state.talk.picked.push(pick); if (state.talk.scene.counts) count(pick); }
-    state.talk.line += 1; if (!lineNow()) endTalk(); else emit("line");
+    state.talk.line += 1; if (!lineNow()) endTalk(); else { emit("line"); if (lineNow().cue) emit("cue", { name: lineNow().cue }); }
     return true;
   }
   // Nobody is told, but these answers choose your people: most of one kind wins, and the last breaks a tie. This has nothing to do with the quizzes.
@@ -1299,8 +1300,9 @@ export function createGame({ levelData, material: studied, materials = [], metri
   // All of it or nothing: false if you don't have that much.
   function spend(id, n = 1) { if (!whole(n) || !kinds.includes(id) || amount(id) < n) return false; state.inventory[id] -= n; return true; }
 
+  const hasGlove = () => level.glove && (!level.gloveAfter || state.seen.includes(level.gloveAfter));
   function swapHand() {
-    if (!level.glove || state.mode !== "play") return false;
+    if (!hasGlove() || state.mode !== "play") return false;
     state.hand = state.hand === "sword" ? "glove" : "sword";
     return true;
   }
@@ -1370,7 +1372,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   }
   function restore(from) {
     const s = structuredClone(from);
-    if (level.glove && s.hand === "glove") state.hand = "glove";
+    if (level.glove && (!level.gloveAfter || s.seen?.includes(level.gloveAfter)) && s.hand === "glove") state.hand = "glove";
     for (const patch of level.patches) for (const [id, stock] of Object.entries(patch.stock)) {
       const n = s.drawn?.[patch.id]?.[id];
       if (Number.isInteger(n) && n > 0) (state.drawn[patch.id] ??= {})[id] = Math.min(n, Math.floor(stock * M.gather.share));
@@ -1395,7 +1397,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   }
 
   return {
-    swapHand, patchAt, choices, gather, leavePatches,
+    hasGlove, swapHand, patchAt, choices, gather, leavePatches,
     level, state, material, materials: kinds, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, collect, spend, goal, goalNow, toSave, cellAt, top, solid, feet, shadow, wind, closed, held: () => held(state.player), get dark() { return darkNow(); },
     ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked.filter((p) => p !== "burst" && !CHARGED.has(p))), false, state.inventory, carried?.reserve), // a burst isn't a jump, and nor is a wire, so whoever asks plans those themselves
     people: () => level.choosing?.peoples.find((o) => o.id === state.people)?.name ?? "",

@@ -11,5 +11,9 @@
   "woman": {
     "name": "A kind woman",
     "sprite": "woman"
+  },
+  "mina": {
+    "name": "Mina",
+    "sprite": "mina"
   }
 }

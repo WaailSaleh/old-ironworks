@@ -180,7 +180,8 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     const w = c1 - c0 + 1, d = r1 - r0 + 1, x = c0 + w / 2, z = r0 + d / 2, y = yOf(cellAt(c0, r0).height), damp = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, d - 0.02), new THREE.MeshLambertMaterial({ color: "#6f6a5c", transparent: true, opacity: 0.45, depthWrite: false }));
     damp.rotation.x = -Math.PI / 2; damp.position.set(x, y + 0.012, z); scene.add(damp); flow(w - 0.22, d - 0.22, x, y + 0.022, z, { x: 0.015, y: 0.02 }, "#dffaf4");
   }
-  createScenery({ scene, level, yOf, cellAt, moving, wind: game.wind, seen: (id) => state.seen.includes(id), player: () => state.player });
+  let tug = 0;
+  createScenery({ scene, level, yOf, cellAt, moving, tug: () => Math.sin(tug * Math.PI), wind: game.wind, seen: (id) => state.seen.includes(id), player: () => state.player });
   const gaps = level.cells.filter((c) => c.kind === "gap");
   if (gaps.length) {
     const x0 = Math.min(...gaps.map((g) => g.c)), x1 = Math.max(...gaps.map((g) => g.c)) + 1, z0 = Math.min(...gaps.map((g) => g.r)), z1 = Math.max(...gaps.map((g) => g.r)) + 1, y = canalY[gaps[0].i];
@@ -410,7 +411,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   }
   const dropMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (Math.hypot(x - 7.5, y - 7.5) < 8) g.fillRect(x, y, 1, 1); }, false), ringMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 8 && d > 5.6) g.fillRect(x, y, 1, 1); } }, false);
   const landing = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.6), new THREE.MeshBasicMaterial({ map: dropMap, transparent: true, depthWrite: false, toneMapped: false })); landing.rotation.x = -Math.PI / 2; landing.renderOrder = 5; landing.visible = false; scene.add(landing); // where you'd come down
-  const cast = level.people.map((o) => { const a = actor(people[o.who].sprite), y = yOf(cellAt(Math.floor(o.x), Math.floor(o.z)).height); a.show(people[o.who].sprite, "0", o.flip); a.mesh.position.set(o.x, y, o.z); a.blob.position.set(o.x, y + 0.03, o.z); return a; });
+  const cast = level.people.map((o) => { const a = actor(people[o.who].sprite), y = yOf(cellAt(Math.floor(o.x), Math.floor(o.z)).height) + (o.lift ?? 0); a.show(people[o.who].sprite, "0", o.flip); a.mesh.position.set(o.x, y, o.z); a.blob.position.set(o.x, y + 0.03, o.z); return a; });
   const hero = actor("player"), lying = art.sprites.washed && level.scenes.some((s) => s.pose === "washed") ? actor("washed") : null, foes = state.enemies.map(() => actor("enemy_armoured"));
   const laneMap = texture(4, 64, (g) => { const f = g.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, "rgba(255,70,40,0)"); f.addColorStop(1, "rgba(255,70,40,.75)"); g.fillStyle = f; g.fillRect(0, 0, 4, 64); }, false), reach = game.metrics.enemy.charge_speed * game.metrics.enemy.charge_time;
   for (const a of foes) {
@@ -675,6 +676,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (e.type === "ignite") shake = 0.12;
     if (e.type === "flash") for (const g of e.at) burst(g.x, yOf(g.y) + 0.4, g.z, { ...FX.spark, n: 18, up: 4, size: 0.11 });
     if (e.type === "flame_out") burst(e.x, yOf(e.y) + 0.3, e.z, { ...FX.dust, colours: ["#6b5a58", "#8a7672", "#ff8a2b"], n: 12 });
+    if (!calm && e.type === "cue" && e.name === "woodKnock") tug = 1;
     if (e.type === "thud") { burst(e.x, y(e.x, e.z) + 0.3, e.z, FX.dust); shake = 0.16; }
     if (e.type === "fizzle") burst(e.x, yOf(state.player.ground) + 0.5, e.z, { ...FX.dust, n: 4 });
     if (e.type === "test") { studyCast = 0.45; const s = studies.find((s) => s.name === e.name); TOOLS[e.tool](s); }
@@ -686,6 +688,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   const stand = { x: state.player.x, z: state.player.z, away: false };
   function draw(dt, time, aim, title = false, show = true) {
     const p = state.player, studying = state.mode === "study" ? state.study : null;
+    tug = Math.max(0, tug - dt * 2);
     for (const move of moving) move(calm ? time * 0.25 : time);
     for (const w of waves) { w.map.offset.x -= w.x * dt; w.map.offset.y += w.y * dt; }
     for (const f of fires) { f.light.intensity = 6 + Math.sin(time * 9) * 0.8 + Math.sin(time * 23) * 0.6; if (!(f.cell?.chill > 0) && Math.random() < dt * 9) burst(f.g.position.x + 0.25, f.g.position.y + 1, f.g.position.z, FX.ember); }

@@ -3,7 +3,7 @@ import { h, wide } from "./dom.js";
 import { opened } from "./journey.js";
 
 const PIXEL = 2, BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; // the cloth's edge fades in this pattern of dots
-const CLEAR = { lake: 1.75, oasis: 1.5, works: 1.55 }, HEAD = { lake: [0, -34], oasis: [0, -34], works: [-37, -14] }; // how much shows round each place, and where your marker goes
+const CLEAR = { bell: 1.15, lake: 1.75, oasis: 1.5, works: 1.55 }, HEAD = { bell: [-26, -8], lake: [0, -34], oasis: [0, -34], works: [-37, -14] }; // how much shows round each place, and where your marker goes
 const spotOf = (place, isWide) => place[isWide ? "wide" : "upright"];
 const unsure = (place, seen) => !!place.at_first && !seen.includes(place.at_first.until); // until you've seen where you are, a place is a mystery
 export const namesFor = (place, seen) => (unsure(place, seen) ? place.at_first : place);
@@ -23,6 +23,17 @@ export function drawMap(W, H, { places, trails }, { known, here, carried: { seen
       for (let i = 0; i < 26; i++) { const a = rnd() * 6.3, q = rnd() * 0.75; dot(lx + Math.cos(a) * size * q * 1.2, ly + Math.sin(a) * size * q, "#8fdcd6", 5); }
     },
     oasis(x, y) { for (const [a, b] of [[-16, -7], [-9, 14], [15, 12], [19, -8]]) palm(x + a, y + b); for (let i = 0; i < 6; i++) dot(x - 9 + i * 3, y - 8, i % 2 ? "#fff4e2" : "#c9573a", 3, 6); dot(x - 9, y - 2, "#7d5230", 1, 7); dot(x + 8, y - 2, "#7d5230", 1, 7); dot(x - 6, y - 1, "#6d4a34", 12, 5); },
+    bell(x, y) {
+      for (const a of [-13, 11]) dot(x + a, y - 13, "#754130", 3, 27);
+      dot(x - 16, y - 15, "#55303a", 33, 4);
+      for (let b = 0; b < 15; b++) {
+        const half = 4 + Math.floor(b * b / 48);
+        dot(x - half, y - 10 + b, "#8d4820", half * 2, 1);
+        dot(x - half + 1, y - 10 + b, "#e8a320", half * 2 - 3, 1);
+        dot(x - half + 2, y - 10 + b, "#fff1ac", 2, 1);
+      }
+      dot(x - 10, y + 4, "#5e3230", 20, 3); dot(x - 2, y + 7, "#9e572e", 4, 4);
+    },
     works(x, y) {
       dot(x - 19, y + 14, "#c4985a", 40, 2); dot(x - 19, y - 4, "#a9584a", 38, 18); for (let b = 0; b < 18; b += 3) for (let a = ((b / 3) % 2) * 3; a < 38; a += 6) dot(x - 19 + a, y - 4 + b, "#8f473d", 1, 3); dot(x - 21, y - 7, "#dcc59b", 42, 3);
       for (const q of [-13, 5]) { dot(x + q, y - 25, "#9b4c40", 7, 19); dot(x + q - 1, y - 27, "#dcc59b", 9, 3); } dot(x - 4, y + 4, "#3a1f24", 9, 10); dot(x - 2, y + 7, "#ff8a2b", 5, 7); for (const [a, b, s] of [[-10, -34, 6], [-6, -41, 8], [8, -33, 5]]) dot(x + a, y + b, "#efe6da", s, 4);

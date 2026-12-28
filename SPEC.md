@@ -71,7 +71,8 @@ A small game that proves one idea: understanding a material is what gives you po
 | Lighting | Decided 27 December 2026: a better-lit toy, not realism. No bloom or blur for now. Surface maps and clearer particles, all made in code. You test each change on your own phone before it's merged, at 30 frames a second. If it's slow, shadows go first, then lights, then the new surfaces, and never the sharpness of words |
 | Test rooms | Decided 27 December 2026: one room for everything |
 | Engine | Decided 27 December 2026: the web, in JavaScript |
-| Gathering | In the Glove room, use the small button beside Swing to switch between sword and glove (X). Switches never attack. Use Gather (V) or tap nearby marked ground or a wall. Choose a material and confirm, or go back without taking anything. The world pauses while you choose. Loose drops come later |
+| The bell yard | In playtest. The fire opens the yard on the map, including for returning players. The smith hands over the glove. Cross the ditch, meet Mina, try the rope, inspect the pump and report back to her. The pump stays dry. The next lead points to Nura at the winding house. The trial has its own save and gives Block and Shape at the start |
+| Gathering | The Glove room passed its phone playtest on 28 December 2026. In the Glove room, use the small button beside Swing to switch between sword and glove (X). Switches never attack. Use Gather (V) or tap nearby marked ground or a wall. Choose a material and confirm, or go back without taking anything. The world pauses while you choose. Loose drops come later |
 | Block and Shape | Block is free and single-height. A second use lowers it. For this playtest, both powers work with iron native to the place, in a patch underfoot or in the bag. One piece is enough and stays in the bag. A dimmed button explains what is missing. Check both the ordinary and best routes when a puzzle needs a power |
 | Crafting | Reopened 27 December 2026. Decided 27 December 2026: soap first, then flint and steel, then a sodium battery whose first use is bringing power back to the oasis. Soap comes from the oasis, free for now. Each of its first five uses shows a short scene about what's in it. Tools should combine with each other |
 | Multiplayer | Reopened 27 December 2026, and it won't be dropped. Decided 27 December 2026: friends join with a code. Groups under four scale to your level. Encounters for 20 or more come later, are optional, and give everyone every power. Trade is with characters, not players, until co-op with friends is fun |
@@ -153,6 +154,7 @@ data/levels/element_room.json    a room for the oxygen and silicon moves
 data/levels/carbon_room.json     a room for Mark, Press and Burn
 data/levels/copper_room.json     a room for the copper powers
 data/levels/glove_room.json      a separate gathering and sword test with a canal and a shelf
+data/levels/bell_yard.json       the yard after the fire, also played on its own as bell_trial
 data/powers.json           power names and instructions
 data/metrics.json          speeds, reaches, timings, how much you can carry, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters

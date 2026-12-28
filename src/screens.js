@@ -139,7 +139,7 @@ export function createScreens({ stage, game, materials, powers, people, art, boo
   const drawFell = () => hero("fell", "You fell", h("p", {}, "You wake up where you last proved something. Everything you've learned and built is still there."), level.lines.try && card("Try this", fill(level.lines.try)), wide("Get up", act.back, true), away());
   function drawEnd() {
     const s = state.stats, facts = lessons.flatMap((l) => l.facts).length;
-    hero("end", level.end?.title ?? "You made it out", level.end?.proved && card("You proved", level.end.proved), h("dl", { class: "score" }, [facts && ["Right first try", `${s.firstTry} of ${facts}`], ["Time", clock(s.time)], ["Falls", s.falls]].filter(Boolean).flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, String(v))])),
+    hero("end", level.end?.title ?? "You made it out", level.end?.proved && card(level.end.label ?? "You proved", level.end.proved), h("dl", { class: "score" }, [facts && ["Right first try", `${s.firstTry} of ${facts}`], ["Time", clock(s.time)], ["Falls", s.falls]].filter(Boolean).flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, String(v))])),
       level.testRoom ? [wide("Play again", act.restart, true), away()] : wide(act.onward ? "Keep going" : "Back to the map", act.onward ?? act.map, true), copyButton());
   }
 

@@ -116,7 +116,7 @@ function run(content, { save, carried }, where) {
       for (const k of ["hints", "sort"]) if (more[k]) store.set(k, more[k]); if (more.mine) store.set("mine", JSON.stringify(more.mine));
     },
     redraw: () => { ui.drawTalk(); dress(); }, // for tests, after they've put a talk on
-    leave: () => { game.leavePatches(); keep(); where.title(); }, map: () => { keep(); where.map(); }, restart: () => where.restart(), onward: where.onward && (() => { closed(); return where.onward(); }), storyRead: () => { game.storyRead(); keep(); }, // onward: the place you walk straight into from here, if there is one
+    leave: () => { game.leavePatches(); keep(); where.title(); }, map: () => { game.leavePatches(); keep(); where.map(); }, restart: () => where.restart(), onward: where.onward && (() => { closed(); return where.onward(); }), storyRead: () => { game.storyRead(); keep(); }, // onward: the place you walk straight into from here, if there is one
     summary: () => {
       const s = state.stats, marks = Object.entries(s.marks).map(([k, t]) => `  ${clock(t)} ${k.replace(":", " ")}`), { lessons } = ui;
       return [`${levelData.title}: ${state.mode === "won" ? `finished in ${clock(s.time)}` : `not finished yet, ${clock(s.time)} so far`}`, ...(lessons.length ? [`Right first try: ${s.firstTry} of ${lessons.flatMap((l) => l.facts).length}`, `Missed: ${s.missed.join(", ") || "none"}`] : [`Camera: view ${view.angle + 1}`]), `Falls: ${s.falls}`, "Reached:", ...marks].join("\n");
@@ -244,7 +244,11 @@ async function boot(hot = {}) {
     const started = () => Object.keys(trip.places).length > 0;
 
     async function open(levelId, roomSave = null) {
-      const level = await load(`levels/${levelId}`), material = level.material ? await load(`materials/${level.material}`) : NO_MATERIAL;
+      // A story preview uses the same level as the campaign with its own save and starting powers.
+      const preview = rooms.find((r) => r.level === levelId)?.source;
+      const source = await load(`levels/${preview ?? levelId}`);
+      const level = preview ? { ...source, id: levelId, test_room: true, powers: source.brings } : source;
+      const material = level.material ? await load(`materials/${level.material}`) : NO_MATERIAL;
       const places = Object.fromEntries(await Promise.all([...new Set((level.scenes ?? []).map((s) => s.place).filter(Boolean))].map(async (id) => [id, await load(`scenes/${id}`)])));
       const problems = checkMaterial(material); if (problems.length) throw new Error(problems[0]);
       if (!checkLevel(parseLevel(level, material), metrics).ok) throw new Error(`the level "${level.id}" can't be finished`);

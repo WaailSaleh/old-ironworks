@@ -31,6 +31,7 @@ SPRITES = {
     "figure": (20, 28, {"0": people.FIGURE}),
     "washed": (28, 20, {"0": ["".join(col) for col in zip(*player.FRAMES["side_0"][::-1])]}),  # you, lying on your side
     "smith": (20, 28, {"0": people.SMITH}),
+    "mina": (20, 28, {"0": people.MINA}),
     "woman": (20, 28, {"0": people.WOMAN}),
 }
 

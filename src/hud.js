@@ -49,7 +49,7 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
   function update(dt, running) {
     if (running) time += dt;
     const p = state.player, open = hud.classList.contains("open");
-    if (swap && changed("hand", state.hand)) showHand();
+    if (swap) { swap.hidden = !game.hasGlove(); if (changed("hand", state.hand)) showHand(); }
     if (changed("hearts", p.hearts)) { hearts.replaceChildren(...Array.from({ length: game.metrics.player.hearts }, (_, i) => pix("heart", 1.8, { frame: i < p.hearts ? "full" : "empty" }))); hearts.setAttribute("aria-label", `${p.hearts} of ${game.metrics.player.hearts} hearts`); }
     const carried = game.materials.filter((id) => state.inventory[id] > 0).map((id) => [materials[id], state.inventory[id]]);
     if (changed("bag", carried.map(([m, n]) => `${m.name} ${n}`).join())) { bag.hidden = !carried.length; bag.setAttribute("aria-label", `You carry: ${shown.bag}`); bag.replaceChildren(...carried.map(([m, n]) => h("span", {}, h("b", {}, m.symbol ?? m.name.slice(0, 2)), String(n)))); }

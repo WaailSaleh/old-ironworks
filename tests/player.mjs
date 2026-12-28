@@ -75,6 +75,7 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
   if (level.choosing) return ashore(game, memo);
   if (level.cells.some((c) => c.flow)) return swimOut(game, memo);
   if (level.given.includes("mark")) return tryCarbon(game, memo);
+  if (level.given.includes("lamp")) return downTheMine(game, memo);
   if (level.given.includes("root")) return tryMoves(game, memo);
   if (!level.studies.length && !state.unlocked.length) return travel(game, level.exit, memo);
   const go = (to, then, close) => { const move = walkTo(game, to, close); return move === undefined ? (p.ground < 1 && state.unlocked.includes("block") ? climb(game, 1) : { stuck: `can't get to ${to.x}, ${to.z}` }) : move ? { move } : then; };
@@ -146,6 +147,30 @@ function ashore(game, memo) {
   if (next?.hazard === "gust" && !here.hazard && !calm) return { wait: true };
   if (next && !p.air && (here.hazard === "quicksand" || next.hazard === "quicksand")) { const dir = { x: next.c - here.c, z: next.r - here.r }; if (!here.hazard && want.move && Math.abs(want.move.x * dir.z + want.move.z * dir.x) > 0.01) return want; return state.cool <= 0 && (here.hazard || p.look.x * dir.x + p.look.z * dir.z > 0.9) ? { use: "dash", at: { x: p.x + dir.x, z: p.z + dir.z } } : { move: dir }; }
   return want;
+}
+// In the dark, then past whoever is on the way: light the lamp, and use each power where its hint points.
+function downTheMine(game, memo) {
+  const { state, level } = game, p = state.player, goal = game.goalNow(), [kind, value] = goal.until.split(":"), mark = goal.mark && level.cells[goal.mark[1] * level.cols + goal.mark[0]], use = (power, at) => (state.cool > 0 ? { wait: true } : { use: power, at });
+  if (p.lost || p.push || p.air) return p.lost || p.push ? { wait: true } : travel(game, mark, memo);
+  const foe = state.enemies.filter((e) => e.alive && !["sleep", "return"].includes(e.phase) && !game.cellAt(e.x, e.z).gloom && near(e, p) < 4).sort((a, b) => near(a, p) - near(b, p))[0];
+  if (foe && !game.cellAt(p.x, p.z).gloom) {
+    if (["windup", "charge"].includes(foe.phase)) { memo.side ??= [{ x: -foe.dir.z, z: foe.dir.x }, { x: foe.dir.z, z: -foe.dir.x }].sort((a, b) => roomFor(game, b) - roomFor(game, a))[0]; return { move: memo.side }; }
+    memo.side = null; if (near(p, foe) < 1.7) return state.swung > 0 ? { wait: true } : { swing: { x: foe.x, z: foe.z } }; const move = walkTo(game, foe, 1.4); if (move) return { move };
+  }
+  if (kind === "scald" && state.link) { const foe = state.enemies.find((e) => e.alive && near(e, p) < 4.5 && !game.cellAt(e.x, e.z).gloom); return use("transfer", foe ?? { x: 31.5, z: 4.5 }); }
+  const from = (x, then) => { // stand here, look right, then do it
+    const spot = { x, z: mark.z }, off = Math.max(Math.abs(p.x - x), Math.abs(p.z - mark.z)); if (off > 0.4) memo.back = true; else if (off < 0.1) memo.back = false; // walk all the way back, or you'd turn round at the edge for ever
+    return memo.back ? travel(game, spot, memo) : p.look.x < 0.9 ? { move: { x: 1, z: 0 } } : then();
+  };
+  if (value === "lamp") return near(p, mark) > 0.4 ? travel(game, mark, memo) : use("lamp", { x: p.x + 1, z: p.z });
+  if (!state.lit && game.ready("lamp") && p.x < level.gloomy[0].x) return use("lamp", { x: p.x + 1, z: p.z }); // it went out on the way back
+  if (kind === "column") return travel(game, mark, memo);
+  if (value === "splosh") return from(18.5, () => use("pebble", mark)); // into the puddle, from where it can't reach you
+  const wet = { x: 27.5, z: 3.5 }; if (value === "kept") return from(24.5, () => (state.pebbles.length || state.pockets.some((k) => k.age < 0.4) ? { wait: true } : use(state.pockets.length ? "pebble" : "bubble", wet)));
+  if (kind === "brittle") return from(24.5, () => (state.pebbles.length ? { wait: true } : use("pebble", wet))); // pops the one that's waiting
+  if (kind === "scald") return from(30.5, () => use("transfer", { x: 32.5, z: 3.5 }));
+  if (kind === "frozen") return from(35.5, () => use("transfer", state.link ? { x: 38.5, z: 3.5 } : { x: 37.5, z: 2.5 }));
+  return travel(game, level.exit, memo);
 }
 // A room full of moves: use each one where its hint points, then get past the enemy by rooting it.
 function tryMoves(game, memo) {

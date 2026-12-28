@@ -21,7 +21,7 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
 
   const slots = new Map(game.powers.map((p) => {
     const name = book.name(p), lock = pix("key_lock"); lock.classList.add("mark");
-    return [p, h("button", { class: `b slot${name.length > 6 ? " long" : ""}`, "data-power": p, hidden: true, ...onTap(() => { if (still < 0.25 && state.unlocked.length > layout.most) return; if (state.unlocked.includes(p)) act.slot(p); else answer(book.locked(p)); }) }, h("span", { class: "sym", "aria-hidden": "true" }, book.symbol(p)), pix(`icon_${p}`), h("span", { class: "name" }, name), lock, cap(""))];
+    return [p, h("button", { class: `b slot${name.length > 6 ? " long" : ""}${name.length > 10 ? " wordy" : ""}`, "data-power": p, hidden: true, ...onTap(() => { if (still < 0.25 && state.unlocked.length > layout.most) return; if (state.unlocked.includes(p)) act.slot(p); else answer(book.locked(p)); }) }, h("span", { class: "sym", "aria-hidden": "true" }, book.symbol(p)), pix(`icon_${p}`), h("span", { class: "name" }, name), lock, cap(""))];
   }));
   const allName = h("span", { class: "name" }, "All"), grid = pix("key_grid"), close = pix("key_close"), all = key("all", "All your powers", () => act.powers(), grid, close, allName, cap("Tab"));
   const keys = h("div", { class: "keys", role: "group", "aria-label": "Powers" }, [...slots.values()], all);

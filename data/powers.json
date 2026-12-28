@@ -192,5 +192,59 @@
       "wet": "Charcoal won't burn in water. Leave it somewhere dry.",
       "soft": "Charcoal needs solid ground under it."
     }
+  },
+  "lamp": {
+    "name": "Lamp",
+    "element": "Sodium",
+    "symbol": "Na",
+    "type": "Move",
+    "short": "A sealed yellow light for dark places.",
+    "how": [
+      "Light it near the dark, and you can walk in.",
+      "It shows you pits, and anyone hiding in there.",
+      "It goes out by itself once the dark is behind you."
+    ],
+    "fails": {
+      "bright": "It's bright enough here. Save it for the dark.",
+      "lit": "Your lamp is already lit."
+    }
+  },
+  "pebble": {
+    "name": "Pebble",
+    "element": "Sodium",
+    "symbol": "Na",
+    "type": "Fight",
+    "short": "Thrown into water, it bursts.",
+    "how": [
+      "Throw it into water to hurt whoever is close. On dry ground it only fizzles.",
+      "Throw it into a bubble to keep it dry. Use it again to pop the bubble.",
+      "Stand well back. The blast throws you off your feet."
+    ],
+    "fails": {
+      "dry": "It only fizzles on dry ground. Aim for water.",
+      "wet": "It has to stay dry in your hand. Get out of the water first."
+    }
+  },
+  "transfer": {
+    "name": "Heat transfer",
+    "element": "Sodium",
+    "symbol": "Na",
+    "type": "Fight",
+    "short": "Takes heat out of one thing and puts it into another.",
+    "how": [
+      "Pick something hot, then something colder. The heat goes from one to the other.",
+      "What you take from cools down. What you give to warms up.",
+      "Pick only one, and nothing moves. The heat stays where it was."
+    ],
+    "fails": {
+      "hot": "Start with something hot, like a fire or a glowing gate.",
+      "colder": "Now it needs something colder to go to. Nothing colder is close."
+    },
+    "says": {
+      "pull": "You have hold of its heat. Now pick something colder.",
+      "push": "The heat goes across. One cools down, and the other warms up.",
+      "letgo": "You let go. The heat stayed where it was.",
+      "lapsed": "You let go. The heat stayed where it was."
+    }
   }
 }

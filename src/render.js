@@ -1,11 +1,12 @@
 // Draws the game state in 3D. Reads the state, never changes it.
 import * as THREE from "../vendor/three/three.min.js";
 import { toScreen } from "./turn.js";
-import { createScenery, underwater, insand } from "./scenery.js";
+import { createScenery, underwater, insand, inmine } from "./scenery.js";
 
 const FOV = 28;
 const PX = 1 / 19; // one sprite pixel in world units
 const HOT = new THREE.Color("#ff7a1c"), SCORCH = new THREE.Color("#4a1606"), METAL = "#8b99a8", METAL_DARK = "#5a6775", RUST = "#b0532a", HOLLOW = ["#75697a", "#6b6070", "#7d7183"]; // a hollow is darker than the ground round it, since you can't climb out
+const SOOT = "#4a4157"; // SOOT: walls that stand in the dark
 
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -115,8 +116,8 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       if (open && n.kind === "gap") { walls.push(column(cell, BASE, yOf(n.height) - 0.62)); continue; }
       const topY = open ? yOf(n.height) + 0.2 : surface; // walls in front of you are cut low, so they never hide you
       cuts.push({ cell, wall: walls.length, cap: caps.length, now: topY, tops: [topY, ...[1, 2, 3].map((q) => cutFor(cell, q))] });
-      walls.push(column(cell, BASE, topY, { tint: pick(look.wall) }));
-      caps.push({ x: cell.x, z: cell.z, y: topY + 0.06, w: 1.07, h: 0.13, d: 1.07, tint: pick(look.cap) });
+      walls.push(column(cell, BASE, topY, { tint: cell.gloom ? SOOT : pick(look.wall) }));
+      caps.push({ x: cell.x, z: cell.z, y: topY + 0.06, w: 1.07, h: 0.13, d: 1.07, tint: cell.gloom ? SOOT : pick(look.cap) });
     } else if (cell.kind === "gap") {
       canalY[cell.i] = surface - 0.5;
       bodies.push(column(cell, BASE, surface - 1.1, { tint: "#8b7a6a" }));
@@ -125,7 +126,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       if (cell.wet || (level.water !== null && cell.kind === "study" && cell.height < level.water)) pools.push(cell);
       bodies.push(column(cell, BASE, surface - 0.16));
       floors.push(column(cell, surface - 0.16, surface, { tint: cell.hazard === "hollow" ? pick(HOLLOW) : cell.moss ? "#c5d39a" : pick(look.floor) }));
-      if (cell.moss) for (let i = 0; i < 4; i++) tufts.push([cell.x + (i % 2 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, surface, cell.z + (i > 1 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, 0.8 + rnd() * 0.45]);
+      if (cell.moss && !cell.gloom) for (let i = 0; i < 4; i++) tufts.push([cell.x + (i % 2 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, surface, cell.z + (i > 1 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, 0.8 + rnd() * 0.45]);
       else if (rnd() < 0.16) bits.push({ x: cell.x + (rnd() - 0.5) * 0.7, z: cell.z + (rnd() - 0.5) * 0.7, y: surface + 0.04, w: 0.1 + rnd() * 0.12, h: 0.09, d: 0.1 + rnd() * 0.08, tint: pick(["#a65a44", "#b9a27c", "#8f7b5e"]) });
     }
   }
@@ -170,6 +171,10 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (level.water !== null) land.holes.push(new THREE.Path([[-a, -b], [-a, b], [a, b], [a, -b]].map(([x, y]) => new THREE.Vector2(x, y)))); // it mustn't cover the water
     const m = new THREE.Mesh(new THREE.ShapeGeometry(land), new THREE.MeshLambertMaterial({ map })); m.rotation.x = -Math.PI / 2; m.position.set(level.cols / 2, look.outside_at, level.rows / 2); m.receiveShadow = true; scene.add(m);
   } else flow(180, 180, level.cols / 2, BASE + 0.35, level.rows / 2, { x: 0.02, y: 0.012 }, look.sea);
+  for (const [c0, r0, c1, r1] of level.puddles) { // a thin sheet of water with a damp edge
+    const w = c1 - c0 + 1, d = r1 - r0 + 1, x = c0 + w / 2, z = r0 + d / 2, y = yOf(cellAt(c0, r0).height), damp = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, d - 0.02), new THREE.MeshLambertMaterial({ color: "#6f6a5c", transparent: true, opacity: 0.45, depthWrite: false }));
+    damp.rotation.x = -Math.PI / 2; damp.position.set(x, y + 0.012, z); scene.add(damp); flow(w - 0.22, d - 0.22, x, y + 0.022, z, { x: 0.015, y: 0.02 }, "#dffaf4");
+  }
   createScenery({ scene, level, yOf, cellAt, moving, wind: game.wind, seen: (id) => state.seen.includes(id), player: () => state.player });
   const gaps = level.cells.filter((c) => c.kind === "gap");
   if (gaps.length) {
@@ -196,6 +201,39 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     const mesh = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ map: tuft(), alphaTest: 0.5, side: THREE.DoubleSide }), tufts.length * 2), up = V(0, 1, 0);
     tufts.forEach(([x, y, z, s], i) => [0, 1].forEach((k) => mesh.setMatrixAt(i * 2 + k, M4.compose(V(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, k ? 0.9 : -0.5), V(s, s * tall() * 0.8, s)))));
     mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+  }
+
+  // ----- the dark, and the lamp you carry through it -----
+  // The dark is one flat sheet over the ground that hides pits, and it opens round your lamp. That costs almost nothing.
+  // On a device that keeps up, a real light joins in and colours the walls. setQuality takes it away again on a slow one.
+  const lantern = game.powers.includes("lamp") && !still ? carryLamp() : null;
+  function darkness() {
+    const spots = [], quad = (...p) => { for (const i of [0, 1, 2, 0, 2, 3]) spots.push(...p[i]); };
+    for (const c of level.gloomy) {
+      const { c: x, r: z } = c, y = yOf(c.height) + 0.12; quad([x, y, z + 1], [x + 1, y, z + 1], [x + 1, y, z], [x, y, z]);
+      for (const [dc, dr] of AWAY) { const n = cellAt(x + dc, z + dr); if (!n || n.kind === "wall" || n.height >= c.height) continue; const low = yOf(n.height) + 0.1, mx = c.x + dc * 0.52, mz = c.z + dr * 0.52, ax = dr * 0.5, az = dc * 0.5; quad([mx - ax, low, mz - az], [mx + ax, low, mz + az], [mx + ax, y, mz + az], [mx - ax, y, mz - az]); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(spots, 3));
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      uniforms: { at: { value: new THREE.Vector3() }, see: { value: game.metrics.powers.lamp.see }, on: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      vertexShader: "varying vec3 spot; void main() { spot = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }",
+      fragmentShader: "uniform vec3 at; uniform float see; uniform float on; varying vec3 spot; void main() { float far = mix(1.0, smoothstep(see * 0.6, see, distance(spot.xz, at.xz)), on); gl_FragColor = vec4(mix(vec3(0.42, 0.24, 0.02), vec3(0.018, 0.012, 0.035), far), mix(0.34, 1.0, far)); }",
+    })); m.frustumCulled = false; m.renderOrder = 1; scene.add(m); return m.material.uniforms;
+  }
+  function carryLamp() {
+    const g = new THREE.Group(), glass = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.24, 8), new THREE.MeshBasicMaterial({ color: "#ffd84a", toneMapped: false })), dark = new THREE.MeshLambertMaterial({ color: "#4b4654" });
+    for (const y of [-0.15, 0.15]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 8), dark); o.position.y = y; g.add(o); }
+    const map = texture(64, 64, (c) => { const f = c.createRadialGradient(32, 32, 2, 32, 32, 32); f.addColorStop(0, "rgba(255,214,80,.75)"); f.addColorStop(0.35, "rgba(255,196,50,.22)"); f.addColorStop(1, "rgba(255,190,40,0)"); c.fillStyle = f; c.fillRect(0, 0, 64, 64); }, false); map.minFilter = map.magFilter = THREE.LinearFilter;
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })); halo.renderOrder = 6;
+    g.add(glass, halo); g.visible = false; scene.add(g); const light = new THREE.PointLight("#ffc83a", 0, game.metrics.powers.lamp.see * 1.7, 1.2); scene.add(light);
+    return { g, halo, light, on: state.lit ? 1 : 0 };
+  }
+  const gloom = level.gloomy.length ? darkness() : null;
+  function drawLamp(dt, time, x, y, z) {
+    if (gloom) { gloom.at.value.set(x, y, z); gloom.on.value = lantern?.on ?? 0; } if (!lantern) return;
+    lantern.on = clamp(lantern.on + (state.lit ? 3 : -3) * dt, 0, 1); const k = lantern.on, sway = calm ? 0 : Math.sin(time * 3) * 0.03;
+    lantern.g.visible = k > 0; lantern.g.scale.setScalar(Math.max(0.01, k)); lantern.g.position.set(x + right.x * 0.46 + near.x * 0.12, y + 0.95 + sway, z + right.z * 0.46 + near.z * 0.12);
+    lantern.halo.rotation.set(-view, yaw, 0, "YXZ"); lantern.light.intensity = 9 * k; lantern.light.position.set(x + near.x * 0.5, y + 1.3, z + near.z * 0.5);
   }
 
   // ----- chimneys behind the north wall, for a skyline -----
@@ -246,6 +284,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       for (const [x, z] of [[-0.62, 0.42], [-0.46, 0.52], [-0.74, 0.3]]) part(g, 0.13, 0.05, 0.1, x, 0.03, z, ash);
     },
     ...underwater(moving), ...insand(),
+    ...inmine(),
   }, models = ["rock", "hearth", "girder"];
   const studies = level.studies.map((s, i) => {
     const g = new THREE.Group(); (shapes[s.layer.model] ?? shapes[models[i % models.length]])(g); // a material can name a model, or take the next one
@@ -272,25 +311,64 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   }
 
   // ----- flames, plants and cracked walls -----
-  const licks = [], growth = [], cracked = [], plugs = [], timbers = [];
+  const licks = [], growth = [], cracked = [], plugs = [], timbers = [], doors = [];
   for (const c of level.cells) {
-    if (!["fire", "vine", "crack", "plug", "timber"].includes(c.kind)) continue;
+    if (!["fire", "vine", "crack", "plug", "timber", "brittle", "scald", "frozen"].includes(c.kind)) continue;
     const g = new THREE.Group(); g.position.set(c.x, yOf(c.height), c.z); scene.add(g);
     if (c.kind === "fire") {
       const metal = lambert("#4b3f49"), rim = lambert("#7a6672"), bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.26, 0.3, 8), metal), lip = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 8), rim); bowl.position.y = 0.55; lip.position.y = 0.7; bowl.castShadow = lip.castShadow = true; g.add(bowl, lip); part(g, 0.16, 0.42, 0.16, 0, 0.21, 0, metal); part(g, 0.5, 0.08, 0.5, 0, 0.04, 0, rim);
-      for (const [r, h, x, z, colour] of [[0.3, 0.85, 0, 0, "#ff8a2b"], [0.18, 0.6, 0.17, 0.08, "#ffb03c"], [0.17, 0.55, -0.17, 0.06, "#ffb03c"], [0.15, 0.5, 0, 0.12, "#fff1c4"]]) { const cone = new THREE.ConeGeometry(r, h, 6); cone.translate(0, h / 2, 0); const m = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: colour })); m.position.set(x, 0.7, z); g.add(m); licks.push(m); }
-      const light = new THREE.PointLight("#ff8a35", 6, 6.5, 1.6); light.position.set(0, 1.4, 0.3); g.add(light); fires.push({ light, g });
+      for (const [r, h, x, z, colour] of [[0.3, 0.85, 0, 0, "#ff8a2b"], [0.18, 0.6, 0.17, 0.08, "#ffb03c"], [0.17, 0.55, -0.17, 0.06, "#ffb03c"], [0.15, 0.5, 0, 0.12, "#fff1c4"]]) { const cone = new THREE.ConeGeometry(r, h, 6); cone.translate(0, h / 2, 0); const m = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: colour })); m.position.set(x, 0.7, z); m.userData.cell = c; g.add(m); licks.push(m); }
+      const light = new THREE.PointLight("#ff8a35", 6, 6.5, 1.6); light.position.set(0, 1.4, 0.3); g.add(light); fires.push({ light, g, cell: c });
     } else if (c.kind === "vine") {
       const stem = lambert("#3f7a3c"), leaf = lambert("#64a848"), pale = lambert("#8cc65a"), mats = [stem, leaf, pale].map((m) => ({ m, from: m.color.clone() }));
       for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * 0.32 + (rnd() - 0.5) * 0.12, z = (i > 2 ? 0.22 : -0.22) + (rnd() - 0.5) * 0.12, h = (c.wet ? (yOf(level.water) - yOf(c.height)) * 0.8 : 1.1) + rnd() * 0.6; part(g, 0.09, h, 0.09, x, h / 2, z, stem).rotation.z = (rnd() - 0.5) * 0.35; for (let k = 0, most = c.wet ? 6 : 3; k < most; k++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17 + rnd() * 0.1, 0), k % 2 ? pale : leaf); o.position.set(x + (rnd() - 0.5) * 0.3, 0.25 + (k / (most * 0.8)) * h, z + (rnd() - 0.5) * 0.3); o.scale.y = 0.7; o.castShadow = o.receiveShadow = true; g.add(o); } }
       growth.push({ c, g, mats });
     } else if (c.kind === "plug") plugs.push({ c, g: stonePlug(g) });
     else if (c.kind === "timber") timbers.push({ c, ...charredLogs(g) });
-    else {
+    else if (c.kind === "scald" || c.kind === "frozen") { doors.push(c.kind === "scald" ? hotGate(c, g) : iceDoor(c, g)); } else if (c.kind === "brittle") { cracked.push({ c, g }); saltWall(g); } else {
       part(g, 0.94, 1.9, 1, 0, 0.95, 0, worldMapped({ map: brick })); part(g, 1, 0.12, 1.02, 0, 1.95, 0, lambert("#d3ba8e")); const dark = new THREE.MeshBasicMaterial({ color: "#2a1418" });
       for (const s of [-1, 1]) [[0.1, 1.55, 0.5], [-0.06, 1.15, -0.55], [0.12, 0.75, 0.6], [-0.02, 0.36, -0.4], [0.3, 1.0, 1.1], [-0.28, 0.6, -1.1]].forEach(([z, y, a]) => (part(g, 0.02, 0.5, 0.07, s * 0.48, y, z, dark).rotation.x = a));
       cracked.push({ c, g });
     }
+  }
+  function across(c) { return [[0, -1], [0, 1]].some(([dc, dr]) => { const n = cellAt(c.c + dc, c.r + dr); return n && (n.kind === "wall" || n.kind === c.kind); }); } // does the doorway run up and down the map?
+  function hotGate(c, g) { // bars of a gate, glowing. They go dark and sink once the heat is out of them
+    const bars = [], turn = new THREE.Group(); g.add(turn); if (across(c)) turn.rotation.y = Math.PI / 2; const bar = lambert("#ff7a2e", { emissive: "#d8430c" }), cold = lambert("#4d4650"); bars.push(bar);
+    for (const x of [-0.4, -0.2, 0, 0.2, 0.4]) part(turn, 0.09, 1.7, 0.09, x, 0.85, 0, bar); for (const y of [0.35, 1.1, 1.6]) part(turn, 1, 0.09, 0.07, 0, y, 0, bar); part(g, across(c) ? 0.3 : 1, 0.05, across(c) ? 1 : 0.3, 0, 0.025, 0, cold);
+    return { c, g, part: turn, k: c.broken ? 1 : 0, show: (k, time) => { const beat = calm ? 0 : Math.sin(time * 3 + c.r) * 0.12; bar.color.lerpColors(new THREE.Color("#ff7a2e"), new THREE.Color("#4d4650"), Math.min(1, k * 2)); bar.emissive.set("#d8430c").multiplyScalar((1 - Math.min(1, k * 2)) * (0.85 + beat)); turn.scale.y = k > 0.5 ? Math.max(0.03, 1 - (k - 0.5) * 2) : 1; } };
+  }
+  function iceDoor(c, g) { // planks in a slab of ice. The ice shrinks away and takes the door down with it
+    const ice = new THREE.MeshLambertMaterial({ color: "#bfe6f5", emissive: "#2f5a70", transparent: true, opacity: 0.72, flatShading: true }), white = lambert("#f2fbff", { emissive: "#3f5a66" }), wood = lambert("#6b4a35"), side = across(c), all = new THREE.Group(); g.add(all); if (side) all.rotation.y = Math.PI / 2;
+    for (const x of [-0.32, 0, 0.32]) part(all, 0.3, 1.6, 0.12, x, 0.8, 0, wood); const slab = part(all, 1, 1.75, 0.5, 0, 0.87, 0, ice); slab.renderOrder = 2; part(all, 1.02, 0.14, 0.56, 0, 1.76, 0, white); for (let i = 0; i < 5; i++) { const o = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.3 + rnd() * 0.25, 5), white); o.rotation.x = Math.PI; o.position.set(-0.4 + i * 0.2, 1.56, 0.27); all.add(o); } for (const x of [-0.35, 0.05, 0.38]) part(all, 0.26, 0.14, 0.2, x, 0.07, 0.3, white);
+    return { c, g, part: all, k: c.broken ? 1 : 0, show: (k) => { all.scale.set(1, Math.max(0.01, 1 - k), 1 - k * 0.6); all.visible = k < 1; } };
+  }
+  function drawHeat(dt, time) {
+    for (const d of doors) { if (d.c.broken && d.k < 1) { d.k = Math.min(1, d.k + dt * 1.5); if (Math.random() < dt * 26) burst(d.g.position.x, d.g.position.y + 0.5, d.g.position.z, { ...FX.smoke, size: 0.16, life: 0.8, spread: 0.8 }); } d.show(d.k, time); }
+    for (const f of fires) if (f.cell) f.light.intensity *= f.cell.chill > 0 ? 0.08 : 1; for (const m of licks) if (m.userData.cell.chill > 0) m.scale.setScalar(0.22); else m.scale.x = m.scale.z = 1;
+    tanks.forEach((g, i) => { const e = state.enemies[i]; g.visible = e.alive && !game.hiding(e) && game.tanked(e); if (g.visible) { const back = e.flip ? 0.42 : -0.42; g.position.set(e.x + right.x * back + near.x * 0.05, yOf(e.ground) + (e.phase === "sleep" ? 0.55 : 0.8), e.z + right.z * back + near.z * 0.05); g.rotation.y = yaw; } });
+    const from = state.link; hold.visible = !!from; if (!from) return; // a ring round what you've picked, and beads of bright metal running from it to you
+    hold.position.set(from.x, yOf(from.cell ? from.cell.height : from.foe.ground) + 0.07, from.z); hold.scale.setScalar(1 + (calm ? 0 : Math.sin(time * 6) * 0.08)); const p = state.player;
+    if (!calm && Math.random() < dt * 30) { const k = (time * 1.3) % 1; burst(from.x + (p.x - from.x) * k, yOf(p.ground) + 0.7 + Math.sin(k * Math.PI) * 0.5, from.z + (p.z - from.z) * k, { ...MOLTEN, n: 1 }); }
+  }
+  function pourHeat(a, b) { // the heat goes across in a stream of bright liquid metal
+    const y = (o) => yOf(game.top(game.cellAt(o.x, o.z))) + 0.8, beads = Array.from({ length: 9 }, (_, i) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15 - i * 0.008, 1), new THREE.MeshBasicMaterial({ color: i % 3 ? "#ffb25a" : "#eef4f8", toneMapped: false })); m.visible = false; return m; });
+    beads.forEach((m, i) => { scene.add(m); brief.push({ o: m, t: 0, all: 0.75, at: (t) => { const k = clamp(t * 1.9 - i * 0.1, 0, 1); m.visible = k > 0 && k < 1; m.position.set(a.x + (b.x - a.x) * k, y(a) + (y(b) - y(a)) * k + Math.sin(k * Math.PI) * 0.8, a.z + (b.z - a.z) * k); } }); });
+  }
+  const FROST = ["#f2fbff", "#cfeefa", "#9fd6ec"];
+  function heatFx(e, y, cells) {
+    if (e.type === "flow") pourHeat(e.from, e.to);
+    if (e.type === "pull") burst(e.x, y(e.x, e.z) + 0.8, e.z, { ...MOLTEN, n: 14, speed: 1.4, up: 2 });
+    if (e.type === "chilled") burst(e.x, y(e.x, e.z) + 0.9, e.z, { ...FX.dust, colours: FROST, n: 20, up: 1.2 });
+    if (e.type === "steam" || e.type === "cooled") for (const c of cells.length ? cells : [e]) burst(c.x, y(e.x, e.z) + 0.2, c.z, { ...FX.smoke, n: 9, size: 0.2, life: 1.3, spread: 0.7 });
+    if (e.type === "thawed") for (const c of cells) burst(c.x, yOf(c.height) + 0.9, c.z, { ...FX.rust, colours: FROST, n: 22, spread: 1 });
+    if (e.type === "tankburst") { burst(e.x, y(e.x, e.z) + 0.9, e.z, { ...FX.rust, colours: FROST, n: 46, speed: 4.5, up: 4 }); shake = 0.26; }
+    if (e.type === "relit") burst(e.x, y(e.x, e.z) + 0.9, e.z, { ...FX.spark, n: 14 });
+  }
+  function saltWall(g) { // pale blocks that don't quite fit, split from top to bottom, with a white crust at the foot
+    const tones = ["#f1e6e4", "#dccbcd", "#e8d3cb", "#cdbcc4"].map((c) => lambert(c)), dark = new THREE.MeshBasicMaterial({ color: "#5a4150" });
+    for (const [y, h, z, d] of [[0.3, 0.6, -0.24, 0.52], [0.26, 0.52, 0.27, 0.46], [0.86, 0.5, -0.27, 0.46], [0.8, 0.54, 0.24, 0.52], [1.36, 0.48, -0.22, 0.56], [1.3, 0.44, 0.28, 0.44], [1.68, 0.34, 0.2, 0.5]]) part(g, 0.86 + rnd() * 0.12, h - 0.02, d - 0.02, (rnd() - 0.5) * 0.06, y, z, tones[Math.floor(rnd() * 4)]).rotation.y = (rnd() - 0.5) * 0.08;
+    for (const s of [-1, 1]) for (const [z, y, a] of [[0.04, 1.5, 0.5], [-0.08, 1.1, -0.6], [0.1, 0.7, 0.55], [-0.04, 0.32, -0.45], [0.26, 0.98, 1.1]]) part(g, 0.02, 0.48, 0.07, s * 0.5, y, z, dark).rotation.x = a;
+    for (let i = 0; i < 5; i++) part(g, 0.18, 0.12, 0.16, (rnd() - 0.5) * 1.1, 0.05, (rnd() - 0.5) * 0.9, tones[0]).rotation.y = rnd() * 3;
   }
   function stonePlug(g) { // one solid lump, with no cracks to work at
     const [a, b, c] = ["#8d8f94", "#7d7f86", "#9da0a5"].map((m) => lambert(m)); part(g, 1, 1.05, 0.98, 0, 0.52, 0, b); part(g, 0.94, 0.75, 0.94, 0, 1.38, 0, a);
@@ -433,6 +511,22 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   const airy = (opacity) => new THREE.MeshBasicMaterial({ color: "#c9fff6", transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
   const bubble = new THREE.Group(); { const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 2), airy(0.2)), shine = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.03, 4, 28), airy(0.85)), glint = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.24), airy(0.95)); glint.position.set(-0.45, 0.5, 0.35); bubble.add(shell, shine, glint); for (const m of bubble.children) m.renderOrder = 7; bubble.visible = false; scene.add(bubble); }
   const pockets = Array.from({ length: game.metrics.powers.pocket.most }, () => { const g = bubble.clone(); g.visible = false; scene.add(g); return g; });
+  const pebbles = Array.from({ length: game.powers.includes("pebble") ? 3 : 0 }, () => { const g = new THREE.Group(), silver = lambert("#c9d3da", { emissive: "#39424a" }), crust = lambert("#f3efe8"); for (const [r, x, y, z, m] of [[0.17, 0, 0, 0, silver], [0.1, 0.1, 0.05, 0.08, crust], [0.09, -0.1, -0.05, 0.07, crust]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); o.position.set(x, y, z); g.add(o); } g.visible = false; scene.add(g); return g; });
+  function drawPebbles(time) { // the first is the one waiting in a pocket, and the rest are in the air
+    pebbles.forEach((g, i) => {
+      const k = i ? null : state.pockets.includes(state.kept) && state.kept, b = i ? state.pebbles[i - 1] : null; g.visible = !!(k || b); if (!g.visible) return;
+      if (k) { g.position.set(k.x, yOf(k.y) + (calm ? 0 : Math.sin(time * 4) * 0.05), k.z); g.rotation.set(0, time, 0); return; }
+      const s = clamp(b.t / b.time, 0, 1); g.position.set(b.from.x + (b.to.x - b.from.x) * s, yOf(b.from.y + (b.to.y - b.from.y) * s) + Math.sin(s * Math.PI) * 0.7, b.from.z + (b.to.z - b.from.z) * s); g.rotation.set(time * 11, time * 7, 0);
+    });
+  }
+  function drawSplosh(x, y, z) { // a yellow flash, and the water it threw up
+    burst(x, y, z, { colours: ["#ffffff", "#dcfff6", "#8fdcd6"], speed: 3.4, up: 7, size: 0.13, life: 0.8, n: 46, spread: 0.5 }); burst(x, y, z, { ...FX.spark, colours: ["#fff3b0", "#ffd23a", "#ffb02e"], n: 34, speed: 5, up: 4.5, size: 0.1 });
+    for (const [size, colour, all] of [[1.8, "#ffcf3a", 0.3], [1.1, "#fff6c8", 0.2]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: colour, transparent: true, depthWrite: false })); o.renderOrder = 7; o.position.set(x, y, z); scene.add(o); brief.push({ o, t: 0, all, at: (k) => { o.scale.setScalar(size * (0.3 + 0.7 * Math.sqrt(k))); o.material.opacity = 0.7 * (1 - k); } }); }
+    shake = 0.3;
+  }
+  const MOLTEN = { colours: ["#ffb25a", "#ffe0a8", "#eef4f8"], speed: 0.3, up: 0.4, size: 0.09, life: 0.45, gravity: 0, n: 1, spread: 0.1 };
+  const hold = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.7, 24), new THREE.MeshBasicMaterial({ color: "#ffb25a", transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false })); hold.rotation.x = -Math.PI / 2; hold.renderOrder = 3; hold.visible = false; scene.add(hold);
+  const tanks = level.tanks.length ? state.enemies.map(() => { const g = new THREE.Group(), ice = lambert("#bfe6f5", { emissive: "#2f5a70" }), steel = lambert("#8b99a8"), body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.6, 10), ice); g.add(body); for (const y of [-0.2, 0.2]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.07, 10), steel); o.position.y = y; g.add(o); } part(g, 0.12, 0.12, 0.12, 0, 0.36, 0, steel); for (const [x, y] of [[-0.14, -0.4], [0.02, -0.44], [0.15, -0.39]]) { const o = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 5), ice); o.rotation.x = Math.PI; o.position.set(x, y, 0.12); g.add(o); } g.visible = false; scene.add(g); return g; }) : [];
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.38), airy(0.6)); cap.renderOrder = 7; cap.visible = false; scene.add(cap);
   function claws() { const g = new THREE.Group(), [m, dark] = (look.claws ?? ["#d9bd86", "#b89a66"]).map((c) => lambert(c)); for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.85, 4), i % 2 ? m : dark); c.position.set(Math.cos(a) * 0.52, 0.3, Math.sin(a) * 0.46); c.rotation.set(-Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5); c.castShadow = true; g.add(c); } g.visible = false; g.scale.y = 0.01; scene.add(g); return g; }
   const holds = [claws(), ...state.enemies.map(claws)];
@@ -533,6 +627,11 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (e.type === "breach") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.8, c.z, { ...FX.rust, n: 26, spread: 1.1, life: 1.1, size: 0.15 }); shake = 0.36; }
     if (e.type === "cut") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.6, c.z, { ...FX.dust, colours: ["#5f8a3a", "#86ad4d", "#3f6430"], n: 18, up: 3 }); shake = 0.1; }
     if (e.type === "withered") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.3, c.z, { ...FX.dust, colours: ["#8a6a3c", "#a98a52", "#6d5430"], n: 14 }); }
+    if (e.type === "lamp") burst(e.x, feet + 0.8, e.z, { ...FX.spark, n: 14, speed: 1.6, up: 1.5, colours: ["#ffe27a", "#ffc83a", "#fff6cf"] });
+    heatFx(e, y, cells);
+    if (e.type === "splosh") drawSplosh(e.x, yOf(e.y), e.z);
+    if (e.type === "kept" || e.type === "prick") burst(e.x, y(e.x, e.z) + 0.6, e.z, FX.air);
+    if (e.type === "dud") burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.dust, n: 7, up: 1.1, size: 0.09, colours: ["#f3efe8", "#d8d2cc"] });
     if (["bubble", "drift", "stream", "pop", "stale"].includes(e.type)) burst(e.x, feet + 0.4, e.z, FX.air);
     if (["root", "anchor", "dash", "loose"].includes(e.type)) burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.sand, n: e.type === "loose" ? 8 : 18, up: 2 });
     if (["burst", "pounce", "slam"].includes(e.type)) { burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.sand, n: 36, up: 5 }); shake = 0.2; }
@@ -552,7 +651,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     const p = state.player, studying = state.mode === "study" ? state.study : null;
     for (const move of moving) move(calm ? time * 0.25 : time);
     for (const w of waves) { w.map.offset.x -= w.x * dt; w.map.offset.y += w.y * dt; }
-    for (const f of fires) { f.light.intensity = 6 + Math.sin(time * 9) * 0.8 + Math.sin(time * 23) * 0.6; if (Math.random() < dt * 9) burst(f.g.position.x + 0.25, f.g.position.y + 1, f.g.position.z, FX.ember); }
+    for (const f of fires) { f.light.intensity = 6 + Math.sin(time * 9) * 0.8 + Math.sin(time * 23) * 0.6; if (!(f.cell?.chill > 0) && Math.random() < dt * 9) burst(f.g.position.x + 0.25, f.g.position.y + 1, f.g.position.z, FX.ember); }
     for (const c of chimneys) if (quarter === 0 && Math.random() < dt * 2.6) burst(c.x, c.y, c.z, FX.smoke); // from any other side, it drifts in front of you
 
     for (const s of studies) {
@@ -594,6 +693,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     pockets.forEach((g, i) => { const k = state.pockets[i]; g.visible = !!k && (k.t > 1.2 || calm || Math.floor(time * 10) % 2 === 0); if (!k) return; const size = 0.72 * clamp(k.age / 0.3, 0.15, 1); g.position.set(k.x, yOf(k.y) + sway, k.z); g.rotation.y = yaw; g.scale.set(size * (1 + sway), size * (1 - sway), size * (1 + sway)); });
     for (const { c, g, mats } of growth) if (c.wilt !== undefined && g.visible) { const k = clamp(1 - c.wilt / game.metrics.powers.pocket.wilt, 0, 1); g.scale.y = 1 - k * 0.6; for (const { m, from } of mats) m.color.lerpColors(from, DEAD, Math.min(1, k * 1.5)); }
     if (!calm) licks.forEach((m, i) => { m.scale.y = 1 + Math.sin(time * 11 + i * 2.1) * 0.18 + Math.sin(time * 27 + i) * 0.08; });
+    drawLamp(dt, time, stand.x, hero.y, stand.z); drawPebbles(time); drawHeat(dt, time);
     cap.visible = p.drift > 0 && (p.air || p.swim) && !p.bubble; cap.position.set(stand.x, hero.y + 1.35 + sway, stand.z);
     if (p.dash) burst(p.x, yOf(feet) + 0.35, p.z, p.dash.wet ? { ...FX.air, n: 3 } : { ...FX.sand, n: 3, up: 1.4 });
     holding(holds[0], p.rooted > 0, p.x, yOf(p.ground), p.z, dt); state.enemies.forEach((e, i) => holding(holds[i + 1], e.alive && e.rooted > 0, e.x, yOf(e.ground), e.z, dt));
@@ -602,21 +702,21 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
 
     // enemies
     state.enemies.forEach((e, i) => {
-      if (shells[i]) shells[i].visible = e.alive && e.armoured;
-      const a = foes[i], E = game.enemyStats; a.mesh.visible = a.blob.visible = e.alive;
-      a.lane.visible = e.alive && e.phase === "windup" && e.t < E.commit + 0.1;
-      a.pips.forEach((m, n) => { m.visible = e.alive && !e.armoured && n < E.health; m.material.color.set(n < e.hp ? "#ff8a2b" : "#4a2c33"); m.scale.y = tall(); const along = (n - (E.health - 1) / 2) * 0.21; m.rotation.y = yaw; m.position.set(e.x + right.x * along + near.x * 0.02, yOf(e.ground) + 1.95, e.z + right.z * along + near.z * 0.02); });
-      if (!e.alive) return;
+      const a = foes[i], E = game.enemyStats, there = e.alive && !game.hiding(e); a.mesh.visible = a.blob.visible = there; // someone in the dark, out of your light, isn't drawn at all
+      a.lane.visible = there && e.phase === "windup" && e.t < E.commit + 0.1;
+      a.pips.forEach((m, n) => { m.visible = there && !e.armoured && n < E.health; m.material.color.set(n < e.hp ? "#ff8a2b" : "#4a2c33"); m.scale.y = tall(); const along = (n - (E.health - 1) / 2) * 0.21; m.rotation.y = yaw; m.position.set(e.x + right.x * along + near.x * 0.02, yOf(e.ground) + 1.95, e.z + right.z * along + near.z * 0.02); });
+      if (shells[i]) shells[i].visible = there && e.armoured;
+      if (!there) return;
       const across = toScreen(e.dir, quarter).x; a.flip = quarter === 0 ? e.flip : Math.abs(across) > 0.15 ? across < 0 : !!a.flip;
-      const name = e.armoured && !level.cover ? "enemy_armoured" : "enemy_bare", up = settle(a, e.ground), asleep = e.phase === "sleep";
+      const name = (e.armoured && !level.cover) || level.plain ? "enemy_armoured" : "enemy_bare", up = settle(a, e.ground), asleep = e.phase === "sleep";
       a.show(name, e.flash > 0 || e.phase === "stagger" ? "hit" : e.phase === "windup" || e.phase === "wake" ? "windup" : asleep ? "sleep" : `walk_${Math.floor(time * (e.phase === "charge" ? 14 : 6)) % 2}`, a.flip);
       const jig = e.phase === "windup" ? Math.sin(time * 60) * 0.03 : 0;
       a.mesh.position.set(e.x + right.x * jig, up, e.z + right.z * jig); a.mesh.scale.y = tall() * (asleep ? 0.97 + Math.sin(time * 2) * 0.03 : e.phase === "charge" ? 0.92 : 1);
       if (asleep && (a.snore = (a.snore ?? 0) - dt) <= 0) { a.snore = 1.1; const z = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: snore, alphaTest: 0.5, toneMapped: false })), from = a.flip ? -0.5 : 0.5; later(z, 2, (k) => { const along = from + Math.sin(k * 5) * 0.1; z.rotation.y = yaw; z.position.set(e.x + right.x * along + near.x * 0.05, up + 0.95 + k * 1.1, e.z + right.z * along + near.z * 0.05); const size = k < 0.15 || k > 0.85 ? 0.6 : 1; z.scale.set(size, size * tall(), 1); }); }
-      a.mat.color.set(asleep ? "#a89da6" : e.phase === "windup" && (calm || Math.floor(time * 16) % 2) ? "#ffb38a" : "#ffffff"); a.blob.position.set(e.x, up + 0.02, e.z + 0.03);
+      a.mat.color.set(e.chill > 0 ? "#a5d8ec" : asleep ? "#a89da6" : e.phase === "windup" && (calm || Math.floor(time * 16) % 2) ? "#ffb38a" : "#ffffff"); a.blob.position.set(e.x, up + 0.02, e.z + 0.03);
       a.lane.position.set(e.x, up + 0.03, e.z); a.lane.rotation.y = Math.atan2(-e.dir.x, -e.dir.z);
       if (shells[i]) { shells[i].position.set(e.x + right.x * jig, up, e.z + right.z * jig); shells[i].rotation.y = yaw; }
-      if (!e.armoured && Math.random() < dt * 8) burst(e.x, up + 0.8, e.z, FX.ember);
+      if (!e.armoured && !level.plain && !(e.chill > 0) && Math.random() < dt * 8) burst(e.x, up + 0.8, e.z, FX.ember);
     });
 
     // conjured metal
@@ -699,7 +799,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     get quarter() { return ((turns % 4) + 4) % 4; }, turn: () => { turns++; },
     setAngle: (n) => { angle = n; },
     setCalm: (v) => { calm = v; },
-    setQuality(ratio, shadow) { sharpness = ratio; if (sun.shadow.mapSize.x !== shadow) { sun.shadow.mapSize.set(shadow, shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; } resize(); },
+    setQuality(ratio, shadow, lamps = true) { if (lantern) lantern.light.visible = lamps; sharpness = ratio; if (sun.shadow.mapSize.x !== shadow) { sun.shadow.mapSize.set(shadow, shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; } resize(); },
     dispose() { watch.disconnect(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }

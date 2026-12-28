@@ -99,6 +99,7 @@ kbd { display: none; }
 .side .jump { right: calc(48px - var(--round) / 2); bottom: calc(var(--box) * .633 - var(--round) / 2); } .side .swing { right: calc(98px - var(--round) / 2); bottom: calc(var(--box) * .383 - var(--round) / 2); } .side .item { right: 10px; bottom: calc(var(--box) * .167 - 28px); }
 
 .up .keys[data-n="4"] .slot, .side .slot, .up .keys[data-n="5"] .slot { font-size: 16px; } .up .keys[data-n="5"] .long, .side .long, .cell.long { font-size: 14px; }
+.wordy .name { white-space: normal; width: min-content; text-align: center; font-size: .9em; line-height: .75; margin-top: -4px; } .wordy > canvas:not(.mark) { margin-top: -5px; } /* a name of two words takes two lines */
 .up .keys[data-n="4"] .sym, .up .keys[data-n="5"] .sym, .side .slot .sym, .cell .sym { left: 6px; } .up .keys[data-n="4"] .slot > canvas:not(.mark), .up .keys[data-n="5"] .slot > canvas:not(.mark), .side .slot > canvas:not(.mark), .cell > canvas { translate: 6px 0; }
 
 .desk { --round: 78px; }

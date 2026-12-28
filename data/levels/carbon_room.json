@@ -2,15 +2,11 @@
   "schema_version": 1,
   "id": "carbon_room",
   "title": "Carbon room",
-  "intro": "Three carbon powers, all ready to use, with oxygen and silicon to help.",
+  "intro": "Three carbon powers, all ready to use, with Bubble and Root to help.",
   "material": "carbon",
   "powers": [
     "bubble",
-    "stream",
-    "drift",
     "root",
-    "dash",
-    "burst",
     "mark",
     "press",
     "burn"

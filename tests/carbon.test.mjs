@@ -50,7 +50,7 @@ test("you can jump back in mid-air, and out of a charge", () => {
   const up = start(3.5, 3.5); use(up, "mark"); steps(up, 40, { x: 1 }); steps(up, 10, { x: 1, jump: true }); assert.ok(up.state.player.air); assert.equal(use(up, "mark").does, "back"); assert.equal(up.state.player.air, false);
 });
 test("a hollow puts you back if you have no mark. With one, you can stay, and the mark is the way out", () => {
-  const down = (marked) => { const game = start(7.5, 3.5); if (marked) use(game, "mark"); const log = steps(game, 60, { z: 1 }); return [game, log.concat(steps(game, 120))]; };
+  const down = (marked) => { const game = start(7.5, 3.5); game.state.unlocked.push("burst"); if (marked) use(game, "mark"); const log = steps(game, 60, { z: 1 }); return [game, log.concat(steps(game, 120))]; };
   const [without, log] = down(false); assert.ok(log.includes("hollow") && log.includes("rescued")); assert.equal(without.state.player.ground, HIGH); assert.equal(without.state.player.hearts, 4);
   const [game, quiet] = down(true), p = game.state.player; assert.ok(!quiet.includes("hollow")); assert.equal(p.ground, LOW); for (let i = 0; i < 6; i++) { steps(game, 30, { z: -1, jump: true }); steps(game, 10, { z: -1 }); assert.equal(use(game, "burst").ok, true); steps(game, 90, { z: -1, jump: true }); steps(game, 20, { z: -1 }); assert.equal(p.ground, LOW, "no jumping or bursting out"); }
   steps(game, 60); use(game, "mark"); steps(game, 5); assert.equal(p.ground, HIGH);
@@ -191,7 +191,7 @@ test("no amount of mashing the powers can break the room or leave you stuck", ()
   for (const seed of seeds(Number(process.env.SEEDS ?? 100))) {
     let n = seed * 6271, move = {}, jump = false; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start(), p = game.state.player; playThrough(game, { seconds: random() * 40 });
     for (let t = 0; t < 20 && game.state.mode !== "won"; t += DT) {
-      if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) }; if (random() < 0.06) jump = !jump; if (random() < 0.1) game.usePower(game.powers[Math.floor(random() * 9)], { x: p.x + random() * 8 - 4, z: p.z + random() * 8 - 4 });
+      if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) }; if (random() < 0.06) jump = !jump; if (random() < 0.1) game.usePower(game.powers[Math.floor(random() * game.powers.length)], { x: p.x + random() * 8 - 4, z: p.z + random() * 8 - 4 });
       steps(game, 1, { ...move, jump }); const where = `seed ${seed} at ${t.toFixed(2)}s`; assert.ok([p.x, p.z, p.lift, p.vy, p.ground].every(Number.isFinite) && p.lift >= 0, where); assert.ok(!game.solid(game.cellAt(p.x, p.z)), where);
     }
     if (game.state.mode === "won") continue; const back = reload(game);

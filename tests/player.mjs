@@ -204,6 +204,7 @@ function tryCarbon(game, memo) {
   if (p.rooted) return p.holding ? { wait: true } : { move: { x: 0, z: 0, jump: true } };
   if (goal.until === "used:mark") return game.cellAt(p.x, p.z) === spot ? use("mark", self) : travel(game, spot, memo);
   if (game.cellAt(p.x, p.z).hazard === "hollow" && kind !== "been") return state.mark ? use("mark", self) : { wait: true };
+  if (kind === "been" && state.mark) { const dx = Math.sign(spot.x - p.x); if (Math.abs(spot.x - p.x) > 0.6 && [-0.3, 0.3].some((z) => game.solid(game.cellAt(p.x + dx * 0.6, p.z + z)))) return { move: { x: 0, z: Math.sign(spot.z - p.z) } }; } // something's in the way: step round it
   if (kind === "been") return state.mark ? { move: { x: Math.abs(spot.x - p.x) > 0.1 ? spot.x - p.x : 0, z: Math.abs(spot.x - p.x) > 0.6 ? 0 : spot.z - p.z } } : use("mark", self);
   if (goal.until === "used:back") return use("mark", self);
   if (kind === "plug") { const at = level.cells.filter((c) => c.kind === "plug").sort((a, b) => near(a, p) - near(b, p))[0]; return near(p, at) > 1.6 ? travel(game, { x: at.x - 1, z: at.z }, memo) : use("press", at); }

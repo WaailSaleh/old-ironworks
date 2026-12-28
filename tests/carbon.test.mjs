@@ -191,7 +191,7 @@ test("no amount of mashing the powers can break the room or leave you stuck", ()
   for (const seed of seeds(Number(process.env.SEEDS ?? 100))) {
     let n = seed * 6271, move = {}, jump = false; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start(), p = game.state.player; playThrough(game, { seconds: random() * 40 });
     for (let t = 0; t < 20 && game.state.mode !== "won"; t += DT) {
-      if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) }; if (random() < 0.06) jump = !jump; if (random() < 0.1) game.usePower(game.powers[Math.floor(random() * 9)], { x: p.x + random() * 8 - 4, z: p.z + random() * 8 - 4 });
+      if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) }; if (random() < 0.06) jump = !jump; if (random() < 0.1) game.usePower(game.powers[Math.floor(random() * game.powers.length)], { x: p.x + random() * 8 - 4, z: p.z + random() * 8 - 4 });
       steps(game, 1, { ...move, jump }); const where = `seed ${seed} at ${t.toFixed(2)}s`; assert.ok([p.x, p.z, p.lift, p.vy, p.ground].every(Number.isFinite) && p.lift >= 0, where); assert.ok(!game.solid(game.cellAt(p.x, p.z)), where);
     }
     if (game.state.mode === "won") continue; const back = reload(game);

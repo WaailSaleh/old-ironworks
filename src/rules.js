@@ -1319,7 +1319,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     for (const c of level.cells) if (c.kind === "motor" && c.broken) for (const d of doorsOf(level, c)) d.broken = true; // a running motor always has its door open
     Object.assign(state, { unlocked: s.unlocked, learned: s.learned, selected: s.selected, uses: s.uses, seen: s.seen, inventory: fitCounts(s.inventory, kinds, M.carry), arrived: s.arrived ?? state.arrived, done: s.done, highest: s.highest, blocks: s.blocks, checkpoint: s.checkpoint, stats: { ...state.stats, ...s.stats } });
     state.people = typeof s.people === "string" ? s.people : null; state.picks = Array.isArray(s.picks) ? s.picks.filter((k) => level.choosing?.peoples[k]) : [];
-    const k = s.mark; state.mark = k && Number.isFinite(k.x) && Number.isFinite(k.z) && markable(cellAt(k.x, k.z)) ? { x: k.x, z: k.z } : null; // a mark that makes no sense is dropped, and nothing else
+    const k = s.mark; state.mark = k && Number.isFinite(k.x) && Number.isFinite(k.z) && markable({ ...cellAt(k.x, k.z), block: false }) ? { x: k.x, z: k.z } : null; // a mark that makes no sense is dropped, and nothing else. One with a block raised on it since is fine: you land on top
     s.enemies.forEach((e, i) => Object.assign(state.enemies[i], e, { burst: e.burst === true }));
     Object.assign(state.player, s.player);
     state.player.ground = top(cellAt(s.player.x, s.player.z)); state.player.swim = cellAt(s.player.x, s.player.z).wet; state.player.firm = { x: s.player.x, z: s.player.z }; state.furthest = Math.floor(s.player.x);

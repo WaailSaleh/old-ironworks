@@ -18,7 +18,7 @@
           "text": "Rock salt breaks along flat planes that meet at right angles, so it tends to split into little cubes. The planes are where the crystal is weakest.",
           "source": "https://sites.pitt.edu/~cejones/GeoImages/1Minerals/2SedimentaryMineralz/Halite.html",
           "source_name": "University of Pittsburgh",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "sodium.1.a.q1",
@@ -53,7 +53,7 @@
           "text": "Sodium turns a flame bright yellow, even when it is locked up in salt. Pass electricity through sodium vapour and it glows the same colour. Some street lights use this.",
           "source": "https://openstax.org/books/chemistry-2e/pages/18-1-periodicity",
           "source_name": "OpenStax, Rice University",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "sodium.1.b.q1",
@@ -88,7 +88,7 @@
           "text": "Rock salt is not a metal. It is sodium joined with chlorine. Sodium reacts so easily that you never find the bare metal in nature.",
           "source": "https://periodic-table.rsc.org/element/11/sodium",
           "source_name": "Royal Society of Chemistry",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "sodium.1.c.q1",
@@ -133,7 +133,7 @@
           "text": "Sodium is a metal, but a very soft one. It is so soft, and reacts so easily, that nobody can build with it.",
           "source": "https://openstax.org/books/chemistry-2e/pages/18-1-periodicity",
           "source_name": "OpenStax, Rice University",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "sodium.2.a.q1",
@@ -168,7 +168,7 @@
           "text": "Sodium can carry heat. In a sealed pipe, liquid sodium boils at the hot end. The vapour travels to the cold end and heats it. The pipe needs no pump.",
           "source": "https://www.lanl.gov/media/publications/1663/power-to-the-planet",
           "source_name": "Los Alamos National Laboratory",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "sodium.2.b.q1",
@@ -203,7 +203,7 @@
           "text": "Salt can be split with electricity. At great heat it melts, and a current turns it into sodium metal and chlorine gas. If the two meet, they join up again.",
           "source": "https://openstax.org/books/chemistry-2e/pages/18-2-occurrence-and-preparation-of-the-representative-metals",
           "source_name": "OpenStax, Rice University",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "sodium.2.c.q1",
@@ -248,7 +248,7 @@
           "text": "Fresh sodium is shiny, but it reacts with the air around it. People store it under oil, in a sealed jar, to keep out both air and water.",
           "source": "https://ehs-library.stanford.edu/reference/information-alkali-metals",
           "source_name": "Stanford Environmental Health and Safety",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "sodium.3.a.q1",
@@ -284,7 +284,7 @@
           "text": "Never put water on burning sodium. The two make hydrogen, which can burn or explode. Trained crews smother it with dry sand or a special powder.",
           "source": "https://web.stanford.edu/dept/EHS/cgi-bin/lcst/lcss/lcss77.html",
           "source_name": "Stanford Environmental Health and Safety",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "sodium.3.b.q1",
@@ -319,7 +319,7 @@
           "text": "Sodium reacts violently with water. It gives off hydrogen, which often catches fire or explodes. Even the damp on your skin is enough to give you bad burns.",
           "source": "https://web.stanford.edu/dept/EHS/cgi-bin/lcst/lcss/lcss77.html",
           "source_name": "Stanford Environmental Health and Safety",
-          "approved": false,
+          "approved": true,
           "questions": [
             {
               "id": "sodium.3.c.q1",

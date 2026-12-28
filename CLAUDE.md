@@ -33,7 +33,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `data/map.json`, `data/people.json` | The places on the map, and who can speak |
 | `data/scenes/`, `data/looks.json` | Places only seen in a memory; colours, light and fog |
 | `data/game.json` | The name. `first_level` starts a new game, `old_level` is where saves from before the map belong |
-| `data/metrics.json` | Every speed, reach, timing and health number. `enemy_light` is the gentler enemy for touch screens |
+| `data/metrics.json` | Every speed, reach, timing and health number. `enemy_light` holds the gentler numbers for touch screens. `burner` is the gas toad |
 | `data/powers.json` | Names and instructions for the powers |
 | `data/sprites.json` | Pixel art as text. Generated: edit `tools/sprites/`, never this file |
 | `src/rules.js` | The whole game with no graphics. Runs in Node |
@@ -103,6 +103,7 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - Heights in `src/rules.js` are in steps, and one step is 0.9 across. A player's feet are at `ground + lift`: `ground` is what's straight below, even in mid-air.
 - `waysFrom` works out jumps from the numbers in `data/metrics.json`. Normally it counts easy jumps, which prove a level can be finished. With `best` on it counts perfect ones, which prove no power can be skipped. If you change how jumping works, change both and run `tests/movement.test.mjs`.
 - The sword (`swing` in `src/rules.js`) isn't a power: it has its own pause, and works with nothing learned. `ready` decides which power buttons are lit, by asking what a tap would do. Keep it that way, or a lit button will do nothing.
+- Enemies come in kinds (`FOES` in `src/rules.js`), and each has its own numbers: use `statsOf(e)`, never `metrics.enemy`. Saves store enemies by their place in the list, which follows the level grid from the top. So a new enemy goes below the old ones, and new rows go at the bottom, or old saves come back wrong.
 - `stale`, `current` and `undertow` water each need one power (`FLOWS` in `src/rules.js`). `waysFrom` knows them too, so change both. `tests/lake.test.mjs` checks each one with and without its power.
 - `gust` and `quicksand` floors need Root and Dash (`HAZARDS` in `src/rules.js`). `waysFrom` knows them, and Burst, so change both. `tests/oasis.test.mjs` checks each one with and without its power.
 - A cell's `roof` is a height you can't rise past or come in above. `waysFrom` knows it too. The pipes at the ironworks are all that stops Burst from skipping Block: `tests/home.test.mjs` checks it.

@@ -38,5 +38,31 @@
     "crash": 1.25,
     "stripped": 1.1
   },
-  "enemy_light": { "health": 4, "chase_speed": 1.7, "windup": 1.05, "commit": 0.5, "charge_speed": 6.0, "recover": 1.3 }
+  "burner": {
+    "health": 5,
+    "radius": 0.42,
+    "height": 1,
+    "climb": 0.3,
+    "chase_speed": 1.5,
+    "wake_distance": 3.2,
+    "give_up": 6.5,
+    "range": 4.2,
+    "swell": 1.15,
+    "first": 0.8,
+    "puffs": 5,
+    "spacing": 0.75,
+    "spread": 0.5,
+    "spark": 0.35,
+    "catch": 0.07,
+    "burn": 0.4,
+    "gather": 0.55,
+    "steer": 3.2,
+    "flame_speed": 2.6,
+    "turn": 2,
+    "flame_radius": 0.32,
+    "flame_height": 0.45,
+    "recover": 1.6,
+    "stagger": 0.35
+  },
+  "enemy_light": { "health": 4, "chase_speed": 1.7, "windup": 1.05, "commit": 0.5, "charge_speed": 6.0, "recover": 1.3, "burner": { "health": 4, "chase_speed": 1.2, "swell": 1.5, "spark": 0.45, "gather": 0.8, "steer": 2.6, "flame_speed": 2, "turn": 1.6, "recover": 2.1 } }
 }

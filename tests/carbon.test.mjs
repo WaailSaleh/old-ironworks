@@ -135,6 +135,31 @@ test("the level check knows a plug needs Press, and timber needs Burn with Bubbl
   assert.deepEqual([goes("S"), goes("S", "press"), goes("T", "burn"), goes("T", "bubble"), goes("T", "burn", "bubble")], [false, true, false, false, true]);
   assert.throws(() => parseLevel({ ...room, ground: room.ground.map((r) => r.replace("F", ".")) }, material), /flame/);
 });
+// Little levels to try the level check on: each wall with what sets it off on your side of it, then only on the far side.
+const LEGEND = { "#": "wall", ".": "floor", P: "player", X: "exit", F: "fire", T: "timber", K: "crack", B: "brittle", g: "gust", h: "hollow", o: "pit" }, flat = (ground, powers, more = {}) => small(ground, ground.map((r) => r.replace(/[^#]/g, "5").replace(/#/g, "9")), { powers, legend: LEGEND, ...more }), checked = (data) => { const { ok, exit, traps } = checkLevel(parseLevel(data), metrics); return { ok, exit, traps: traps.length }; };
+const getsOut = (data, players = 6) => { // does pressing everything at random for a minute ever finish it?
+  let won = 0; for (let s = 1; s <= players; s++) { let n = s * 7919, move = { x: 1, z: 0 }, jump = false; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = createGame({ levelData: data, metrics }), p = game.state.player;
+    for (let i = 0; i < 3600 && game.state.mode !== "won"; i++) { if (random() < 0.05) move = [{ x: 1, z: 0 }, { x: 1, z: 0 }, { x: 0, z: 1 }, { x: 0, z: -1 }, { x: -1, z: 0 }][Math.floor(random() * 5)]; if (random() < 0.07) jump = !jump; if (random() < 0.08) { const q = game.powers[Math.floor(random() * game.powers.length)]; game.usePower(q, random() < 0.6 ? game.autoAim(q) : { x: p.x + random() * 6 - 3, z: p.z + random() * 6 - 3 }); } game.step(DT, { ...move, jump }); } won += game.state.mode === "won"; } return won;
+};
+test("the level check wants the flame or the water on your side of the wall", () => {
+  for (const [what, near, far] of [
+    ["timber", flat(["########", "#P..T.X#", "#..FT..#", "########"], ["burn", "bubble"]), flat(["########", "#P..T.X#", "#...TF.#", "########"], ["burn", "bubble"])],
+    ["crack", flat(["########", "#P..K.X#", "#..FK..#", "########"], ["bubble"]), flat(["########", "#P..K.X#", "#...KF.#", "########"], ["bubble"])],
+    ["brittle", flat(["########", "#P..B.X#", "#...B..#", "########"], ["pebble"], { puddles: [[3, 1, 3, 2]] }), flat(["########", "#P..B.X#", "#...B..#", "########"], ["pebble"], { puddles: [[5, 1, 5, 2]] })],
+  ]) { assert.deepEqual(checked(near), { ok: true, exit: true, traps: 0 }, what); assert.equal(getsOut(near), 6, what); assert.equal(checked(far).ok, false, `${what}, far side`); assert.equal(getsOut(far), 0, `${what}, far side`); }
+});
+test("the level check wants solid ground for the charcoal, by the flame and the timber", () => {
+  const gusts = flat(["########", "#P.gT.X#", "#..gT..#", "#..FT..#", "########"], ["burn", "bubble", "root"]), floor = flat(["########", "#P.gT.X#", "#...T..#", "#..FT..#", "########"], ["burn", "bubble", "root"]); assert.equal(checked(gusts).ok, false); assert.equal(getsOut(gusts), 0); assert.equal(checked(floor).ok, true); assert.equal(getsOut(floor), 6);
+});
+test("a dead end behind a wall you brought down is no trap, but one you can get into another way is", () => {
+  const side = flat(["########", "#P..T..#", "#..FT..#", "#X.#####", "########"], ["burn", "bubble"]); assert.deepEqual(checked(side), { ok: true, exit: true, traps: 0 });
+  // The room on the right is five half steps down: you can hop in over the low wall of floor, but from in there nothing sets the timber off.
+  const hop = small(["########", "#P..T..#", "#..FT..#", "#......#", "#X.....#", "########"], ["99999999", "95555119", "95555119", "95555119", "95555559", "99999999"], { powers: ["burn", "bubble"], legend: LEGEND }); assert.equal(checked(hop).ok, false); assert.ok(checked(hop).traps > 0);
+});
+test("low ground in the middle of a hollow is a trap: you can land on it with no mark", () => {
+  const ground = ["#############", "#P.........X#", "#...hhhhh...#", "#...hh.hh...#", "#...hhhhh...#", "#...........#", "#############"], make = (rows, middle) => small(rows, ground.map((r, z) => [...r].map((c, x) => (c === "#" ? "9" : z === 3 && x === 6 ? middle : c === "h" ? "0" : "8")).join("")), { powers: ["mark"], legend: LEGEND });
+  assert.deepEqual(checkLevel(parseLevel(make(ground, "0")), metrics).traps, [[6, 3]]); assert.equal(checked(make(ground, "8")).ok, true, "as high as the rim, you can jump off it"); assert.equal(checked(make(ground.map((r) => r.replace("hh.hh", "hhhhh")), "0")).ok, true, "hollow all the way across puts you back");
+});
 test("no amount of mashing the powers can break the room or leave you stuck", () => {
   for (const seed of seeds(Number(process.env.SEEDS ?? 100))) {
     let n = seed * 6271, move = {}, jump = false; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start(), p = game.state.player; playThrough(game, { seconds: random() * 40 });

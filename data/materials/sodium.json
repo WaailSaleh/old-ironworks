@@ -200,7 +200,7 @@
           "id": "sodium.2.c",
           "test": "look",
           "observe": "Inside is a crust of old salt. Two thick rods go in, with a wall to keep them apart.",
-          "text": "Salt can be split with electricity. Melt it, pass a current through, and sodium metal gathers on one side and chlorine gas on the other. Keep them apart or they join up again.",
+          "text": "Salt can be split with electricity. Melt it, pass a current through, and you get sodium metal and chlorine gas. Keep them apart, or they join up again.",
           "source": "https://openstax.org/books/chemistry-2e/pages/18-2-occurrence-and-preparation-of-the-representative-metals",
           "source_name": "OpenStax, Rice University",
           "approved": false,

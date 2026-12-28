@@ -21,7 +21,7 @@ export function createUI({ stage, game, powers, people, materials, art, settings
   function handle(e) {
     if (e.type === "clang") hud.answer(clang()); else if (e.why && told[e.power].fails?.[e.why]) hud.answer(told[e.power].fails[e.why]); else hud.speak(level.lines[e.type]);
     if (e.type === "unlock") hud.setFresh(e.power);
-    if (["block", "bridge", "strip", "gate", "crumble", "pocket", ...Object.keys(powers)].includes(e.type)) hud.setFresh(null);
+    if (["block", "bridge", "strip", "gate", "crumble", "pocket", "split", "uncover", ...Object.keys(powers)].includes(e.type)) hud.setFresh(null);
     if (["talk", "line", "talked"].includes(e.type)) screens.drawTalk();
   }
   const whyNot = (p) => { const why = game.whyNot(p); hud.answer((why ? told[p].fails?.[why] : clang()) ?? "This won't work here."); };

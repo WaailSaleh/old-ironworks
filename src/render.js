@@ -5,7 +5,7 @@ import { createScenery, underwater, insand } from "./scenery.js";
 
 const FOV = 28;
 const PX = 1 / 19; // one sprite pixel in world units
-const HOT = new THREE.Color("#ff7a1c"), SCORCH = new THREE.Color("#4a1606"), METAL = "#8b99a8", METAL_DARK = "#5a6775", RUST = "#b0532a";
+const HOT = new THREE.Color("#ff7a1c"), SCORCH = new THREE.Color("#4a1606"), METAL = "#8b99a8", METAL_DARK = "#5a6775", RUST = "#b0532a", HOLLOW = ["#75697a", "#6b6070", "#7d7183"]; // a hollow is darker than the ground round it, since you can't climb out
 
 let seed = 7;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -124,7 +124,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     else {
       if (cell.wet || (level.water !== null && cell.kind === "study" && cell.height < level.water)) pools.push(cell);
       bodies.push(column(cell, BASE, surface - 0.16));
-      floors.push(column(cell, surface - 0.16, surface, { tint: cell.moss ? "#c5d39a" : pick(look.floor) }));
+      floors.push(column(cell, surface - 0.16, surface, { tint: cell.hazard === "hollow" ? pick(HOLLOW) : cell.moss ? "#c5d39a" : pick(look.floor) }));
       if (cell.moss) for (let i = 0; i < 4; i++) tufts.push([cell.x + (i % 2 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, surface, cell.z + (i > 1 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, 0.8 + rnd() * 0.45]);
       else if (rnd() < 0.16) bits.push({ x: cell.x + (rnd() - 0.5) * 0.7, z: cell.z + (rnd() - 0.5) * 0.7, y: surface + 0.04, w: 0.1 + rnd() * 0.12, h: 0.09, d: 0.1 + rnd() * 0.08, tint: pick(["#a65a44", "#b9a27c", "#8f7b5e"]) });
     }
@@ -134,7 +134,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   for (const cell of level.cells) if (cell.kind !== "wall" && cell.kind !== "gap" && cell.kind !== "pit") for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const n = level.cells[(cell.r + dr) * level.cols + cell.c + dc]; if (!n || n.c !== cell.c + dc) continue;
     const y = yOf(cell.height), drop = n.kind === "pit" ? 1 : n.kind !== "wall" && n.kind !== "gap" ? cell.height - n.height : 0;
-    if (drop >= 0.5 && !cell.wet) kerbs.push({ x: cell.x + dc * 0.44, z: cell.z + dr * 0.44, y: y + 0.03, w: dc ? 0.13 : 1, h: 0.1, d: dr ? 0.13 : 1, tint: n.kind === "pit" ? "#d9503a" : look.kerb }); // red along a pit: from the side, a pit and a step down look the same
+    if (drop >= 0.5 && !cell.wet) kerbs.push({ x: cell.x + dc * 0.44, z: cell.z + dr * 0.44, y: y + 0.03, w: dc ? 0.13 : 1, h: 0.1, d: dr ? 0.13 : 1, tint: n.kind === "pit" ? "#d9503a" : n.hazard === "hollow" && !cell.hazard ? "#e08a35" : look.kerb }); // red along a pit: from the side, a pit and a step down look the same
     if (n.kind === "wall" ? dr < 1 || n.height > cell.height : drop <= -0.5) shade.push([cell.x + dc * 0.5, y + 0.012, cell.z + dr * 0.5, Math.atan2(-dc, -dr)]);
   }
   boxes(kerbs, lambert("#ffffff"));
@@ -226,6 +226,25 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       const a = girder(1.65); a.rotation.z = -0.24; a.position.set(-0.24, -0.04, -0.08); const b = girder(0.95); b.rotation.set(0.1, 0.5, 1.45); b.position.set(0.46, 0.2, 0.26); g.add(a, b);
       part(g, 0.7, 0.06, 0.5, 0.05, 0.03, 0.12, lambert("#8a4527"));
     },
+    vein: (g) => { // a dark, shiny seam in a lump of rock, with flakes that have slid off it
+      const rock = lambert("#8f8377"), pale = lambert("#a5988a"), seam = lambert("#3a3d47", { emissive: "#0b0c10" }), shine = lambert("#9aa2b1", { emissive: "#2b2f38" });
+      for (const [w, h, d, x, y, z, m, t] of [[0.42, 1.25, 0.66, -0.36, 0.62, -0.05, rock, 0.06], [0.4, 1.05, 0.62, 0.37, 0.52, -0.02, pale, -0.07], [0.3, 0.5, 0.5, -0.3, 0.25, 0.22, pale, 0.1]]) part(g, w, h, d, x, y, z, m).rotation.z = t;
+      for (let i = 0; i < 6; i++) { part(g, 0.36 - i * 0.02, 0.17, 0.62 - i * 0.03, 0.02 + (i % 2 ? 0.03 : -0.03), 0.1 + i * 0.185, 0.04, seam).rotation.z = 0.14; part(g, 0.3 - i * 0.02, 0.025, 0.02, 0.02, 0.17 + i * 0.185, 0.36 - i * 0.015, shine).rotation.z = 0.14; }
+      for (const [x, z, a] of [[0.12, 0.5, 0.3], [-0.12, 0.56, 1.1], [0.32, 0.46, 2]]) part(g, 0.22, 0.035, 0.14, x, 0.03, z, x > 0.2 ? shine : seam).rotation.y = a;
+    },
+    crystal: (g) => { // a clear, eight-sided stone, stuck in dark rock full of broken bits
+      const dark = lambert("#4a5358"), deep = lambert("#39424a"), bit = lambert("#8a7a5e"), green = lambert("#5f7a5a"), gem = lambert("#dffaff", { emissive: "#4c8a99" }), glint = new THREE.MeshBasicMaterial({ color: "#ffffff" });
+      for (const [r, x, y, z, m] of [[0.5, 0, 0.3, -0.12, dark], [0.32, -0.4, 0.2, 0.08, deep], [0.3, 0.42, 0.2, 0.02, deep]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); o.position.set(x, y, z); o.rotation.set(r * 7, r * 5, 0); o.castShadow = o.receiveShadow = true; g.add(o); }
+      for (const [x, y, z, m] of [[-0.3, 0.42, 0.28, bit], [0.34, 0.34, 0.3, green], [-0.08, 0.2, 0.42, bit], [0.16, 0.12, 0.44, green], [-0.52, 0.2, 0.32, green]]) part(g, 0.11, 0.09, 0.09, x, y, z, m).rotation.z = x * 5;
+      const o = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), gem); o.position.set(0, 0.82, 0.1); o.rotation.set(0.15, 0.5, 0.12); o.scale.y = 1.15; o.castShadow = true; g.add(o); part(g, 0.05, 0.12, 0.02, -0.09, 0.93, 0.33, glint).rotation.z = 0.5;
+    },
+    log: (g) => { // half buried in dried mud: white ash where the air got in, and still black where it was sealed
+      const char = lambert("#2a2528"), crack = lambert("#4b4347"), ash = lambert("#e4dfd8"), mud = lambert("#a0764e"), dry = lambert("#b98d62"), lie = new THREE.Group();
+      const trunk = (r, l, x, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 8), m); o.rotation.z = Math.PI / 2; o.position.x = x; o.castShadow = o.receiveShadow = true; lie.add(o); };
+      trunk(0.27, 0.75, 0.05, char); trunk(0.235, 0.34, -0.48, ash); trunk(0.28, 0.05, -0.12, crack); trunk(0.28, 0.05, 0.16, crack); lie.position.set(0, 0.42, 0.12); lie.rotation.set(0, 0.28, 0.12); g.add(lie);
+      for (const [r, x, y, z, m] of [[0.44, 0.42, 0.14, 0.02, mud], [0.34, 0.58, 0.3, -0.08, dry], [0.3, 0.02, 0.05, -0.26, mud], [0.24, 0.16, 0.04, 0.4, dry]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), m); o.position.set(x, y, z); o.scale.y = 0.75; o.castShadow = o.receiveShadow = true; g.add(o); }
+      for (const [x, z] of [[-0.62, 0.42], [-0.46, 0.52], [-0.74, 0.3]]) part(g, 0.13, 0.05, 0.1, x, 0.03, z, ash);
+    },
     ...underwater(moving), ...insand(),
   }, models = ["rock", "hearth", "girder"];
   const studies = level.studies.map((s, i) => {
@@ -253,9 +272,9 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   }
 
   // ----- flames, plants and cracked walls -----
-  const licks = [], growth = [], cracked = [];
+  const licks = [], growth = [], cracked = [], plugs = [], timbers = [];
   for (const c of level.cells) {
-    if (!["fire", "vine", "crack"].includes(c.kind)) continue;
+    if (!["fire", "vine", "crack", "plug", "timber"].includes(c.kind)) continue;
     const g = new THREE.Group(); g.position.set(c.x, yOf(c.height), c.z); scene.add(g);
     if (c.kind === "fire") {
       const metal = lambert("#4b3f49"), rim = lambert("#7a6672"), bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.26, 0.3, 8), metal), lip = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 8), rim); bowl.position.y = 0.55; lip.position.y = 0.7; bowl.castShadow = lip.castShadow = true; g.add(bowl, lip); part(g, 0.16, 0.42, 0.16, 0, 0.21, 0, metal); part(g, 0.5, 0.08, 0.5, 0, 0.04, 0, rim);
@@ -265,13 +284,25 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       const stem = lambert("#3f7a3c"), leaf = lambert("#64a848"), pale = lambert("#8cc65a"), mats = [stem, leaf, pale].map((m) => ({ m, from: m.color.clone() }));
       for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * 0.32 + (rnd() - 0.5) * 0.12, z = (i > 2 ? 0.22 : -0.22) + (rnd() - 0.5) * 0.12, h = (c.wet ? (yOf(level.water) - yOf(c.height)) * 0.8 : 1.1) + rnd() * 0.6; part(g, 0.09, h, 0.09, x, h / 2, z, stem).rotation.z = (rnd() - 0.5) * 0.35; for (let k = 0, most = c.wet ? 6 : 3; k < most; k++) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17 + rnd() * 0.1, 0), k % 2 ? pale : leaf); o.position.set(x + (rnd() - 0.5) * 0.3, 0.25 + (k / (most * 0.8)) * h, z + (rnd() - 0.5) * 0.3); o.scale.y = 0.7; o.castShadow = o.receiveShadow = true; g.add(o); } }
       growth.push({ c, g, mats });
-    } else {
+    } else if (c.kind === "plug") plugs.push({ c, g: stonePlug(g) });
+    else if (c.kind === "timber") timbers.push({ c, ...charredLogs(g) });
+    else {
       part(g, 0.94, 1.9, 1, 0, 0.95, 0, worldMapped({ map: brick })); part(g, 1, 0.12, 1.02, 0, 1.95, 0, lambert("#d3ba8e")); const dark = new THREE.MeshBasicMaterial({ color: "#2a1418" });
       for (const s of [-1, 1]) [[0.1, 1.55, 0.5], [-0.06, 1.15, -0.55], [0.12, 0.75, 0.6], [-0.02, 0.36, -0.4], [0.3, 1.0, 1.1], [-0.28, 0.6, -1.1]].forEach(([z, y, a]) => (part(g, 0.02, 0.5, 0.07, s * 0.48, y, z, dark).rotation.x = a));
       cracked.push({ c, g });
     }
   }
-  const DEAD = new THREE.Color("#8a6a3c"), clearAway = (cells) => { for (const o of [...growth, ...cracked]) if (cells.includes(o.c)) o.g.visible = false; };
+  function stonePlug(g) { // one solid lump, with no cracks to work at
+    const [a, b, c] = ["#8d8f94", "#7d7f86", "#9da0a5"].map((m) => lambert(m)); part(g, 1, 1.05, 0.98, 0, 0.52, 0, b); part(g, 0.94, 0.75, 0.94, 0, 1.38, 0, a);
+    for (const [r, x, y, z, m] of [[0.44, -0.18, 1.62, 0.16, c], [0.4, 0.22, 1.5, -0.2, a], [0.4, 0.18, 0.72, 0.28, c], [0.36, -0.26, 0.38, 0.26, a]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); o.position.set(x, y, z); o.rotation.set(r * 8, x * 9, y * 3); o.castShadow = o.receiveShadow = true; g.add(o); }
+    return g;
+  }
+  function charredLogs(g) { // black logs stood on end, side by side. mats: what glows as it burns
+    const bark = lambert("#2b2428"), split = lambert("#463b40"), end = lambert("#6a5d5c"), band = lambert("#574a4c");
+    for (const [x, z, h, m] of [[-0.32, 0.12, 1.75, bark], [0.02, -0.08, 1.95, split], [0.34, 0.1, 1.65, bark], [-0.2, -0.34, 1.6, split], [0.24, -0.36, 1.85, bark], [-0.05, 0.36, 1.5, bark]]) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, h, 7), m); o.position.set(x, h / 2, z); o.castShadow = o.receiveShadow = true; g.add(o); const top = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.03, 7), end); top.position.set(x, h + 0.01, z); g.add(top); }
+    for (const y of [0.45, 1.2]) part(g, 0.98, 0.1, 0.86, 0, y, 0, band); return { g, mats: [bark, split, end, band] };
+  }
+  const DEAD = new THREE.Color("#8a6a3c"), clearAway = (cells) => { for (const o of [...growth, ...cracked, ...plugs, ...timbers]) if (cells.includes(o.c)) o.g.visible = false; };
 
   // ----- characters -----
   const frames = {};
@@ -324,6 +355,42 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (!instant) heat(material, 1.9);
   }
 
+  // ----- a mark on the ground with its trail, heaps of charcoal, and the stone an enemy hides in -----
+  const streak = lambert("#33363f", { emissive: "#0d0e12" }), sheen = lambert("#a9b1c0", { emissive: "#39404c" }), marked = new THREE.Group(), trail = { from: null, spots: [] }, TRAIL = 60; {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.44, 8), streak), core = new THREE.Mesh(new THREE.CircleGeometry(0.17, 6), streak), edge = new THREE.Mesh(new THREE.RingGeometry(0.44, 0.48, 8), sheen); for (const m of [ring, core, edge]) { m.rotation.x = -Math.PI / 2; m.receiveShadow = true; marked.add(m); }
+    marked.visible = false; scene.add(marked);
+  }
+  const smudges = new THREE.InstancedMesh(box, streak, TRAIL); smudges.frustumCulled = false; smudges.receiveShadow = true; smudges.count = 0; scene.add(smudges);
+  function drawMark(p, time) { // the trail follows the way you walked. Only for show: the rules know just the one spot
+    const k = state.mark, y = (at) => yOf(game.top(game.cellAt(at.x, at.z))); marked.visible = !!k; if (!k) { trail.from = null; trail.spots.length = 0; smudges.count = 0; return; }
+    if (!trail.from || trail.from.x !== k.x || trail.from.z !== k.z) { trail.from = { x: k.x, z: k.z }; trail.spots = []; }
+    marked.position.set(k.x, y(k) + 0.03, k.z); const size = calm ? 1 : 1 + Math.sin(time * 3) * 0.05; marked.scale.set(size, 1, size);
+    const last = trail.spots.at(-1) ?? k, far = Math.hypot(p.x - last.x, p.z - last.z), here = game.cellAt(p.x, p.z);
+    if (far > 0.42 && !p.air && !p.swim && !p.lost && state.mode === "play") { trail.spots.push({ x: p.x, z: p.z, y: yOf(p.ground), a: Math.atan2(-(p.z - last.z), p.x - last.x), on: !here.wet }); if (trail.spots.length > TRAIL) trail.spots.shift(); }
+    smudges.count = trail.spots.length; trail.spots.forEach((s, i) => smudges.setMatrixAt(i, M4.compose(V(s.x, s.y + 0.015, s.z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), s.a), V(s.on ? 0.26 : 0.001, 0.02, 0.09)))); smudges.instanceMatrix.needsUpdate = true;
+  }
+  const heaps = Array.from({ length: game.metrics.powers.burn.most }, () => {
+    const g = new THREE.Group(), black = lambert("#2b272b"), grey = lambert("#4a4448"), blaze = new THREE.Group();
+    for (const [x, z, y, r, m] of [[-0.18, 0.08, 0.1, 0.17, black], [0.16, 0.12, 0.1, 0.16, grey], [0.02, -0.16, 0.1, 0.18, black], [0.3, -0.1, 0.08, 0.12, black], [-0.3, -0.12, 0.08, 0.12, grey], [0, 0.02, 0.28, 0.16, black]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); o.position.set(x, y, z); o.rotation.set(x * 9, z * 9, 0); o.castShadow = true; g.add(o); }
+    for (const [r, h, x, z, colour] of [[0.34, 1.35, 0, 0, "#ff8a2b"], [0.22, 0.95, 0.24, 0.06, "#ffb03c"], [0.2, 0.9, -0.24, 0.04, "#ffb03c"], [0.17, 0.8, 0, 0.16, "#fff1c4"]]) { const cone = new THREE.ConeGeometry(r, h, 6); cone.translate(0, h / 2, 0); const m = new THREE.Mesh(cone, new THREE.MeshBasicMaterial({ color: colour })); m.position.set(x, 0.12, z); blaze.add(m); }
+    g.add(blaze); g.visible = false; scene.add(g); return { g, blaze, mats: [black, grey].map((m) => ({ m, cold: m.color.clone() })) };
+  });
+  const EMBER = new THREE.Color("#c2410c");
+  function drawCoals(dt, time) {
+    heaps.forEach(({ g, blaze, mats }, i) => {
+      const k = state.coals[i]; g.visible = !!k; if (!k) return; const y = yOf(game.top(game.cellAt(k.x, k.z))), warm = k.hot > 0 ? 1 : clamp(k.glow, 0, 1) * (calm ? 0.6 : 0.55 + Math.sin(time * 4) * 0.12); g.position.set(k.x, y, k.z);
+      for (const { m, cold } of mats) { m.emissive.copy(EMBER).multiplyScalar(warm); m.color.lerpColors(cold, SCORCH, warm * 0.6); }
+      blaze.visible = k.hot > 0; blaze.scale.setScalar(clamp(k.hot * 2.5, 0.05, 1)); if (!calm) blaze.children.forEach((m, n) => { m.scale.y = 1 + Math.sin(time * 13 + n * 2.1) * 0.2 + Math.sin(time * 29 + n) * 0.1; });
+      if (k.hot > 0 ? Math.random() < dt * 30 : k.glow > 0 && Math.random() < dt * 3) burst(k.x, y + 0.5, k.z, FX.ember);
+    });
+    for (const { c, g, mats } of timbers) if (c.char !== undefined && g.visible) { const k = clamp(1 - c.char / game.metrics.powers.burn.char, 0, 1); for (const m of mats) m.emissive.copy(EMBER).multiplyScalar(k); g.scale.y = 1 - k * 0.35; if (Math.random() < dt * 20) burst(c.x, yOf(c.height) + 0.9, c.z, { ...FX.ember, spread: 0.8 }); }
+  }
+  const shells = state.enemies.map(() => { // it peers out over the top
+    if (!level.cover) return null; const g = new THREE.Group(), tones = ["#8d8f94", "#7d7f86", "#9da0a5"].map((m) => lambert(m));
+    [[0.34, -0.42, 0.3, 0.18], [0.36, 0.4, 0.3, 0.2], [0.33, 0, 0.26, 0.36], [0.27, -0.66, 0.6, 0], [0.27, 0.64, 0.6, 0], [0.24, -0.3, 0.68, 0.24], [0.23, 0.3, 0.7, 0.24]].forEach(([r, x, y, z], i) => { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), tones[i % 3]); o.position.set(x, y, z); o.rotation.set(r * 9, i * 2, x * 4); o.castShadow = true; g.add(o); });
+    scene.add(g); return g;
+  });
+
   // ----- sparks, dust, smoke -----
   const MAX = 420, specks = Array.from({ length: MAX }, () => ({ life: 0 })), speckMesh = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ toneMapped: false }), MAX);
   speckMesh.frustumCulled = false; scene.add(speckMesh); let nextSpeck = 0;
@@ -370,6 +437,12 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   function claws() { const g = new THREE.Group(), [m, dark] = (look.claws ?? ["#d9bd86", "#b89a66"]).map((c) => lambert(c)); for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2, c = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.85, 4), i % 2 ? m : dark); c.position.set(Math.cos(a) * 0.52, 0.3, Math.sin(a) * 0.46); c.rotation.set(-Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5); c.castShadow = true; g.add(c); } g.visible = false; g.scale.y = 0.01; scene.add(g); return g; }
   const holds = [claws(), ...state.enemies.map(claws)];
   const holding = (g, on, x, y, z, dt) => { g.scale.y = clamp(g.scale.y + (on ? 6 : -5) * dt, 0.01, 1); g.visible = g.scale.y > 0.02; if (on) g.position.set(x, y, z); };
+
+  const DARK = ["#2f323b", "#4b505c", "#a9b1c0"];
+  function pressPoint(c, dir) { // one clear point, driven in
+    const g = new THREE.Group(), gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), new THREE.MeshLambertMaterial({ color: "#dffaff", emissive: "#6fb4c4", flatShading: true })), a = Math.atan2(-dir.z, dir.x), edge = { x: c.x - dir.x * 0.6, z: c.z - dir.z * 0.6 }; gem.scale.set(2.2, 0.8, 0.8); g.add(gem); g.rotation.y = a; scene.add(g);
+    brief.push({ o: g, t: 0, all: 0.4, at: (k) => { const back = 0.9 * (1 - Math.min(1, k * 4)); g.position.set(edge.x - dir.x * back, yOf(c.height) + 0.8, edge.z - dir.z * back); g.scale.setScalar(k > 0.7 ? Math.max(0.01, (1 - k) / 0.3) : 1); } });
+  }
 
   // ----- where a power would land -----
   const marks = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.98), new THREE.MeshBasicMaterial({ map: marks0, transparent: true, depthWrite: false, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.renderOrder = 3; m.visible = false; scene.add(m); return m; });
@@ -450,6 +523,13 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       burst(e.x, yOf(e.y), e.z, { ...FX.spark, n: 60, speed: 6, up: 5, size: 0.12, life: 0.7, spread: 0.8 }); burst(e.x, yOf(e.y), e.z, { ...FX.dust, n: 16, up: 2.4, size: 0.18 }); shake = 0.32;
       for (const [size, colour, all] of [[2.1, "#ff8a2b", 0.34], [1.4, "#ffd27a", 0.26], [0.8, "#fffbe8", 0.18]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: colour, transparent: true, depthWrite: false })); o.renderOrder = 7; o.position.set(e.x, yOf(e.y), e.z); scene.add(o); brief.push({ o, t: 0, all, at: (k) => { o.scale.setScalar(size * (0.3 + 0.7 * Math.sqrt(k))); o.material.opacity = 0.75 * (1 - k); } }); }
     }
+    if (e.type === "mark") burst(e.x, feet + 0.05, e.z, { ...FX.dust, colours: DARK, n: 14, up: 1.6, size: 0.08 });
+    if (e.type === "back") { for (const up of [0.2, 0.9]) burst(e.x, yOf(game.top(game.cellAt(e.x, e.z))) + up, e.z, { ...FX.dust, colours: DARK, n: 20, up: 2.6, size: 0.1 }); shake = 0.1; }
+    if (e.type === "split" || e.type === "uncover") { const at = e.type === "split" ? cells : [{ x: e.x, z: e.z, height: game.top(game.cellAt(e.x, e.z)) }]; if (e.type === "split") clearAway(cells); pressPoint(at.reduce((a, b) => (Math.hypot(a.x - state.player.x, a.z - state.player.z) < Math.hypot(b.x - state.player.x, b.z - state.player.z) ? a : b)), e.dir); for (const c of at) burst(c.x, yOf(c.height) + 0.8, c.z, { ...FX.rust, colours: ["#8d8f94", "#7d7f86", "#b7babf", "#6a6c73"], n: 26, spread: 1, life: 1.1, size: 0.15 }); shake = 0.3; }
+    if (e.type === "burn") burst(e.x, y(e.x, e.z) + 0.2, e.z, { ...FX.dust, colours: DARK, n: 12 });
+    if (e.type === "kindle") burst(e.x, yOf(e.y), e.z, { ...FX.spark, n: 40, speed: 3, up: 6, size: 0.1, life: 0.9, spread: 0.6 });
+    if (e.type === "ash") burst(e.x, yOf(e.y) - 0.2, e.z, { ...FX.dust, colours: ["#d9d4cd", "#b9b3ad", "#8f8a88"], n: 10, up: 1 });
+    if (e.type === "burned") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.6, c.z, { ...FX.dust, colours: ["#2b2428", "#ff8a2b", "#6a5d5c", "#d9d4cd"], n: 22, up: 3, spread: 0.9 }); }
     if (e.type === "breach") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.8, c.z, { ...FX.rust, n: 26, spread: 1.1, life: 1.1, size: 0.15 }); shake = 0.36; }
     if (e.type === "cut") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.6, c.z, { ...FX.dust, colours: ["#5f8a3a", "#86ad4d", "#3f6430"], n: 18, up: 3 }); shake = 0.1; }
     if (e.type === "withered") { clearAway(cells); for (const c of cells) burst(c.x, yOf(c.height) + 0.3, c.z, { ...FX.dust, colours: ["#8a6a3c", "#a98a52", "#6d5430"], n: 14 }); }
@@ -518,20 +598,24 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (p.dash) burst(p.x, yOf(feet) + 0.35, p.z, p.dash.wet ? { ...FX.air, n: 3 } : { ...FX.sand, n: 3, up: 1.4 });
     holding(holds[0], p.rooted > 0, p.x, yOf(p.ground), p.z, dt); state.enemies.forEach((e, i) => holding(holds[i + 1], e.alive && e.rooted > 0, e.x, yOf(e.ground), e.z, dt));
 
+    drawMark(p, time); drawCoals(dt, time);
+
     // enemies
     state.enemies.forEach((e, i) => {
+      if (shells[i]) shells[i].visible = e.alive && e.armoured;
       const a = foes[i], E = game.enemyStats; a.mesh.visible = a.blob.visible = e.alive;
       a.lane.visible = e.alive && e.phase === "windup" && e.t < E.commit + 0.1;
       a.pips.forEach((m, n) => { m.visible = e.alive && !e.armoured && n < E.health; m.material.color.set(n < e.hp ? "#ff8a2b" : "#4a2c33"); m.scale.y = tall(); const along = (n - (E.health - 1) / 2) * 0.21; m.rotation.y = yaw; m.position.set(e.x + right.x * along + near.x * 0.02, yOf(e.ground) + 1.95, e.z + right.z * along + near.z * 0.02); });
       if (!e.alive) return;
       const across = toScreen(e.dir, quarter).x; a.flip = quarter === 0 ? e.flip : Math.abs(across) > 0.15 ? across < 0 : !!a.flip;
-      const name = e.armoured ? "enemy_armoured" : "enemy_bare", up = settle(a, e.ground), asleep = e.phase === "sleep";
+      const name = e.armoured && !level.cover ? "enemy_armoured" : "enemy_bare", up = settle(a, e.ground), asleep = e.phase === "sleep";
       a.show(name, e.flash > 0 || e.phase === "stagger" ? "hit" : e.phase === "windup" || e.phase === "wake" ? "windup" : asleep ? "sleep" : `walk_${Math.floor(time * (e.phase === "charge" ? 14 : 6)) % 2}`, a.flip);
       const jig = e.phase === "windup" ? Math.sin(time * 60) * 0.03 : 0;
       a.mesh.position.set(e.x + right.x * jig, up, e.z + right.z * jig); a.mesh.scale.y = tall() * (asleep ? 0.97 + Math.sin(time * 2) * 0.03 : e.phase === "charge" ? 0.92 : 1);
       if (asleep && (a.snore = (a.snore ?? 0) - dt) <= 0) { a.snore = 1.1; const z = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: snore, alphaTest: 0.5, toneMapped: false })), from = a.flip ? -0.5 : 0.5; later(z, 2, (k) => { const along = from + Math.sin(k * 5) * 0.1; z.rotation.y = yaw; z.position.set(e.x + right.x * along + near.x * 0.05, up + 0.95 + k * 1.1, e.z + right.z * along + near.z * 0.05); const size = k < 0.15 || k > 0.85 ? 0.6 : 1; z.scale.set(size, size * tall(), 1); }); }
       a.mat.color.set(asleep ? "#a89da6" : e.phase === "windup" && (calm || Math.floor(time * 16) % 2) ? "#ffb38a" : "#ffffff"); a.blob.position.set(e.x, up + 0.02, e.z + 0.03);
       a.lane.position.set(e.x, up + 0.03, e.z); a.lane.rotation.y = Math.atan2(-e.dir.x, -e.dir.z);
+      if (shells[i]) { shells[i].position.set(e.x + right.x * jig, up, e.z + right.z * jig); shells[i].rotation.y = yaw; }
       if (!e.armoured && Math.random() < dt * 8) burst(e.x, up + 0.8, e.z, FX.ember);
     });
 

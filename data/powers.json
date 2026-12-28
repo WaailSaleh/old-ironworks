@@ -52,6 +52,7 @@
     "fails": {
       "object": "Break needs worked {material}, like a gate or armour.",
       "bare": "Its armour is already gone. Use your sword or a block.",
+      "stone": "That's a stone cover. Break only works on {material}.",
       "other": "There's no {material} there to break."
     }
   },
@@ -140,6 +141,56 @@
       "air": "You need your feet on the ground.",
       "roof": "There's no room above you. Find open sky.",
       "wet": "This only works out of the water."
+    }
+  },
+  "mark": {
+    "name": "Mark",
+    "element": "Carbon",
+    "symbol": "C",
+    "type": "Move",
+    "short": "Leaves a dark trail. Use it again to jump back.",
+    "how": [
+      "Use it on solid ground to mark the spot. There can only be one.",
+      "Use it again, from anywhere, to jump back there. That uses it up.",
+      "Mark a safe spot before a fight, or before going down where there's no way up."
+    ],
+    "fails": {
+      "air": "You need your feet on the ground to leave a mark.",
+      "wet": "A mark won't hold in water. Find dry ground.",
+      "soft": "A mark only holds on solid ground."
+    }
+  },
+  "press": {
+    "name": "Press",
+    "element": "Carbon",
+    "symbol": "C",
+    "type": "Fight",
+    "short": "One very hard point. It cracks solid stone.",
+    "how": [
+      "Get close, then use it on solid stone to crack it.",
+      "It works on a stone plug, and on the stone an enemy hides in."
+    ],
+    "fails": {
+      "metal": "Metal bends instead of cracking. This needs stone.",
+      "bare": "Its cover is already gone. Use something else.",
+      "rubble": "That wall is loose rubble. A pocket and a flame would bring it down.",
+      "other": "There's no stone close enough to crack."
+    }
+  },
+  "burn": {
+    "name": "Burn",
+    "element": "Carbon",
+    "symbol": "C",
+    "type": "Fight",
+    "short": "Leaves charcoal. A flame and a pocket of oxygen make it blaze.",
+    "how": [
+      "Leave charcoal by a flame or a burning enemy. By itself, it only glows.",
+      "Then send an oxygen pocket at it, and stand well back.",
+      "The blaze hurts enemies, and burns through charred timber."
+    ],
+    "fails": {
+      "wet": "Charcoal won't burn in water. Leave it somewhere dry.",
+      "soft": "Charcoal needs solid ground under it."
     }
   }
 }

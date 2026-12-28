@@ -191,6 +191,63 @@ k56677766776677k
 kkkkkkkkkkkkkkkk
 """, 16, 16)
 
+MARK = g("""
+....kkkkkk......
+..kkLLLLLLkk....
+.kLLkkkkkkLLk...
+kLLk......kLLk..
+kLk........kLk..
+kLk........kLk..
+.k......kkkkLkkk
+........kLLLLLLk
+.kkkk....kLLLLk.
+kEEEEk....kLLk..
+kEExxEk....kk...
+.kkExxEkkkkk....
+...kkExxEEEEkk..
+.....kkExxxxEEk.
+.......kkEEEEEk.
+.........kkkkk..
+""", 16, 16)
+
+PRESS = g("""
+......kkkk......
+.....kLWWLk.....
+....kLWWLLlk....
+...kLWWLLlllk...
+...kLLLLllllk...
+....kLLLlllk....
+.....kLLllk.....
+......kLlk......
+kkkkkk.kk.kkkkkk
+k5555k5k5k5566k.
+k55566kkk555666k
+k5566k7k55k5667k
+k566k77k556k667k
+k66k677kk566k67k
+k777777k6777777k
+kkkkkkkkkkkkkkkk
+""", 16, 16)
+
+BURN = g("""
+.......kk.......
+......k3k.......
+......k33k..k...
+...k.k323k.k3k..
+..k3kk3223kk3k..
+..k33k3223k33k..
+.k33233223323k..
+.k32232112323k..
+.k32221112223k..
+..k322111223k...
+.kkkk2112kkkkk..
+kEEEkkkkkExxEEk.
+kExxEEkEExxEEEEk
+kEEEEEkEEEEEkEEk
+.kEEEkkkEEEkkEk.
+..kkk...kkk..k..
+""", 16, 16)
+
 HEART_FULL = g("""
 ..kkk.kkk..
 .k889k999k.

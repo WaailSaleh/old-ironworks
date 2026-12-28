@@ -20,9 +20,9 @@ const store = { works: true, locked: false, // locked: another tab has the newer
 store.set("saving", "yes"); store.set("saving", null);
 const keepStorage = () => { try { navigator.storage?.persist?.().catch(() => {}); } catch { /* it's only a wish: ask the browser not to clear our saves when it runs short of room */ } };
 const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const SAVES_ON = new Set(["study", "test", "right", "wrong", "unlock", "talk", "line", "talked", "block", "lowered", "bridge", "strip", "gate", "crumble", "breach", "wilt", "withered", "cut", "enemy_down", "respawn", "won"]);
+const SAVES_ON = new Set(["study", "test", "right", "wrong", "unlock", "talk", "line", "talked", "block", "lowered", "bridge", "strip", "gate", "crumble", "breach", "wilt", "withered", "cut", "mark", "back", "split", "uncover", "char", "burned", "enemy_down", "respawn", "won"]);
 const QUALITY = [[0.75, 512], [1, 1024], [1.5, 1024], [2, 1024], [2, 2048]]; // how sharp, and how fine the shadows are: steps down by itself on a slow device
-const FREEZE = { clang: 0.04, hit: 0.07, strip: 0.09, crash: 0.09, hurt: 0.08, crumble: 0.06, cut: 0.05, enemy_down: 0.12, flare: 0.07 };
+const FREEZE = { clang: 0.04, hit: 0.07, strip: 0.09, crash: 0.09, hurt: 0.08, crumble: 0.06, cut: 0.05, enemy_down: 0.12, flare: 0.07, split: 0.07, uncover: 0.09 };
 const JOURNEY = "save/game", calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 const layout = createLayout(matchMedia("(hover: none) and (pointer: coarse)").matches), sound = createSound(store.get("sound") !== "off");

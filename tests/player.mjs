@@ -74,6 +74,7 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
   if (state.mode !== "play") return { wait: true };
   if (level.choosing) return ashore(game, memo);
   if (level.cells.some((c) => c.flow)) return swimOut(game, memo);
+  if (level.given.includes("mark")) return tryCarbon(game, memo);
   if (level.given.includes("root")) return tryMoves(game, memo);
   if (!level.studies.length && !state.unlocked.length) return travel(game, level.exit, memo);
   const go = (to, then, close) => { const move = walkTo(game, to, close); return move === undefined ? (p.ground < 1 && state.unlocked.includes("block") ? climb(game, 1) : { stuck: `can't get to ${to.x}, ${to.z}` }) : move ? { move } : then; };
@@ -163,6 +164,29 @@ function tryMoves(game, memo) {
   if (game.cellAt(p.x, p.z) !== spot || (wet ? !p.swim : p.air || p.swim)) return travel(game, spot, memo);
   if (state.cool > 0) return { wait: true };
   return { use: power === "drift" ? "burst" : power, at: { x: p.x + 1, z: p.z } };
+}
+// The carbon room: mark a spot and jump back to it, crack the plug and the enemy's cover, then set charcoal alight twice.
+function tryCarbon(game, memo) {
+  const { state, level } = game, p = state.player, goal = game.goalNow(), kind = goal.until.split(":")[0], spot = goal.mark && level.cells[goal.mark[1] * level.cols + goal.mark[0]], foe = state.enemies.find((e) => e.alive), use = (power, at) => (state.cool > 0 ? { wait: true } : { use: power, at }), self = { x: p.x, z: p.z };
+  if (p.lost || p.dash || p.leap || p.push || p.air) return { wait: true };
+  if (p.rooted) return p.holding ? { wait: true } : { move: { x: 0, z: 0, jump: true } };
+  if (goal.until === "used:mark") return game.cellAt(p.x, p.z) === spot ? use("mark", self) : travel(game, spot, memo);
+  if (game.cellAt(p.x, p.z).hazard === "hollow" && kind !== "been") return state.mark ? use("mark", self) : { wait: true };
+  if (kind === "been") return state.mark ? { move: { x: Math.abs(spot.x - p.x) > 0.1 ? spot.x - p.x : 0, z: Math.abs(spot.x - p.x) > 0.6 ? 0 : spot.z - p.z } } : use("mark", self);
+  if (goal.until === "used:back") return use("mark", self);
+  if (kind === "plug") { const at = level.cells.filter((c) => c.kind === "plug").sort((a, b) => near(a, p) - near(b, p))[0]; return near(p, at) > 1.6 ? travel(game, { x: at.x - 1, z: at.z }, memo) : use("press", at); }
+  if (kind === "cover" || kind === "enemy") { // hold it, then get to work
+    const d = near(p, foe); if (d > 4.2) return travel(game, foe, memo);
+    if (foe.rooted < 0.6 && !(foe.phase === "stagger" && foe.t > 0.6)) return use("root", foe);
+    if (foe.armoured) return d > 2.2 ? travel(game, foe, memo) : use("press", foe);
+    if (d < 2.4 && p.x > level.studies[0].x + 14) return { move: { x: Math.sign(p.x - foe.x) || -1, z: 0 } };
+    return state.coals.length ? (state.pockets.length ? { wait: true } : use("bubble", foe)) : use("burn", foe);
+  }
+  if (kind === "timber") {
+    const stand = { x: spot.x - 2, z: spot.z }; if (near(p, stand) > 0.3) return travel(game, stand, memo);
+    if (state.coals.some((k) => k.hot > 0) || state.pockets.length || level.cells.some((c) => c.char !== undefined)) return { wait: true }; return state.coals.length ? use("bubble", spot) : use("burn", spot);
+  }
+  return travel(game, level.exit, memo);
 }
 function roomFor(game, v) { const p = game.state.player; let r = 0; for (let s = 0.4; s <= 1.6; s += 0.4) { const c = game.cellAt(p.x + v.x * s, p.z + v.z * s); if (!c || game.solid(c) || Math.abs(game.top(c) - p.ground) > 0.5) break; r++; } return r; }
 

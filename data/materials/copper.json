@@ -50,7 +50,7 @@
         {
           "id": "copper.1.b",
           "test": "heat",
-          "observe": "You heat one end. Soon the far end, well away from the flame, is too hot to hold.",
+          "observe": "You heat one end. Soon wax melts at the far end, well away from the flame.",
           "text": "Heat runs through copper much faster than through wood or plastic. Metals that carry electricity well, like copper, are good at carrying heat too.",
           "source": "https://openstax.org/books/college-physics-2e/pages/14-5-conduction",
           "source_name": "OpenStax, Rice University",
@@ -58,7 +58,7 @@
           "questions": [
             {
               "id": "copper.1.b.q1",
-              "prompt": "You need to lift a copper pot off a fire with your bare hands. Which handle do you want on it?",
+              "prompt": "A copper pot will hang over a fire all day. Which handle would stay coolest?",
               "options": [
                 "Wood",
                 "Copper",
@@ -66,7 +66,7 @@
                 "Aluminum"
               ],
               "answer": 0,
-              "why": "Copper, silver and aluminum all carry heat well, so those handles would burn you. Wood is a poor carrier of heat."
+              "why": "Metals that carry electricity well also carry heat well, so those handles would get hot. Wood is a poor carrier of heat."
             },
             {
               "id": "copper.1.b.q2",
@@ -86,14 +86,14 @@
           "id": "copper.1.c",
           "test": "look",
           "observe": "Through your lens, bare metal shines in a scratch. A spark touches one end and jumps from the other.",
-          "text": "Electricity in a metal is moving electrons. Copper holds its outer electrons loosely, so they move with little push. Glass holds its own tightly.",
+          "text": "Current in a metal is moving electrons. Copper holds its outer electrons loosely, so they move with little push. Glass holds its own tightly.",
           "source": "https://openstax.org/books/physics/pages/18-1-electrical-charges-conservation-of-charge-and-transfer-of-charge",
           "source_name": "OpenStax, Rice University",
           "approved": false,
           "questions": [
             {
               "id": "copper.1.c.q1",
-              "prompt": "A gap in the line stops the current. What do you lay across it to get the power moving again?",
+              "prompt": "The power is off. A piece is missing from the line. What do you fit there so that current can flow again later?",
               "options": [
                 "A copper bar",
                 "A glass rod",
@@ -138,7 +138,7 @@
           "questions": [
             {
               "id": "copper.2.a.q1",
-              "prompt": "You have to swing across a shaft on a copper wire. All four are equally thick. Which one do you trust?",
+              "prompt": "A lamp has to hang from a long copper wire. All the wires here are equally thick. Which one do you trust?",
               "options": [
                 "The hard-drawn one",
                 "The soft, untreated one",
@@ -280,15 +280,15 @@
         {
           "id": "copper.3.b",
           "test": "heat",
-          "observe": "You take your flame away. The loose joint still glows, and the rest of the cable does not.",
-          "text": "A loose joint can glow hot when current runs through it. In tests, a screw backed off by an eighth of a turn was enough. Tight joints did not glow.",
+          "observe": "The current is on. The loose joint glows by itself, with no flame near it. The tight joint beside it does not.",
+          "text": "A loose joint can glow hot when current runs through it. In tests, a steel screw backed off by an eighth of a turn was enough. Tight joints did not glow.",
           "source": "https://nvlpubs.nist.gov/nistpubs/Legacy/BSS/nbsbuildingscience103.pdf",
           "source_name": "U.S. National Bureau of Standards, now NIST",
           "approved": false,
           "questions": [
             {
               "id": "copper.3.b.q1",
-              "prompt": "Someone worked on this copper cable, and now one spot glows. The power is off. What do you check first?",
+              "prompt": "One spot on a copper cable was glowing. The power is off now, and it has cooled. What should be checked first?",
               "options": [
                 "Whether a screw is loose",
                 "Whether the cable is too shiny",
@@ -300,12 +300,12 @@
             },
             {
               "id": "copper.3.b.q2",
-              "prompt": "You want this machine to overheat at one exact spot. The current is ready to flow. What do you do to that spot first?",
+              "prompt": "Two joints carry the same current. One glows and the other stays cool. What is most likely different about the hot one?",
               "options": [
-                "Loosen its joint",
-                "Tighten its joint",
-                "Polish its joint",
-                "Paint its joint green"
+                "Its screw is loose",
+                "Its screw is tight",
+                "It has been polished",
+                "It is painted green"
               ],
               "answer": 0,
               "why": "Current heats a loose joint, sometimes until it glows. In tests, tight joints did not do that."
@@ -316,7 +316,7 @@
           "id": "copper.3.c",
           "test": "look",
           "observe": "Dug up last month, it looked sound. Now pale green powder breaks out in spots.",
-          "text": "Buried copper can take in chloride, which is found in salt. It hides near the metal. Later, damp air can set it off, and green powder breaks through.",
+          "text": "Buried copper or bronze can take in chloride, which is found in salt. It hides near the metal. Later, damp air can set it off, and green powder breaks through.",
           "source": "https://cool.culturalheritage.org/jaic/articles/jaic29-02-007_1.html",
           "source_name": "Journal of the American Institute for Conservation",
           "approved": false,

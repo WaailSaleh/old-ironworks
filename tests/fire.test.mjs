@@ -34,7 +34,7 @@ test("armour on, it never breathes fire. Nor does it in a level without the sett
 
 test("any level can turn it on, and says what the gas and the flame are", () => {
   for (const light of [false, true]) { const levelData = { ...read("levels/element_room"), enemy_fire: true }, game = createGame({ levelData, metrics }), e = game.state.enemies[0]; game.lighten(light); assert.equal(e.hp, game.enemyStats.fire.health); Object.assign(e, { armoured: false, phase: "chase" }); put(game, e.x - 2, e.z); until(game, () => e.gas[0]?.burn > 0); }
-  for (const name of list("levels")) { const { enemy_fire: on, lines } = read(`levels/${name}`); if (on) assert.ok(lines.swell && lines.steer, name); }
+  for (const name of list("levels")) { const { enemy_fire: on, lines } = read(`levels/${name}`); if (on) { assert.ok(lines.swell && lines.steer, name); assert.match(lines.strip, /fuel gas.*lights/, `${name}: the line that's up when its first gas comes out has to warn of it`); } }
 });
 
 test("with only the sword, swinging as fast as you can doesn't beat it before it lights its gas", () => {
@@ -132,6 +132,13 @@ test("a save from before there was fire, halfway through the fight, carries on",
   }
 });
 
+test("a damaged enemy in a save never breaks the fight: what a save doesn't write is dropped, and the rest is kept", () => {
+  const junk = [{ gas: "no" }, { gas: null }, { gas: [null] }, { gas: [{ x: "a" }] }, { gas: 7, phase: "steer", t: 1 }, { fire: { x: 1 } }, { fire: "x" }, { phase: "zzz" }, { x: null, z: "a" }, { home: null }, { dir: null }, { t: "x" }, { chill: "x" }, { alive: "no" }, { armoured: null }];
+  for (const { id, light, name } of both) for (const bad of junk) {
+    const { game } = meet({ id, light }); game.state.enemies[0].hp = 3; const save = game.toSave(); Object.assign(save.enemies[0], structuredClone(bad)); const back = createGame({ levelData: read(`levels/${id}`), material, metrics, save: readSave(JSON.stringify(save), id) }), foe = back.state.enemies[0], what = `${name}: ${JSON.stringify(bad)}`; back.lighten(light);
+    assert.deepEqual([foe.alive, foe.armoured, foe.hp, foe.phase, foe.gas, foe.fire], [true, "armoured" in bad, 3, "sleep", [], null], what); put(back, foe.x - 2, foe.z); for (let i = 0; i < 600; i++) back.step(1 / 60); assert.ok([foe.x, foe.z, foe.hp].every(Number.isFinite), what);
+  }
+});
 test("no amount of button mashing round the fire breaks anything", () => {
   for (const seed of seeds(Number(process.env.SEEDS ?? 100))) {
     let n = seed * 7919; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, at = both[seed % 4], { game, e: first } = meet({ ...at, dx: -1 - random() * 2.4, dz: random() * 3 - 1.5 }), { state } = game, p = state.player, F = game.enemyStats.fire; let move = still, jump = false; assert.ok(first); for (const c of game.level.cells) if (c.kind === "gap") c.bridge = true;

@@ -207,7 +207,7 @@ function tryCarbon(game, memo) {
   if (kind === "been") return state.mark ? { move: { x: Math.abs(spot.x - p.x) > 0.1 ? spot.x - p.x : 0, z: Math.abs(spot.x - p.x) > 0.6 ? 0 : spot.z - p.z } } : use("mark", self);
   if (goal.until === "used:back") return use("mark", self);
   if (kind === "plug") { const at = level.cells.filter((c) => c.kind === "plug").sort((a, b) => near(a, p) - near(b, p))[0]; return near(p, at) > 1.6 ? travel(game, { x: at.x - 1, z: at.z }, memo) : use("press", at); }
-  if (kind === "cover" || kind === "enemy") { // hold it, then get to work
+  if (foe && ["cover", "enemy", "timber"].includes(kind)) { // the hint may already be about the timber, but the enemy comes first. Hold it, then get to work
     const d = near(p, foe); if (d > 4.2) return travel(game, foe, memo);
     if (foe.rooted < 0.6 && !(foe.phase === "stagger" && foe.t > 0.6)) return use("root", foe);
     if (foe.armoured) return d > 2.2 ? travel(game, foe, memo) : use("press", foe);

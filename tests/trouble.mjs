@@ -62,10 +62,10 @@ for (const [name, size] of [["upright", phone], ["sideways", { ...phone, width: 
 }
 for (const [name, size] of [["upright", phone], ["desktop", { width: 1280, height: 720 }]]) { // the line after the armour comes off stays up long enough to read, and the fire's lines still come
   const g = await openGame({ ...size, level: "power_room" }), { page, load } = g; await load(); const seen = await page.evaluate(() => {
-    const w = window.game, s = w.state, p = s.player, e = s.enemies[0], { strip, swell, steer } = w.level.lines, up = { strip: 0, swell: 0, steer: 0 }; w.begin(); Object.assign(p, { x: e.x - 3, z: e.z, ground: 1 }); w.usePower("break", e);
-    for (let i = 0; i < 1200; i++) { p.hearts = 4; p.hurt = 1; w.advance(1 / 60, false); const now = document.querySelector(".strip").textContent; for (const [k, t] of Object.entries({ strip, swell, steer })) if (now === t) up[k] += 1 / 60; } return up;
+    const w = window.game, s = w.state, p = s.player, e = s.enemies[0], { strip, swell, steer } = w.level.lines, up = { strip: 0, swell: 0, steer: 0, warned: 0 }; let lit = false; w.begin(); Object.assign(p, { x: e.x - 3, z: e.z, ground: 1 }); w.usePower("break", e);
+    for (let i = 0; i < 1200; i++) { p.hearts = 4; p.hurt = 1; w.advance(1 / 60, false); const now = document.querySelector(".strip").textContent; lit ||= !!e.fire || e.gas.some((g) => g.burn > 0); if (!lit && /fuel gas/.test(now)) up.warned += 1 / 60; for (const [k, t] of Object.entries({ strip, swell, steer })) if (now === t) up[k] += 1 / 60; } return up;
   });
-  console.log(`  ${name}: the line after stripping is up for ${seen.strip.toFixed(1)} s`); check(`${name}: the line after stripping can be read`, seen.strip >= 2.9, JSON.stringify(seen)); check(`${name}: and the gas and the flame are explained`, seen.swell > 1 && seen.steer > 1, JSON.stringify(seen)); await finish(g, `fight lines, ${name}`);
+  console.log(`  ${name}: the line after stripping is up for ${seen.strip.toFixed(1)} s`); check(`${name}: the line after stripping can be read`, seen.strip >= 2.9, JSON.stringify(seen)); check(`${name}: you're warned of the gas well before the first of it lights`, seen.warned > 1.5, JSON.stringify(seen)); check(`${name}: and the gas and the flame are explained`, seen.swell > 1 && seen.steer > 1, JSON.stringify(seen)); await finish(g, `fight lines, ${name}`);
 }
 { // a double tap between two slow frames
   const g = await openGame({ ...phone, level: "speech_room" }), { page, load } = g; await load(); await page.locator("#play").tap(); await page.evaluate(() => window.game.advance(1 / 60, false)); await page.waitForFunction(() => window.game.state.talk, null, { timeout: 100 }).catch(() => {});

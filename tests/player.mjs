@@ -121,6 +121,12 @@ export function decide(game, { missFirst = 0, dodge = true, seen = null, memo = 
     return go(stand, { study: true });
   }
   if (kind === "height") return climb(game, Number(value));
+  if (kind === "been") { // a ledge that takes a stack: stand at its foot, and ride up until you can step off
+    const foot = level.cells[level.goals.find((g) => g.until === goal).mark.reduce((c, r) => r * level.cols + c)], ledge = game.cellAt(foot.x, foot.z - 1), move = walkTo(game, foot);
+    if (game.cellAt(p.x, p.z) !== foot) return move ? { move } : unstack(game) ?? { stuck: "can't get to the foot of the tall ledge" };
+    if (game.top(ledge) - game.top(foot) <= game.metrics.world.climb) return { move: { x: 0, z: -1 } };
+    return move ? { move } : state.cool > 0 ? { wait: true } : { use: "block", at: { x: ledge.x, z: ledge.z } };
+  }
   if (kind === "bridge") {
     const gap = level.cells.filter((c) => c.kind === "gap" && game.cellAt(c.x - 1, c.z).kind === "floor").sort((a, b) => near(a, p) - near(b, p))[0], bank = { x: gap.x - 1, z: gap.z };
     return go(bank, { use: "shape", at: gap });

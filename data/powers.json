@@ -11,10 +11,11 @@
     "element": "Iron",
     "symbol": "Fe",
     "type": "Build",
-    "short": "Raises a half step of {material} at the foot of a ledge. Under an enemy, it hits.",
+    "short": "Raises a half step of {material}. Again on the same spot goes higher. Under an enemy, it hits.",
     "how": [
-      "{Click} the ground near you to raise a half step of {material}.",
-      "Walk up it to reach a ledge you couldn't climb.",
+      "{Click} the ground near you to raise a half step of {material}. Do it there again to go higher.",
+      "Walk up it to reach a ledge you couldn't climb. Stand on it, and you ride up as it grows.",
+      "Is a stack too high to walk up? Stand right against it and use Block again.",
       "Raise one in front of a charging enemy, or right under it."
     ],
     "fails": {

@@ -43,6 +43,7 @@ A small game that proves one idea: understanding a material is what gives you po
 | Pressing Start opens a map that shows only the places you know | Drafts approved 27 December 2026. Built, waiting for your playtest. The lake, the oasis and the ironworks can be visited so far |
 | Everyone's words go in one shared box. Pausing has three tabs: Game, Map and Powers | Drafts approved 27 December 2026. Built, waiting for your playtest. The memory, the stranger and the smith use it |
 | Progress is kept in the player's browser, and carries between places. The game asks the browser not to clear it, and the title says so when a browser refuses to save | You asked for it 27 December 2026. Built. It doesn't follow a player to another browser or device |
+| An inventory: how much of each material you carry. One total, in `data/metrics.json`, is shared by them all | You asked for it, and chose one total, on 27 December 2026. Built, waiting for your playtest. Nothing in the game can be collected or spent yet, so it shows nothing until a later milestone fills it. The total of 20 is a guess. Later, a menu will let the player set how it's split between materials |
 | Oxygen is learned from water weed, a bubble vent and a rusted anchor. Silicon is learned from sand, lightning glass and sandstone | Drafts approved 27 December 2026. A second reader checked the 18 facts, and you approved them 27 December 2026 |
 | Power buttons light up when they'd do something from where you stand | Agreed 27 December 2026 for the normal game. Built. A later hard mode won't light them: players have to know |
 | The three layers and powers below | Proposed. Playable, waiting for your playtest |
@@ -120,7 +121,7 @@ data/levels/movement_room.json   a room for trying jumps, swimming and camera an
 data/levels/power_room.json      a room with every power from the start
 data/levels/element_room.json    a room for the oxygen and silicon moves
 data/powers.json           power names and instructions
-data/metrics.json          speeds, reaches, timings, and lighter enemy numbers for touch screens
+data/metrics.json          speeds, reaches, timings, how much you can carry, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
 src/                       rules.js is the game without graphics, render.js draws it, journey.js carries progress between places, and CLAUDE.md lists the rest
 tests/                     checks, scripted player, local server
@@ -130,7 +131,7 @@ vendor/                    three.js and two fonts
 ```
 
 - Game code never names a material. `tests/content.test.mjs` splits names in `src/` into words, so `iron_spike`, `IronGate` and `IRON_COST` fail but `Environment` passes.
-- Every data file and save has a `schema_version`. Saves from version 1, before there was a map, are converted. Saves from any other version are ignored.
+- Every data file and save has a `schema_version`. Saves from version 1, before there was a map, and version 2, before there was an inventory, are converted. Saves from any other version are ignored.
 
 A material, cut to one fact and question:
 
@@ -257,7 +258,9 @@ You approve facts, art and tools, judge the fun, and merge.
 ## Saves
 
 - One save holds the whole trip, under `save/game` in the browser's `localStorage`: what you know, the people you chose, and how you left each place. Each test room has its own.
-- What you carry (powers, facts, scenes you've seen) goes everywhere. What you built or beat stays where it was.
+- What you carry (powers, facts, scenes you've seen, and your inventory) goes everywhere. What you built or beat stays where it was.
+- `inventory` holds a count for each material's id. A save from before it was added starts with an empty one and loses nothing else. A count that isn't a whole number, is below 0, or isn't for a material in the game is dropped. If the rest add up to more than the total, they're dealt out again, one of each in turn, until it's full. So small amounts are kept whole, and the big ones are cut.
+- Starting a place over keeps your whole inventory. Look at this again once a place has something to collect, or players could collect it twice.
 - A lesson, a question and a talk are saved halfway, and come back at the same spot with the same answers in the same order.
 - Finishing a place keeps it. You can walk round it again.
 - A damaged save never stops the game. What can't be read is dropped, and the rest is kept.
@@ -294,7 +297,7 @@ One thread each, in order.
    - It hurts enemies but does nothing to armour, so Break is still needed.
    - One swing cuts a hedge (`vine` cells). Pockets still smother them, and can do it from further off.
    - Shape only makes bridges. Done.
-   - Leave room for an item button, but don't build items. Nothing in the game can be carried yet.
+   - Leave room for an item button, but don't build items. The inventory only counts materials, and has nothing to do with this button.
 3. **The new look**, from the mock-ups the owner picked. Built, waiting for the owner's playtest:
    - Phone: a panel below the picture, or a grip on each side when it's sideways. The camera keeps characters the same size and shows less around them.
    - Hints show in the panel for a few seconds, then go. A lamp brings them back. Help can keep them on or turn them off.

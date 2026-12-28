@@ -51,13 +51,13 @@ A small game that proves one idea: understanding a material is what gives you po
 | An original world, with no names or characters from Fullmetal Alchemist | Proposed |
 | What comes next | Decided 27 December 2026: new materials first, then crafting once there are six materials. Built for people who want to learn |
 | Three new materials: copper, carbon and sodium | Decided 27 December 2026. Built side by side. You approved all 27 facts 27 December 2026, after a second reader checked them against their sources. Each new level uses a fact in play at least once |
-| Copper's powers | Decided 27 December 2026: Conduct passes a spark or heat along metal. Wire is something to swing on. The third is Afterglow: when an element hits you, or your sword passes through one, your attacks deal it for a few seconds. Copper can't really do that, so the game doesn't call it a fact |
+| Copper's powers | Decided 27 December 2026: Conduct passes a spark or heat along metal that's already there, so the metal is the path. Wire is something to swing on. The third is Afterglow: when an element hits you, or your sword passes through one, your attacks deal it for a few seconds. Copper can't really do that, so the game doesn't call it a fact |
 | Carbon's powers | Decided 27 December 2026: Burn uses carbon, oxygen from Bubble and a spark. Mark leaves a trail you can jump back to, and holds one spot, on solid ground. Press makes one very hard point that cracks stone |
-| Sodium's powers | Decided 27 December 2026: Pebble is thrown. It fizzles on dry ground and bursts in water, and Bubble keeps it dry until you pop it, so you choose when. Lamp lights the dark, with a cheap and a better version depending on the phone. Heat transfer pulls heat from one thing into another |
-| What the nine powers do | You approved what each does in a fight and what it gets you past, 27 December 2026. Open: how Heat transfer differs from Conduct, or whether they become one power |
+| Sodium's powers | Decided 27 December 2026: Pebble is thrown. It fizzles on dry ground and bursts in water, and Bubble keeps it dry until you pop it, so you choose when. Lamp lights the dark, with a cheap and a better version depending on the phone. Heat transfer is aimed, and needs no metal: you pull heat out of one thing and push it into something colder, such as cooling a hot gate to heat an enemy |
+| What the nine powers do | You approved what each does in a fight and what it gets you past, 27 December 2026. Conduct and Heat transfer stay separate: copper conducts heat better in place, while liquid sodium carries it by flowing, as a reactor coolant does |
 | Where the new levels are | Decided 27 December 2026: all three open from the oasis at once, in different directions and in any order. Sodium is a cold salt mine underground, copper is a mine or a power plant, and carbon is a volcano. All are roomy. A new level can need a power from another new material. Proposed, so any order still works: only side areas do, and the way to the end never does |
 | Enemies in the new levels | Decided 27 December 2026: each has its own, and none are reused. Copper has a lightning bug with copper wings, carbon a fire thrower, and sodium a water sprayer that sets off the sodium around you |
-| The fire creature | Decided 27 December 2026: it's the Clinker once its armour has rusted off. It can appear in other places too. Open: which ones |
+| The fire creature | Decided 27 December 2026: it's the Clinker once its armour has rusted off. Later it also appears in the dungeons drafted by a generator |
 | Two powers called Dash | Decided 27 December 2026: keep the name, and show which element each belongs to |
 | How powers fit on a phone | Decided 27 December 2026: up to five in the row, plus All. Look again after playing |
 | Wrong answers | Decided 27 December 2026: no penalty, and a different question. It already works this way: each fact has two questions, which take turns |
@@ -350,8 +350,7 @@ What the code can't do yet, checked on 27 December 2026:
 
 ## Still open
 
-- **How does Heat transfer differ from Conduct?** Either Conduct needs a metal path and Heat transfer links any two things, or they become one power.
-- **Where else does the burning Clinker appear?** The three new levels each have their own enemies, and none are reused.
+- **Should the burning Clinker always show its fire once?** Strong powers can beat it before it does.
 - **What should players tell a friend about the game,** in one sentence?
 - **Does any enemy use cold?** The salt mine is cold, and copper could catch frost, but nothing planned deals it.
 - **How many enemies are in each new level?** The plan says two or three, but only one kind each has been named.

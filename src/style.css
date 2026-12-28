@@ -64,6 +64,7 @@ kbd { display: none; }
 .small { width: 46px; height: 46px; } .all { font-size: 17px; } .all canvas + canvas, .open .all canvas:first-child { display: none; } .open .all canvas + canvas { display: block; }
 .round { width: var(--round); height: var(--round); font-size: 19px; } .item { width: 56px; height: 56px; font-size: 17px; }
 .hearts { display: flex; gap: 4px; }
+.bag { position: absolute; display: flex; flex-wrap: wrap; gap: 4px 12px; font: 400 18px/22px var(--title); } .bag span { white-space: nowrap; } .bag b { color: var(--hot); margin-right: 4px; }
 .strip { font-size: 15px; line-height: 1.25; overflow: hidden; }
 .prompt { background: var(--hot); color: var(--ink); font: 400 21px/1 var(--title); padding: 0 12px; text-align: center; box-shadow: 0 3px #a86a12; } .press { display: none; }
 .pad { touch-action: none; } .touch .hud button { touch-action: none; } /* or a thumb that slides off one starts a scroll, and the other thumb stops working */
@@ -80,6 +81,7 @@ kbd { display: none; }
 .up .hearts { left: 12px; bottom: calc(var(--low) - 39px); } .up .lamp { right: 7px; bottom: calc(var(--low) - 53px); }
 .up .strip, .up .prompt { left: 116px; right: 62px; height: 47px; bottom: calc(var(--low) - 54px); } .up .strip { display: grid; align-content: center; } .up .hearts[hidden] ~ .strip, .up .hearts[hidden] ~ .prompt { left: 14px; }
 .up .keys { left: 8px; right: 8px; top: calc(100% - var(--low) + 57px); height: 62px; display: flex; gap: 5px; } .up .slot { flex: 1; } .up .all { flex: 0 0 54px; order: 9; }
+.up .bag { left: 14px; right: 110px; bottom: 159px; }
 .up .pad { left: 0; bottom: 0; height: 188px; width: calc(60.5% - var(--round) / 2 - 4px); } .up .stick { left: 26px; bottom: 37px; }
 .up .swing { left: calc(60.5% - var(--round) / 2); bottom: calc(74px - var(--round) / 2); } .up .jump { right: 11px; bottom: calc(138px - var(--round) / 2); } .up .item { right: 26px; bottom: 12px; }
 
@@ -91,6 +93,7 @@ kbd { display: none; }
 .side .pad { left: 0; bottom: 0; width: calc(var(--left) - 4px); height: calc(var(--box) - 166px); } .side .stick { left: 18px; bottom: 26px; }
 .side .keys { right: 147px; bottom: 6px; width: 62px; height: calc(var(--box) - 12px); display: flex; flex-direction: column; gap: 5px; } .side .slot { flex: 0 1 66px; min-height: 44px; } .side .all { flex: 0 0 54px; margin-top: auto; order: 9; }
 .side .turn { right: 71px; bottom: calc(var(--box) - 55px); } .side .help { right: 13px; bottom: calc(var(--box) - 55px); }
+.side .bag { right: 72px; bottom: min(8px, var(--box) * .025); width: 68px; gap: min(4px, var(--box) * .0125) 12px; font-size: min(18px, var(--box) * .056); line-height: min(22px, var(--box) * .068); } /* three rows have to fit under Swing, which shrinks on a short screen */
 .side .jump { right: calc(48px - var(--round) / 2); bottom: calc(var(--box) * .633 - var(--round) / 2); } .side .swing { right: calc(98px - var(--round) / 2); bottom: calc(var(--box) * .383 - var(--round) / 2); } .side .item { right: 10px; bottom: calc(var(--box) * .167 - 28px); }
 
 .up .keys[data-n="4"] .slot, .side .slot, .up .keys[data-n="5"] .slot { font-size: 16px; } .up .keys[data-n="5"] .long, .side .long, .cell.long { font-size: 14px; }
@@ -102,6 +105,7 @@ kbd { display: none; }
 .desk .line .b { width: 78px; height: 78px; font-size: 18px; } .desk .line .all { order: 9; } .desk .line .item { order: 10; } .desk .line .round::before { background: none; border: 9px solid transparent; border-image: var(--f) 33.34% fill / 9px stretch; } .desk .jump canvas, .desk .swing canvas { zoom: .84; }
 .desk .hearts { position: absolute; zoom: 1.6; left: 17px; bottom: 27px; }
 .desk .strip, .desk .prompt { position: absolute; left: 24px; bottom: 100px; max-width: 300px; } .desk .strip { background: var(--veil); padding: 8px 12px; } .desk .strip.none { display: none; } .desk .prompt { min-height: 48px; font-size: 23px; } .desk .crowded .strip, .desk .crowded .prompt { bottom: 118px; } .desk .press { display: inline; margin-right: 10px; }
+.desk .bag { left: 24px; top: 24px; max-width: 250px; padding: 8px 12px; background: var(--veil); font-size: 22px; }
 .desk .turn, .desk .help { width: 60px; height: 60px; bottom: 20px; } .desk .turn { right: 102px; } .desk .help { right: 26px; }
 
 /* ----- shared by everything that covers it ----- */

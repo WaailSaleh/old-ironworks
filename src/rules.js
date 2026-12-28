@@ -2,7 +2,7 @@
 // Runs in the browser and in Node, so tests can play it without a screen.
 // It never names a material. Everything about one lives in data/.
 
-export const SAVE_VERSION = 2; // 2: powers carry between places, and a lesson or a talk is saved halfway
+export const SAVE_VERSION = 3; // 2: powers carry between places, and a lesson or a talk is saved halfway. 3: how much of each material you carry
 
 const OPEN = new Set(["floor", "moss", "player", "enemy", "exit"]);
 // Water with a will of its own, and the power that beats each kind. Stale water turns you back unless you bring your own air, a current is faster than you can swim, and an undertow drags you to the bed.
@@ -197,8 +197,10 @@ export function checkMaterial(material) {
 const LANDED = () => ({ lift: 0, vy: 0, air: false, swim: false, leaping: false, away: 0, asked: Infinity, grab: null, lost: 0, dash: null, leap: null, drift: 0, boost: false, rooted: 0, sunk: 0 });
 
 // carried: what you bring from other places, as { unlocked, learned, selected, uses, seen, people }. A save already holds its own copy.
-export function createGame({ levelData, material: studied, metrics: M, save = null, carried = null, random = Math.random }) {
+// materials: the id of every material you can carry, in the order they're shown. The one this level teaches always counts.
+export function createGame({ levelData, material: studied, materials = [], metrics: M, save = null, carried = null, random = Math.random }) {
   const material = studied ?? NO_MATERIAL, level = parseLevel(levelData, material), J = jumpOn(level, M), W = M.swim;
+  const kinds = [...new Set([...materials, material.id])].filter(Boolean);
   const cellAt = (x, z) => cellIn(level, x, z);
   const top = (cell) => (cell.kind === "pit" ? cell.height - M.world.pit_depth : cell.height + (cell.block ? HALF_BLOCK : 0));
   const feet = (body) => body.ground + (body.lift ?? 0); // ground is whatever is straight below you, and lift is how far above it you are
@@ -222,7 +224,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   if (save && isWhole(save)) restore(save); // a damaged one is left out: you start this place again, with what you carry
   function arriveWith(c) {
     const taught = level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), unlocked = [...new Set([...(c?.unlocked ?? []), ...level.given])];
-    return { unlocked, learned: [...new Set([...(c?.learned ?? []), ...taught])], selected: c?.selected ?? unlocked[0] ?? null, uses: { ...c?.uses }, seen: [...(c?.seen ?? [])] };
+    return { unlocked, learned: [...new Set([...(c?.learned ?? []), ...taught])], selected: c?.selected ?? unlocked[0] ?? null, uses: { ...c?.uses }, seen: [...(c?.seen ?? [])], inventory: fitCounts(c?.inventory, kinds, M.carry) };
   }
 
   // ----- moving around -----
@@ -799,6 +801,15 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     if (got && got === level.wakesOn) for (const e of state.enemies) wake(e);
   }
 
+  // ----- what you carry -----
+
+  const amount = (id) => state.inventory[id] ?? 0, whole = (n) => Number.isInteger(n) && n > 0;
+  const roomFor = (id) => (kinds.includes(id) ? M.carry - kinds.reduce((sum, k) => sum + amount(k), 0) : 0); // one total, shared by every material
+  // Takes as much as there's room for, and says how much that was. Nothing in the game calls these two yet.
+  function collect(id, n = 1) { const took = whole(n) ? Math.min(n, roomFor(id)) : 0; if (took) state.inventory[id] = amount(id) + took; return took; }
+  // All of it or nothing: false if you don't have that much.
+  function spend(id, n = 1) { if (!whole(n) || !kinds.includes(id) || amount(id) < n) return false; state.inventory[id] -= n; return true; }
+
   // ----- progress -----
 
   const met = {
@@ -818,7 +829,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     const back = { hearts: M.player.hearts }, at = state.mode === "won" ? { ...(level.back ?? level.start), ...back } : state.mode === "dead" ? { ...state.checkpoint, ...back } : { ...spot(), hearts: state.player.hearts }; // finished: next time, you walk in at the start
     const t = state.study, q = t?.question;
     return structuredClone({
-      schema_version: SAVE_VERSION, level: level.id, done: state.done || state.mode === "won", unlocked: state.unlocked, learned: state.learned, selected: state.selected, uses: state.uses, seen: state.seen, people: state.people, picks: state.picks, arrived: state.arrived, taught: level.studies.flatMap((o) => [o.layer.power, ...o.layer.facts.map((f) => f.id)]), scenes: level.scenes.flatMap((o) => (o.finale ? [o.id, `${o.id}.read`] : [o.id])),
+      schema_version: SAVE_VERSION, level: level.id, done: state.done || state.mode === "won", unlocked: state.unlocked, learned: state.learned, selected: state.selected, uses: state.uses, seen: state.seen, inventory: state.inventory, people: state.people, picks: state.picks, arrived: state.arrived, taught: level.studies.flatMap((o) => [o.layer.power, ...o.layer.facts.map((f) => f.id)]), scenes: level.scenes.flatMap((o) => (o.finale ? [o.id, `${o.id}.read`] : [o.id])),
       highest: state.highest, blocks: state.blocks, bridges: list("bridge"), broken: level.cells.filter((c) => c.broken || c.wilt !== undefined).map((c) => c.i), enemies: state.enemies.map((e) => ({ alive: e.alive, armoured: e.armoured, hp: e.hp })), player: at, checkpoint: state.mode === "won" ? { ...(level.back ?? level.start) } : state.checkpoint, stats: state.stats,
       study: t && { name: t.name, phase: t.phase, queue: t.queue, asked: t.asked, question: q && { id: q.id, order: q.order, picked: q.picked } }, talk: state.talk && { scene: state.talk.scene.id, line: state.talk.line, picked: state.talk.picked },
     });
@@ -838,7 +849,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
     for (const i of s.blocks) level.cells[i].block = true;
     for (const i of s.bridges) level.cells[i].bridge = true;
     for (const i of s.broken) level.cells[i].broken = true;
-    Object.assign(state, { unlocked: s.unlocked, learned: s.learned, selected: s.selected, uses: s.uses, seen: s.seen, arrived: s.arrived ?? state.arrived, done: s.done, highest: s.highest, blocks: s.blocks, checkpoint: s.checkpoint, stats: { ...state.stats, ...s.stats } });
+    Object.assign(state, { unlocked: s.unlocked, learned: s.learned, selected: s.selected, uses: s.uses, seen: s.seen, inventory: fitCounts(s.inventory, kinds, M.carry), arrived: s.arrived ?? state.arrived, done: s.done, highest: s.highest, blocks: s.blocks, checkpoint: s.checkpoint, stats: { ...state.stats, ...s.stats } });
     state.people = typeof s.people === "string" ? s.people : null; state.picks = Array.isArray(s.picks) ? s.picks.filter((k) => level.choosing?.peoples[k]) : [];
     s.enemies.forEach((e, i) => Object.assign(state.enemies[i], e));
     Object.assign(state.player, s.player);
@@ -851,7 +862,7 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   }
 
   return {
-    level, state, material, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, goal, goalNow, toSave, cellAt, top, solid, feet, shadow, wind, closed, held: () => held(state.player), get dark() { return darkNow(); },
+    level, state, material, materials: kinds, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, collect, spend, goal, goalNow, toSave, cellAt, top, solid, feet, shadow, wind, closed, held: () => held(state.player), get dark() { return darkNow(); },
     ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked.filter((p) => p !== "burst"))), // a burst isn't a jump, so whoever asks plans it themselves
     people: () => level.choosing?.peoples.find((o) => o.id === state.people)?.name ?? "",
     select(power) { if (state.unlocked.includes(power)) { state.selected = power; return true; } return false; },
@@ -862,11 +873,20 @@ export function createGame({ levelData, material: studied, metrics: M, save = nu
   };
 }
 
-// A save is only used if it's for this level. One from before powers carried between places is brought up to date.
+// How much of each material a save says you carry. A count that makes no sense is dropped.
+// If the rest add up to more than you can hold, they're dealt out again, one of each in turn, until you're full: small amounts are kept whole, and the big ones are cut.
+function fitCounts(counts, kinds, most) {
+  const good = kinds.filter((id) => counts && Object.hasOwn(counts, id) && Number.isInteger(counts[id]) && counts[id] >= 0), kept = Object.fromEntries(good.map((id) => [id, 0]));
+  for (let left = most, some = true; left > 0 && some; ) { some = false; for (const id of good) if (left > 0 && kept[id] < counts[id]) { kept[id]++; left--; some = true; } }
+  return kept;
+}
+
+// A save is only used if it's for this level. Older ones are brought up to date.
 export function readSave(text, levelId) {
   try {
     const s = JSON.parse(text); if (s?.level !== levelId) return null;
-    if (s.schema_version === 1) return { ...s, schema_version: SAVE_VERSION, done: false, uses: {}, seen: [], arrived: null, study: null, talk: null };
+    if (s.schema_version === 1) return { ...s, schema_version: SAVE_VERSION, done: false, uses: {}, seen: [], inventory: {}, arrived: null, study: null, talk: null };
+    if (s.schema_version === 2) return { ...s, schema_version: SAVE_VERSION, inventory: {} };
     return s.schema_version === SAVE_VERSION ? s : null;
   } catch { return null; }
 }

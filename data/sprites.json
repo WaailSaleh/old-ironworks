@@ -939,6 +939,78 @@
     ]
    }
   },
+  "icon_conduct": {
+   "w": 16,
+   "h": 16,
+   "frames": {
+    "0": [
+     ".......kkkkk....",
+     "......kYYYk.....",
+     ".....kYYYk......",
+     "....kYYYkkk.....",
+     "....kYYYYYk.....",
+     ".....kkYYk......",
+     "......kYk.......",
+     ".....kYk........",
+     ".....kk.........",
+     "kkkkkkkkkkkkkkkk",
+     "kSRRRRSSRRRRRSRk",
+     "krrrrrrrrrrrrrrk",
+     "kkkkkkkkkkkkkkkk",
+     ".kik..kik..kik..",
+     ".kkk..kkk..kkk..",
+     "................"
+    ]
+   }
+  },
+  "icon_wire": {
+   "w": 16,
+   "h": 16,
+   "frames": {
+    "0": [
+     "kkkkkkkkkkkkkkkk",
+     "kFffFFFffFFFffFk",
+     "kkkkkkkkkkkkkkkk",
+     "......kPpk......",
+     ".....kPkkpk.....",
+     ".....kPk.kk.....",
+     ".....kpppk......",
+     "......kRRk......",
+     ".....kSRk.......",
+     ".....kRk........",
+     "....kSRk....kk..",
+     "....kRk....kYk..",
+     "...kSRkk..kYYYk.",
+     "..kkRkSk.k.kYk..",
+     "..kSkkRk..kYYk..",
+     "...kkkk..kYkk..."
+    ]
+   }
+  },
+  "icon_afterglow": {
+   "w": 16,
+   "h": 16,
+   "frames": {
+    "0": [
+     ".............kkk",
+     "............kYYk",
+     "...kk......kY1Yk",
+     "..kYk.....kY1Yk.",
+     "..kYYkk..kY1Yk..",
+     "...kkYk.kY1Yk...",
+     "....kk.kY1Yk....",
+     "......kY1Yk.kk..",
+     "..kk.kY1Yk.kYk..",
+     "..kBkkYYk..kYYkk",
+     "...kBbkk....kkYk",
+     "...kkBbk.....kk.",
+     "..kFkkBbk.......",
+     ".kfFk.kkk.......",
+     "kqfk............",
+     ".kk............."
+    ]
+   }
+  },
   "heart": {
    "w": 11,
    "h": 10,

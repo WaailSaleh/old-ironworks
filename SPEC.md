@@ -120,6 +120,7 @@ data/levels/speech_room.json     a room for the box everyone's words go in
 data/levels/movement_room.json   a room for trying jumps, swimming and camera angles
 data/levels/power_room.json      a room with every power from the start
 data/levels/element_room.json    a room for the oxygen and silicon moves
+data/levels/copper_room.json     a room for the copper powers
 data/powers.json           power names and instructions
 data/metrics.json          speeds, reaches, timings, how much you can carry, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
@@ -149,7 +150,7 @@ A material, cut to one fact and question:
       }]}]}]}
 ```
 
-A real layer has three facts (`strike`, `heat`, `look`, in order) with two questions each. The game shuffles the options. `model` picks how the study object looks: `rock`, `hearth` or `girder`, or `weed`, `vent` or `anchor` under water, or `sand`, `glass` or `stone` in the desert.
+A real layer has three facts (`strike`, `heat`, `look`, in order) with two questions each. The game shuffles the options. `model` picks how the study object looks: `rock`, `hearth` or `girder`, or `weed`, `vent` or `anchor` under water, or `sand`, `glass` or `stone` in the desert, or `nugget`, `drawbench` or `joint` for copper.
 
 ## Quiz and AI
 
@@ -198,6 +199,9 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `stale`, `current` and `undertow` cells are water that only Bubble, Dash and Slow fall get through. `current` in the level is the way it pushes, as `[x, z]`. Its speeds are in `data/metrics.json`.
 - `gust` cells blow you along `wind`, as `[x, z]`, and only Root holds. `quicksand` cells swallow anyone who doesn't Dash.
 - `roofs` are low roofs, each with an `area` as `[column, row, column, row]` and a height `at`, in steps. There's no bursting under one, and you can't come in from above it.
+- `rail` cells are floor with metal in it. A rail that touches a `coil` carries a spark, and one that touches a `fire` carries heat.
+- A `motor` starts when a spark reaches it, along a rail or on your sword, and opens every `door` it touches. A door with no motor beside it is refused.
+- `hooks` are places to hang a wire, each with `at` as `[column, row]` and a `height`, in steps. You land about as far past one as you started in front of it.
 - A goal can have `needs`, like a scene. `finale` is the closing panel, shown after the scene marked `finale`. `lit` on a prop lights its fire once that scene has played.
 - `brings` lists powers you carry in from another place. `exit_needs` keeps the exit shut until a scene has played. `back_at` is where you start when you come back. `choosing` is the area you have to stay in while your people are decided.
 - `dark_until_breath` keeps a level dark until the first bubble. `props` and `people` are only for show.
@@ -205,7 +209,7 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `material` can be `null` in a level with nothing to study. The camera's angles, and which one it starts with, are in `data/metrics.json`.
 - `powers` lists the powers you have from the start. Nothing in the level has to teach those. The level check knows the sword clears plants, and a pocket clears cracked walls. It ignores the other oxygen and silicon moves, so a level that gives them has to be possible without them. `enemy_armour` set to `false` starts enemies without armour.
 - `enemy_wakes_on` is the power whose unlock wakes the enemy. Coming close does too.
-- `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy`, `gate`, `vine`, `crack` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at. With `close`, a hint shows whenever you're that near its mark, ahead of earlier ones.
+- `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy`, `gate`, `vine`, `crack` or `exit`, or `open:column,row` for a door. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at. With `close`, a hint shows whenever you're that near its mark, ahead of earlier ones.
 - `lines` are messages for events such as `wake`, and `try` is the advice after a fall. `end` is what the last screen says.
 - `scenes` are talks. `when` is `arrive`, or anything `until` takes. Each line has `text`, and may have `who` and up to three `choices`. `skip` allows skipping. `after` waits that many seconds, and `place` shows a place from `data/scenes/` instead of the level. `needs` holds a scene back until its conditions are true: `in:`, `by:`, `been:`, `seen:`, `done:` (another place you've finished), `chosen`, or any of them after `!` for not. A choice can count towards a people with `counts`. `camera` moves the view for a scene. Each scene plays once, and its `id` starts with the level's.
 

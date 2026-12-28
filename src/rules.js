@@ -702,7 +702,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     p.x = l.from.x + (l.to.x - l.from.x) * s; p.z = l.from.z + (l.to.z - l.from.z) * s; p.ground = top(cellAt(p.x, p.z)); p.lift = Math.max(0, swingHeight(M.powers.wire, l.from.y, l.to.y, l.lift, k) - p.ground); p.air = true; p.vy = 0;
     if (k === 1) { p.leap = null; p.away = Infinity; }
   }
-  const canSee = (cell) => { const p = state.player, d = gap2(cell, p); for (let s = 0.1; s < d; s += 0.1) { const c = cellAt(p.x + ((cell.x - p.x) / d) * s, p.z + ((cell.z - p.z) / d) * s); if (!c || ["wall", "gate", "crack", "door"].includes(c.kind) && !c.broken) return false; } return true; };
+  const canSee = (cell) => { const p = state.player, d = gap2(cell, p); for (let s = 0.1; s < d; s += 0.1) { const c = cellAt(p.x + ((cell.x - p.x) / d) * s, p.z + ((cell.z - p.z) / d) * s); if (!c || ["wall", "gate", "crack", "door", "motor"].includes(c.kind) && !c.broken) return false; } return true; };
   function aimCharged(power, point, { p, dir }) {
     const no = (why) => ({ ok: false, does: "nothing", cells: [], dir, why }), spec = M.powers[power], by = (at) => (a, b) => gap2(a, at) - gap2(b, at);
     if (power === "conduct") {

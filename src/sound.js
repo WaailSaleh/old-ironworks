@@ -74,6 +74,12 @@ export function createSound(on = true) {
     gust: () => { noise(260, 900, 1.9, 0.55, 0, 0.7, "bandpass", 0.5); noise(700, 1500, 1.4, 0.2, 0.2, 1.6, "bandpass", 0.5); },
     sinking: () => { noise(300, 120, 0.7, 0.4, 0, 0.8, "bandpass", 0.1); },
     swallowed: () => { noise(420, 90, 0.5, 0.8, 0, 0.8); tone(130, 50, 0.45, 0.4); },
+    surge: (e) => { if (e.element === "heat") { noise(300, 1300, 0.6, 0.5, 0, 0.7, "bandpass", 0.1); return; } for (let i = 0; i < 6; i++) noise(3400 - i * 260, 1800, 0.05, 0.4, i * 0.045, 2.4); tone(210, 420, 0.32, 0.13, 0, "sawtooth", 0.02); },
+    started: () => { tone(48, 132, 1.1, 0.4, 0.05, "sawtooth", 0.3); noise(260, 900, 1, 0.35, 0.05, 1, "bandpass", 0.3); tone(90, 50, 0.4, 0.5, 0.5); },
+    shock: (e) => { for (let i = 0; i < 4; i++) noise((e.element === "heat" ? 1200 : 3600) - i * 300, 700, 0.06, 0.6, i * 0.04, 2); },
+    wire: () => { noise(1800, 4200, 0.12, 0.5, 0, 1.4); ring(980, 0.5, 0.12, 0.08); noise(420, 1100, 0.7, 0.4, 0.15, 0.8, "bandpass", 0.25); },
+    afterglow: (e) => { (e.element === "heat" ? [294, 440, 587] : [587, 880, 1175]).forEach((f, i) => tone(f, f * 1.06, 0.4, 0.11, i * 0.05, "triangle")); noise(2600, 3800, 0.25, 0.25, 0, 2, "bandpass", 0.05); },
+    faded: () => { tone(523, 330, 0.3, 0.1, 0, "triangle"); noise(1400, 500, 0.18, 0.15); },
     fizzle: () => noise(500, 200, 0.12, 0.8),
     won: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 1.1, 0.14, i * 0.13, "triangle")); ring(392, 2.4, 0.18, 0.6); },
   };

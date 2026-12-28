@@ -74,6 +74,9 @@ jobs:
           - { name: speech room, args: "--level speech_room" }
           - { name: "speech room, phone upright", args: "--level speech_room --phone upright" }
           - { name: "speech room, phone sideways", args: "--level speech_room --phone sideways" }
+          - { name: copper room, args: "--level copper_room" }
+          - { name: "copper room, phone upright", args: "--level copper_room --phone upright" }
+          - { name: "copper room, phone sideways", args: "--level copper_room --phone sideways" }
           - { name: every screen at every size 1 of 5, script: tests/screens.mjs, args: "--part 1/5" }
           - { name: every screen at every size 2 of 5, script: tests/screens.mjs, args: "--part 2/5" }
           - { name: every screen at every size 3 of 5, script: tests/screens.mjs, args: "--part 3/5" }

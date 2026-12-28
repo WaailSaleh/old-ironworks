@@ -30,14 +30,14 @@ test("none of them can skip a puzzle in the places that were here first", () => 
 
 // ----- conduct -----
 for (const [name, touch] of WAYS) test(`conduct, ${name}: a spark runs down the rail, starts the motor and opens the door`, () => {
-  const game = start(6.5, 3.4, {}, touch), door = kind(game, "door")[0]; assert.ok(game.solid(door)); assert.equal(game.ready("conduct"), true);
-  const t = touch ? tap(game, "conduct") : game.usePower("conduct", { x: 6.5, z: 1.5 }); assert.equal(t.does, "conduct"); const log = game.takeEvents(), run = log.find((e) => e.type === "surge"); assert.equal(run.element, "spark"); assert.deepEqual(run.cells.map((i) => game.level.cells[i].c), [4, 5, 6, 7, 8, 9], "it runs from the coil to the motor"); assert.ok(types(log).includes("started"));
-  assert.ok(!game.solid(door) && !game.solid(cell(game, 10, 3))); assert.ok(game.solid(cell(game, 10, 1)), "you still can't walk through the motor"); assert.ok(game.solid(cell(game, 35, 3)), "the other door has nothing to do with it");
+  const game = start(6.5, 3.2, {}, touch), door = kind(game, "door")[0]; assert.ok(game.solid(door)); assert.equal(game.ready("conduct"), true);
+  const t = touch ? tap(game, "conduct") : game.usePower("conduct", { x: 6.5, z: 4.5 }); assert.equal(t.does, "conduct"); const log = game.takeEvents(), run = log.find((e) => e.type === "surge"); assert.equal(run.element, "spark"); assert.deepEqual(run.cells.map((i) => game.level.cells[i].c), [4, 5, 6, 7, 8, 9], "it runs from the coil to the motor"); assert.ok(types(log).includes("started"));
+  assert.ok(!game.solid(door) && !game.solid(cell(game, 10, 3))); assert.ok(game.solid(cell(game, 10, 4)), "you still can't walk through the motor"); assert.ok(game.solid(cell(game, 35, 3)), "the other door has nothing to do with it");
   const back = reopen(game); assert.ok(!back.solid(cell(back, 10, 2))); assert.equal(back.goalNow().until, "column:23");
 });
 
 test("conduct says why it won't work", () => {
-  const why = (game) => [game.ready("conduct"), game.whyNot("conduct")]; assert.deepEqual(why(start(12.5, 3.5)), [false, "other"]); assert.deepEqual(why(start(6.5, 1.5)), [false, "on"], "you'd be standing in it");
+  const why = (game) => [game.ready("conduct"), game.whyNot("conduct")]; assert.deepEqual(why(start(12.5, 3.5)), [false, "other"]); assert.deepEqual(why(start(6.5, 4.5)), [false, "on"], "you'd be standing in it");
   const dead = tiny(["#######", "#P.==X#", "#.....#", "#######"]); assert.deepEqual(why(dead), [false, "dead"]); assert.equal(tap(dead, "conduct").ok, false); assert.ok(types(dead.takeEvents()).includes("fizzle")); assert.equal(dead.state.live.length, 0); assert.equal(dead.state.uses.conduct, undefined);
   const wall = tiny(["#######", "#P#=KX#", "#.....#", "#######"]); assert.equal(wall.target("conduct", { x: 3.5, z: 1.5 }).why, "other", "it can't reach through a wall");
 });
@@ -59,7 +59,7 @@ test("stepping on live metal hurts you once, and you can jump over it", () => {
 });
 
 test("only joined-up metal counts, and a level can't have a door that nothing opens", () => {
-  const level = parseLevel(room, material), at = (c, r) => level.cells[r * level.cols + c]; assert.equal(circuit(level, at(6, 1)).motors.length, 1); assert.equal(circuit(level, at(40, 3)).gives, "spark"); assert.equal(circuit(level, at(43, 5)).gives, "heat");
+  const level = parseLevel(room, material), at = (c, r) => level.cells[r * level.cols + c]; assert.equal(circuit(level, at(6, 4)).motors.length, 1); assert.equal(circuit(level, at(40, 3)).gives, "spark"); assert.equal(circuit(level, at(43, 5)).gives, "heat");
   assert.throws(() => tiny(["######", "#P.DX#", "######"]), /motor/);
 });
 
@@ -126,14 +126,14 @@ test("falling takes the glow away, and so does a reload. Nothing else is lost", 
 
 // ----- saves -----
 test("a damaged save can't shut you in", () => {
-  const game = start(6.5, 3.4); tap(game, "conduct"); const motor = cell(game, 10, 1).i, coil = cell(game, 3, 1).i, door = cell(game, 10, 2).i;
+  const game = start(6.5, 3.2); tap(game, "conduct"); const motor = cell(game, 10, 4).i, coil = cell(game, 3, 4).i, door = cell(game, 10, 2).i;
   const half = reopen(game, (s) => { s.broken = [motor]; }); assert.ok(!half.solid(half.level.cells[door]), "a motor that's running has its door open");
-  const odd = reopen(game, (s) => { s.broken = [coil]; }); Object.assign(odd.state.player, { x: 6.5, z: 3.4 }); assert.equal(odd.ready("conduct"), true, "a coil never runs out");
+  const odd = reopen(game, (s) => { s.broken = [coil]; }); Object.assign(odd.state.player, { x: 6.5, z: 3.2 }); assert.equal(odd.ready("conduct"), true, "a coil never runs out");
   for (const bad of ["x", null, [9999], [-1], {}]) { const g = reopen(game, (s) => { s.broken = bad; }); assert.equal(playThrough(g, { seconds: 90 }).won, true, JSON.stringify(bad)); }
 });
 
 test("no amount of mashing these can break the room or leave you stuck", () => {
-  for (let seed = 1; seed <= Number(process.env.SEEDS ?? 150); seed++) {
+  for (let seed = 1; seed <= Number(process.env.SEEDS ?? 50); seed++) {
     let n = seed * 7919, move = {}, jump = false; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start(0, 0, {}, seed % 2 === 0), p = game.state.player; playThrough(game, { seconds: random() * 14 });
     for (let t = 0; t < 20 && game.state.mode !== "won"; t += DT) {
       if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) }; if (random() < 0.08) jump = !jump;

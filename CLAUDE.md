@@ -40,6 +40,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `src/rules.js` | The whole game with no graphics. Runs in Node |
 | `src/render.js` | Draws the game state in 3D. Never changes it |
 | `src/scenery.js` | Props, underwater study objects and moving water. Only for show |
+| `src/currents.js` | Rails, coils, motors, doors, hooks, and the study objects that go with them. Only for show |
 | `src/hud.js`, `src/screens.js` | The play screen; everything that covers it. `src/ui.js` joins them for one level, and `src/dom.js` has the shared pieces |
 | `src/layout.js`, `src/style.css` | Which of the three layouts, and what each looks like |
 | `src/map.js`, `src/journey.js` | The map; what you carry between places and the save |
@@ -107,6 +108,7 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - `stale`, `current` and `undertow` water each need one power (`FLOWS` in `src/rules.js`). `waysFrom` knows them too, so change both. `tests/lake.test.mjs` checks each one with and without its power.
 - `gust` and `quicksand` floors need Root and Dash (`HAZARDS` in `src/rules.js`). `waysFrom` knows them, and Burst, so change both. `tests/oasis.test.mjs` checks each one with and without its power.
 - A cell's `roof` is a height you can't rise past or come in above. `waysFrom` knows it too. The pipes at the ironworks are all that stops Burst from skipping Block: `tests/home.test.mjs` checks it.
+- Sparks, heat and wire (`CHARGED` in `src/rules.js`): `waysFrom` swings from hooks with `swingPath`, the same function the game uses, and opens doors with `doorOpens`. If you change how far a glow or a wire takes you, `tests/currents.test.mjs` checks both.
 - `solveLevel` also proves that a talk named in `exit_needs` can happen. A scene with `needs` waits until they're all true.
 - `data/levels/oasis.json` is the hub: every trip comes back to it, so a finished oasis has to work as a place to walk round.
 - Saves keep a swimming spot only in levels where you start in water. Elsewhere they keep the last solid ground.

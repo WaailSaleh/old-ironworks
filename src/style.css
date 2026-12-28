@@ -94,6 +94,8 @@ kbd { display: none; }
 .side .keys { right: 147px; bottom: 6px; width: 62px; height: calc(var(--box) - 12px); display: flex; flex-direction: column; gap: 5px; } .side .slot { flex: 0 1 66px; min-height: 44px; } .side .all { flex: 0 0 54px; margin-top: auto; order: 9; }
 .side .turn { right: 71px; bottom: calc(var(--box) - 55px); } .side .help { right: 13px; bottom: calc(var(--box) - 55px); }
 .side .bag { right: 72px; bottom: min(8px, var(--box) * .025); width: 68px; gap: min(4px, var(--box) * .0125) 12px; font-size: min(18px, var(--box) * .056); line-height: min(22px, var(--box) * .068); } /* three rows have to fit under Swing, which shrinks on a short screen */
+.side .bag:has(> :nth-child(4)) { gap: 0 12px; font-size: min(18px, var(--box) * .05); line-height: min(22px, var(--box) * .056); } /* one more material each time, in the same space */
+.side .bag:has(> :nth-child(5)) { font-size: min(16px, var(--box) * .043); line-height: min(18px, var(--box) * .045); } .side .bag:has(> :nth-child(6)) { font-size: min(14px, var(--box) * .037); line-height: min(15px, var(--box) * .037); }
 .side .jump { right: calc(48px - var(--round) / 2); bottom: calc(var(--box) * .633 - var(--round) / 2); } .side .swing { right: calc(98px - var(--round) / 2); bottom: calc(var(--box) * .383 - var(--round) / 2); } .side .item { right: 10px; bottom: calc(var(--box) * .167 - 28px); }
 
 .up .keys[data-n="4"] .slot, .side .slot, .up .keys[data-n="5"] .slot { font-size: 16px; } .up .keys[data-n="5"] .long, .side .long, .cell.long { font-size: 14px; }

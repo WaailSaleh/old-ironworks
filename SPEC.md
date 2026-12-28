@@ -8,7 +8,9 @@ A fresh AI thread needs only this file, `TOOLS.md` and the repo.
 
 A small game that proves one idea: understanding a material is what gives you power over it.
 
-**Out for now:** open world, crafting, multiplayer, image generators.
+**Out for now:** image generators.
+
+**Decided or reopened, but not built:** new materials, crafting, multiplayer and levels drafted by a generator. The decisions table says how far each has got.
 
 ## Decisions
 
@@ -16,7 +18,6 @@ A small game that proves one idea: understanding a material is what gives you po
 |---|---|
 | Runs in the browser, mainly on desktop computers | Agreed 25 December 2026 |
 | Phones too: lighter combat, everything else the same | Agreed 25 December 2026 |
-| Godot as the engine | Reopened. Agreed before the browser target. The first playable is web code because Godot couldn't be run where it was built |
 | The game is called Ironworks | You chose it 27 December 2026 |
 | Iron first, with layers that every material reuses | Agreed |
 | Quiz on materials and how they're made, written with AI | Agreed |
@@ -44,11 +45,38 @@ A small game that proves one idea: understanding a material is what gives you po
 | Pressing Start opens a map that shows only the places you know | Drafts approved 27 December 2026. Built, waiting for your playtest. The lake, the oasis and the ironworks can be visited so far |
 | Everyone's words go in one shared box. Pausing has three tabs: Game, Map and Powers | Drafts approved 27 December 2026. Built, waiting for your playtest. The memory, the stranger and the smith use it |
 | Progress is kept in the player's browser, and carries between places. The game asks the browser not to clear it, and the title says so when a browser refuses to save | You asked for it 27 December 2026. Built. It doesn't follow a player to another browser or device |
+| An inventory: how much of each material you carry. One total, in `data/metrics.json`, is shared by them all | You asked for it, and chose one total, on 27 December 2026. Built, waiting for your playtest. Nothing in the game can be collected or spent yet, so it shows nothing until a later milestone fills it. The total of 20 is a guess. Later, a menu will let the player set how it's split between materials |
 | Oxygen is learned from water weed, a bubble vent and a rusted anchor. Silicon is learned from sand, lightning glass and sandstone | Drafts approved 27 December 2026. A second reader checked the 18 facts, and you approved them 27 December 2026 |
 | Power buttons light up when they'd do something from where you stand | Agreed 27 December 2026 for the normal game. Built. A later hard mode won't light them: players have to know |
 | The three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
 | An original world, with no names or characters from Fullmetal Alchemist | Proposed |
+| What comes next | Decided 27 December 2026: new materials first, then crafting once there are six materials. Built for people who want to learn |
+| Three new materials: copper, carbon and sodium | Decided 27 December 2026. Built side by side. You approved all 27 facts 27 December 2026, after a second reader checked them against their sources. Each new level uses a fact in play at least once |
+| Copper's powers | Decided 27 December 2026: Conduct passes a spark or heat along metal that's already there, so the metal is the path. Wire is something to swing on. The third is Afterglow: when an element hits you, or your sword passes through one, your attacks deal it for a few seconds. Copper can't really do that, so the game doesn't call it a fact |
+| Carbon's powers | Decided 27 December 2026: Burn uses carbon, oxygen from Bubble and a spark. Mark leaves a trail you can jump back to, and holds one spot, on solid ground. Press makes one very hard point that cracks stone |
+| Sodium's powers | Decided 27 December 2026: Pebble is thrown. It fizzles on dry ground and bursts in water, and Bubble keeps it dry until you pop it, so you choose when. Lamp lights the dark, with a cheap and a better version depending on the phone. Heat transfer is aimed, and needs no metal: you pull heat out of one thing and push it into something colder, such as cooling a hot gate to heat an enemy |
+| What the nine powers do | You approved what each does in a fight and what it gets you past, 27 December 2026. Conduct and Heat transfer stay separate: copper conducts heat better in place, while liquid sodium carries it by flowing, as a reactor coolant does |
+| Where the new levels are | Decided 27 December 2026: all three open from the oasis at once, in different directions and in any order. Sodium is a cold salt mine underground, copper is a mine or a power plant, and carbon is a volcano. All are roomy. A new level can need a power from another new material. Proposed, so any order still works: only side areas do, and the way to the end never does |
+| Enemies in the new levels | Decided 27 December 2026: each has its own, and none are reused. Copper has a lightning bug with copper wings, carbon a fire thrower, and sodium a water sprayer that sets off the sodium around you |
+| The fire creature | Decided 27 December 2026: it's the Clinker once its armour has rusted off. Later it also appears in the dungeons drafted by a generator |
+| Two powers called Dash | Decided 27 December 2026: keep the name, and show which element each belongs to |
+| How powers fit on a phone | Decided 27 December 2026: up to five in the row, plus All. Look again after playing |
+| Wrong answers | Decided 27 December 2026: no penalty, and a different question. It already works this way: each fact has two questions, which take turns |
+| The places | Decided 27 December 2026: keep the look, the layouts and the puzzles. Each place needs a backdrop that shows what's around it. The lake is wide, with a far shore you can see |
+| The roof on the ironworks | Decided 27 December 2026, from pictures: a solid roof that's cut away, with beam ends showing and dimmer light. It's low enough that Burst hurts you |
+| Burst indoors | Decided 27 December 2026: not in friendly places such as homes. Allowed in hostile ones where it suits. A low ceiling hurts you |
+| Your people | Decided 27 December 2026: only a new game asks again. What they change comes after the new materials |
+| Lighting | Decided 27 December 2026: a better-lit toy, not realism. No bloom or blur for now. Surface maps and clearer particles, all made in code. You test each change on your own phone before it's merged, at 30 frames a second. If it's slow, shadows go first, then lights, then the new surfaces, and never the sharpness of words |
+| Test rooms | Decided 27 December 2026: one room for everything |
+| Engine | Decided 27 December 2026: the web, in JavaScript |
+| Carrying things | Decided 27 December 2026: a glove takes Swing's place on the button. It picks up loose pieces first, or draws elements from the ground or wall you're on, up to half of what's there. One total limit, which the player splits between materials in a menu. What doesn't fit stays on the ground. Iron is scarce at first |
+| Powers that spend what you carry | Decided 27 December 2026: Block first. The spent piece drops, and going back for it is the cost. Block stacks two high, and puzzle walls get built taller than that. Starting a place over keeps what you collected there. Proposed: pieces you've already taken don't come back, so nobody can collect them twice |
+| Crafting | Reopened 27 December 2026. Decided 27 December 2026: soap first, then flint and steel, then a sodium battery whose first use is bringing power back to the oasis. Soap comes from the oasis, free for now. Each of its first five uses shows a short scene about what's in it. Tools should combine with each other |
+| Multiplayer | Reopened 27 December 2026, and it won't be dropped. Decided 27 December 2026: friends join with a code. Groups under four scale to your level. Encounters for 20 or more come later, are optional, and give everyone every power. Trade is with characters, not players, until co-op with friends is fun |
+| Saves on other devices | Waiting until multiplayer is planned. A code is likelier than an account |
+| Levels drafted by a generator | Reopened 27 December 2026. Decided 27 December 2026: AI drafts levels, and those that pass the level check go to a private preview you can play before anything is published. A trial comes first: at least 1 in 5 has to pass, and you'd have to enjoy 1 in 10 of those |
+| Outside playtesters | Decided 27 December 2026: none until there's online multiplayer and about five levels. Until then nobody can say if the game teaches |
 
 ## The loop
 
@@ -121,7 +149,7 @@ data/levels/movement_room.json   a room for trying jumps, swimming and camera an
 data/levels/power_room.json      a room with every power from the start
 data/levels/element_room.json    a room for the oxygen and silicon moves
 data/powers.json           power names and instructions
-data/metrics.json          speeds, reaches, timings, and lighter enemy numbers for touch screens
+data/metrics.json          speeds, reaches, timings, how much you can carry, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
 src/                       rules.js is the game without graphics, render.js draws it, journey.js carries progress between places, and CLAUDE.md lists the rest
 tests/                     checks, scripted player, local server
@@ -131,7 +159,7 @@ vendor/                    three.js and two fonts
 ```
 
 - Game code never names a material. `tests/content.test.mjs` splits names in `src/` into words, so `iron_spike`, `IronGate` and `IRON_COST` fail but `Environment` passes.
-- Every data file and save has a `schema_version`. Saves from version 1, before there was a map, are converted. Saves from any other version are ignored.
+- Every data file and save has a `schema_version`. Saves from version 1, before there was a map, and version 2, before there was an inventory, are converted. Saves from any other version are ignored.
 
 A material, cut to one fact and question:
 
@@ -258,7 +286,9 @@ You approve facts, art and tools, judge the fun, and merge.
 ## Saves
 
 - One save holds the whole trip, under `save/game` in the browser's `localStorage`: what you know, the people you chose, and how you left each place. Each test room has its own.
-- What you carry (powers, facts, scenes you've seen) goes everywhere. What you built or beat stays where it was.
+- What you carry (powers, facts, scenes you've seen, and your inventory) goes everywhere. What you built or beat stays where it was.
+- `inventory` holds a count for each material's id. A save from before it was added starts with an empty one and loses nothing else. A count that isn't a whole number, is below 0, or isn't for a material in the game is dropped. If the rest add up to more than the total, they're dealt out again, one of each in turn, until it's full. So small amounts are kept whole, and the big ones are cut.
+- Starting a place over keeps your whole inventory. Look at this again once a place has something to collect, or players could collect it twice.
 - A lesson, a question and a talk are saved halfway, and come back at the same spot with the same answers in the same order.
 - Finishing a place keeps it. You can walk round it again.
 - A damaged save never stops the game. What can't be read is dropped, and the rest is kept.
@@ -279,7 +309,7 @@ You approve facts, art and tools, judge the fun, and merge.
 One thread each, in order.
 
 1. **Playtest.** Play it and paste the copied run summary. *Done when* the four playtest items above have your answer.
-2. **Engine.** Web-native or Godot. *Done when* the decisions table has your answer.
+2. **Engine.** Done: the web.
 3. **Repo and CI.** The workflow runs `npm test`, the build and the playthrough on every pull request, then deploys `main` to Jidka. `main` is protected by the job called `check`, and the site is live. *Done when* a broken test blocks a merge, and a good merge gives you a build.
 4. **Tools and skills.** Finish vetting the held tools and choose the skills set. *Done when* you've said yes or no to each.
 5. **Fight and pacing.** Tune `data/metrics.json` from your playtest, on desktop and on a phone. No real phone has run it yet, only a browser pretending to be one. *Done when* you say it feels right and the tests pass.
@@ -295,7 +325,7 @@ One thread each, in order.
    - It hurts enemies but does nothing to armour, so Break is still needed.
    - One swing cuts a hedge (`vine` cells). Pockets still smother them, and can do it from further off.
    - Shape only makes bridges. Done.
-   - Leave room for an item button, but don't build items. Nothing in the game can be carried yet.
+   - Leave room for an item button, but don't build items. The inventory only counts materials, and has nothing to do with this button.
 3. **The new look**, from the mock-ups the owner picked. Built, waiting for the owner's playtest:
    - Phone: a panel below the picture, or a grip on each side when it's sideways. The camera keeps characters the same size and shows less around them.
    - Hints show in the panel for a few seconds, then go. A lamp brings them back. Help can keep them on or turn them off.
@@ -314,8 +344,18 @@ Also later, asked for by the owner on 26 December 2026:
 - A hard mode where power buttons don't light up, so players have to know what works (asked for 27 December 2026).
 - Tools made with alchemy from several elements, once a player has mastered all of them.
 
+Ideas from 27 December 2026, not planned: rebuilding society, automatic fast travel, currency, trading between players, rankings, a lithium battery, more uses for carbon (pencils, filters, steel), and every element of the periodic table.
+
+What the code can't do yet, checked on 27 December 2026:
+
+- Each spot in a level has one floor. There can be ledges and ceilings, but nobody can walk above and below the same spot. Several floors need a change to the rules, the camera and the level check, or separate areas joined together.
+- Block raises a spot by half a step, once, and at most four stand at a time. They don't stack.
+- Burst does nothing under any roof. It doesn't hurt.
+
 ## Still open
 
-- **Engine:** any thread can run and test web-native, and it's already where players are. Godot brings an editor and easier desktop and console export, but every thread has to install it.
-- **Should powers use the facts?** A blind tester finished the level and liked the powers, but learned nothing from using them. For example, salt water could weaken the gate before Break works on it.
-- **Should a wrong answer cost something?** Today you can guess your way through.
+- **Should the burning Clinker always show its fire once?** Strong powers can beat it before it does.
+- **What should players tell a friend about the game,** in one sentence?
+- **Does any enemy use cold?** The salt mine is cold, and copper could catch frost, but nothing planned deals it.
+- **How many enemies are in each new level?** The plan says two or three, but only one kind each has been named.
+- **What should the new lighting look like?** There's no reference picture yet.

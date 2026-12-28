@@ -127,6 +127,10 @@ test("a blaze can't pin you: in a dead end you can still walk, jump, Dash and Ma
     for (const game of [walk, jump, dash, back]) assert.equal(game.state.player.hearts, metrics.player.hearts);
   }
 });
+test("Afterglow adds nothing to a blaze: it isn't your own blow", () => {
+  const harm = (glow) => { const game = start(12.9, 3.5), e = foe(game); Object.assign(e, { armoured: false, x: 19.5, z: 3.5, phase: "recover", t: 9 }); game.state.player.glow = glow; game.state.coals.push({ x: 19, z: 3.5, t: 9, glow: 0, hot: P.burn.hot, beat: 0 }); const hp = e.hp; steps(game, 2); return hp - e.hp; };
+  assert.equal(harm(null), P.burn.damage); for (const element of ["heat", "spark"]) assert.equal(harm({ element, t: 5 }), P.burn.damage, element);
+});
 test("charcoal needs dry, solid ground, there's a limit to it, and it doesn't last for ever", () => {
   const lake = createGame({ levelData: read("levels/element_room"), metrics, carried: { unlocked: ["burn"] } }); put(lake, 4.8, 3.5); assert.equal(use(lake, "burn", 7.8, 3.5).why, "wet");
   const game = start(7.5, 3.3); assert.equal(use(game, "burn", 7.5, 4.8).why, "soft"); for (let i = 0; i < 4; i++) { game.state.cool = 0; use(game, "burn", 4 + i, 2.5); } assert.equal(game.state.coals.length, P.burn.most); steps(game, 60 * P.burn.time + 5); assert.equal(game.state.coals.length, 0);

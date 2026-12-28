@@ -70,6 +70,15 @@ test("pebble: it bursts in water, hurts and stuns whoever is close, and wakes th
   const game = pond(), e = game.state.enemies[0]; put(game, 2.5, 1.5); const [t, said] = throws(game, 6.5, 1.5, 24); assert.equal(t.does, "toss"); assert.ok(said.includes("splosh"));
   assert.equal(e.hp, metrics.enemy.health - P.pebble.damage); assert.equal(e.phase, "stagger"); assert.equal(game.state.player.hearts, metrics.player.hearts);
 });
+test("Afterglow goes along with your own blows, not with a pebble's splash or a bursting tank", () => {
+  const glowing = (game, element) => { game.state.player.glow = { element, t: 5 }; return game; }, harm = (game, act) => { const e = game.state.enemies[0], hp = e.hp; act(game); return hp - e.hp; };
+  for (const element of [null, "heat", "spark"]) {
+    const pebble = pond(), tank = forge(4.5, 1.5), heat = forge(4.5, 1.5, { enemy_tanks: [] }), sword = pond(); for (const g of [pebble, tank, heat, sword]) if (element) glowing(g, element);
+    const push = (g) => { use(g, "transfer", ...GATE); const e = g.state.enemies[0]; assert.equal(use(g, "transfer", e.x, e.z).does, "push"); }; put(pebble, 3, 1.5); put(sword, pebble.state.enemies[0].x - 1, pebble.state.enemies[0].z);
+    assert.equal(harm(pebble, (g) => throws(g, 5.5, 1.5)), P.pebble.damage, `pebble, ${element}`); assert.equal(harm(tank, push), Math.min(P.transfer.tank, tank.healthOf(tank.state.enemies[0])), `tank, ${element}`);
+    const extra = element ? P.afterglow.damage : 0; assert.equal(harm(heat, push), P.transfer.damage + extra, `heat, ${element}`); assert.equal(harm(sword, (g) => g.swing(g.state.enemies[0])), metrics.sword.damage + extra, `sword, ${element}`);
+  }
+});
 test("pebble: on dry ground it only fizzles, says why, and hurts nobody", () => {
   const game = pond({ puddles: [] }), e = game.state.enemies[0]; put(game, 2.5, 1.5); assert.equal(game.ready("pebble"), false); assert.equal(game.whyNot("pebble"), "dry");
   const [t, said] = throws(game, 6.5, 1.5); assert.deepEqual([t.ok, t.why], [false, "dry"]); assert.ok(said.includes("fizzle") && said.includes("dud") && !said.includes("splosh")); assert.equal(e.hp, metrics.enemy.health); assert.equal(game.state.uses.pebble, undefined);

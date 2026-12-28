@@ -11,7 +11,7 @@ const put = (game, x, z) => { const p = game.state.player; Object.assign(p, { x,
 const steps = (game, n, move = {}) => { for (let i = 0; i < n; i++) game.step(DT, { x: 0, z: 0, ...move }); return game.takeEvents().map((e) => e.type); };
 const use = (game, power, x, z) => { const p = game.state.player; return game.usePower(power, { x: x ?? p.x, z: z ?? p.z }); };
 const reload = (game, change = (s) => s) => createGame({ levelData: room, material, metrics, save: readSave(JSON.stringify(change(game.toSave())), room.id) });
-const cellsOf = (game, kind) => game.level.cells.filter((c) => c.kind === kind), foe = (game) => game.state.enemies[0];
+const cellsOf = (game, kind) => game.level.cells.filter((c) => c.kind === kind), foe = (game) => game.state.enemies[0], HIGH = 6 * 0.7, LOW = 0.7;
 const small = (rows, heights, more = {}) => ({ schema_version: 1, id: "t", title: "t", material: null, height_unit: 0.5, legend: room.legend, ground: rows, height: heights, ...more });
 
 test("the carbon room can be finished, and uses every new power", () => {
@@ -41,9 +41,9 @@ test("you can jump back in mid-air, and out of a charge", () => {
 });
 test("a hollow puts you back if you have no mark. With one, you can stay, and the mark is the way out", () => {
   const down = (marked) => { const game = start(7.5, 3.5); if (marked) use(game, "mark"); const log = steps(game, 60, { z: 1 }); return [game, log.concat(steps(game, 120))]; };
-  const [without, log] = down(false); assert.ok(log.includes("hollow") && log.includes("rescued")); assert.equal(without.state.player.ground, 2.5); assert.equal(without.state.player.hearts, 4);
-  const [game, quiet] = down(true), p = game.state.player; assert.ok(!quiet.includes("hollow")); assert.equal(p.ground, 0.5); for (let i = 0; i < 6; i++) { steps(game, 30, { z: -1, jump: true }); steps(game, 10, { z: -1 }); } assert.equal(p.ground, 0.5); // no jumping out
-  steps(game, 60); use(game, "mark"); steps(game, 5); assert.equal(p.ground, 2.5);
+  const [without, log] = down(false); assert.ok(log.includes("hollow") && log.includes("rescued")); assert.equal(without.state.player.ground, HIGH); assert.equal(without.state.player.hearts, 4);
+  const [game, quiet] = down(true), p = game.state.player; assert.ok(!quiet.includes("hollow")); assert.equal(p.ground, LOW); for (let i = 0; i < 6; i++) { steps(game, 30, { z: -1, jump: true }); steps(game, 10, { z: -1 }); assert.equal(use(game, "burst").ok, true); steps(game, 90, { z: -1, jump: true }); steps(game, 20, { z: -1 }); assert.equal(p.ground, LOW, "no jumping or bursting out"); }
+  steps(game, 60); use(game, "mark"); steps(game, 5); assert.equal(p.ground, HIGH);
 });
 test("a mark survives a reload, even from down in a hollow. A damaged one is dropped, and nothing else", () => {
   const game = start(7.5, 3.5); use(game, "mark"); steps(game, 60, { z: 1 }); const back = reload(game); assert.deepEqual(back.state.mark, { x: 7.5, z: 3.5 }); assert.equal(back.cellAt(back.state.player.x, back.state.player.z).hazard, null); assert.equal(use(back, "mark").does, "back");
@@ -55,6 +55,10 @@ test("a hollow can hold what you need, so Mark can't be skipped, and never traps
   const levelData = small(["##########", "#P..S...X#", "#.ooS....#", "#.oDS....#", "#.ooS....#", "##########"], ["9999999999", "9555555559", "9511555559", "9515555559", "9511555559", "9999999999"], { material: "carbon", powers: ["mark", "burn"] }), only = { ...material, layers: material.layers.map((l) => l) };
   const level = parseLevel(levelData, only), check = checkLevel(level, metrics); assert.deepEqual([check.ok, check.order, check.traps], [true, ["press"], []]);
   const without = parseLevel({ ...levelData, powers: ["burn"], ground: levelData.ground.map((r) => r.replace("#P..", "#PV.")) }, only); assert.equal(solveLevel(without, metrics, "mark", true).exit, false);
+});
+
+test("the room's hollow is too deep to jump, burst or dash out of, even perfectly", () => {
+  { const level = parseLevel(room, material), low = level.cells.filter((c) => c.hazard === "hollow"); assert.ok(low.length); for (const c of low) assert.ok([...waysFrom(level, metrics, c, new Set(["burst", "dash", "stream", "drift", "mark", "bubble", "root"]), true)].every((n) => n.hazard === "hollow"), `${c.c},${c.r}`); }
 });
 
 // ----- press -----

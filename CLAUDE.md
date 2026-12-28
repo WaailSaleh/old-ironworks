@@ -106,6 +106,8 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - The sword (`swing` in `src/rules.js`) isn't a power: it has its own pause, and works with nothing learned. `ready` decides which power buttons are lit, by asking what a tap would do. Keep it that way, or a lit button will do nothing.
 - `stale`, `current` and `undertow` water each need one power (`FLOWS` in `src/rules.js`). `waysFrom` knows them too, so change both. `tests/lake.test.mjs` checks each one with and without its power.
 - `gust` and `quicksand` floors need Root and Dash (`HAZARDS` in `src/rules.js`). `waysFrom` knows them, and Burst, so change both. `tests/oasis.test.mjs` checks each one with and without its power.
+- `hollow`, `plug` and `timber` need Mark, Press, and Burn with Bubble. `waysFrom` knows them, and `trapsIn` knows a mark gets you out of a hollow. Mark can only take you back to where you've stood, so it never opens a new way. `tests/carbon.test.mjs` checks each one with and without its power.
+- Charcoal (`tendCoals` in `src/rules.js`) takes its flame from `flames()`. A new kind of fire goes in there, and Burn works with it.
 - A cell's `roof` is a height you can't rise past or come in above. `waysFrom` knows it too. The pipes at the ironworks are all that stops Burst from skipping Block: `tests/home.test.mjs` checks it.
 - `solveLevel` also proves that a talk named in `exit_needs` can happen. A scene with `needs` waits until they're all true.
 - `data/levels/oasis.json` is the hub: every trip comes back to it, so a finished oasis has to work as a place to walk round.

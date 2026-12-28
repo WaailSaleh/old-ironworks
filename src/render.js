@@ -117,8 +117,8 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       if (open && n.kind === "gap") { walls.push(column(cell, BASE, yOf(n.height) - 0.62)); continue; }
       const topY = open ? yOf(n.height) + 0.2 : surface; // walls in front of you are cut low, so they never hide you
       cuts.push({ cell, wall: walls.length, cap: caps.length, now: topY, tops: [topY, ...[1, 2, 3].map((q) => cutFor(cell, q))] });
-      walls.push(column(cell, BASE, topY, { tint: cell.gloom ? SOOT : pick(look.wall) }));
-      caps.push({ x: cell.x, z: cell.z, y: topY + 0.06, w: 1.07, h: 0.13, d: 1.07, tint: cell.gloom ? SOOT : pick(look.cap) });
+      walls.push(column(cell, BASE, topY, { tint: cell.patch ? "#a14d35" : cell.gloom ? SOOT : pick(look.wall) }));
+      caps.push({ x: cell.x, z: cell.z, y: topY + 0.06, w: 1.07, h: 0.13, d: 1.07, tint: cell.patch ? "#dd8a4d" : cell.gloom ? SOOT : pick(look.cap) });
     } else if (cell.kind === "gap") {
       canalY[cell.i] = surface - 0.5;
       bodies.push(column(cell, BASE, surface - 1.1, { tint: "#8b7a6a" }));
@@ -126,8 +126,12 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     else {
       if (cell.wet || (level.water !== null && cell.kind === "study" && cell.height < level.water)) pools.push(cell);
       bodies.push(column(cell, BASE, surface - 0.16));
-      floors.push(column(cell, surface - 0.16, surface, { tint: cell.hazard === "hollow" ? pick(HOLLOW) : cell.moss ? "#c5d39a" : pick(look.floor) }));
-      if (cell.moss && !cell.gloom) for (let i = 0; i < 4; i++) tufts.push([cell.x + (i % 2 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, surface, cell.z + (i > 1 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, 0.8 + rnd() * 0.45]);
+      floors.push(column(cell, surface - 0.16, surface, { tint: cell.patch ? "#99604b" : cell.hazard === "hollow" ? pick(HOLLOW) : cell.moss ? "#c5d39a" : pick(look.floor) }));
+      if (cell.patch) {
+        // The same flecks on every face of a patch, legible against the pale ground.
+        for (let i = 0; i < 12; i++) bits.push({ x: cell.x + (rnd() - .5) * .9, z: cell.z + (rnd() - .5) * .9,
+          y: surface + .024, w: .05 + rnd() * .11, h: .045, d: .06 + rnd() * .08, tint: pick(["#583941", "#f6b25a", "#ffd583", "#915047"]) });
+      } else if (cell.moss && !cell.gloom) for (let i = 0; i < 4; i++) tufts.push([cell.x + (i % 2 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, surface, cell.z + (i > 1 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, 0.8 + rnd() * 0.45]);
       else if (rnd() < 0.16) bits.push({ x: cell.x + (rnd() - 0.5) * 0.7, z: cell.z + (rnd() - 0.5) * 0.7, y: surface + 0.04, w: 0.1 + rnd() * 0.12, h: 0.09, d: 0.1 + rnd() * 0.08, tint: pick(["#a65a44", "#b9a27c", "#8f7b5e"]) });
     }
   }

@@ -15,11 +15,22 @@ function clean(c, powers) {
 const object = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 
 // known: every place on the map. A place that's gone from the game is forgotten, and the places you start with are always there.
-export function readJourney(text, start, places = null, powers = null) {
+// Keep a learned building power usable when upgrading an older trip, even if the bag is full.
+function supplyOldTrip(trip, supply, limit) {
+  if (!supply || !trip?.places[supply.level]?.done || !trip.carried.unlocked.includes(supply.power)) return trip;
+  const bag = trip.carried.inventory, id = supply.material;
+  if (Number.isInteger(bag[id]) && bag[id] > 0) return trip;
+  if (Object.values(bag).reduce((n, v) => n + (Number.isInteger(v) && v > 0 ? v : 0), 0) < limit) bag[id] = 1;
+  else trip.reserve = id;
+  return trip;
+}
+export function readJourney(text, start, places = null, powers = null, supply = null, limit = 0) {
   try {
-    const j = JSON.parse(text); if (![2, SAVE_VERSION].includes(j?.schema_version) || !object(j.carried) || !object(j.places)) return null;
+    const j = JSON.parse(text); if (![2, 3, SAVE_VERSION].includes(j?.schema_version) || !object(j.carried) || !object(j.places)) return null;
     const real = (id) => !places || places.includes(id), known = [...new Set([...start.known, ...(Array.isArray(j.known) ? j.known : [])])].filter(real);
-    return { ...newJourney(start), ...j, schema_version: SAVE_VERSION, people: typeof j.people === "string" ? j.people : null, known, here: known.includes(j.here) ? j.here : start.here, carried: clean(j.carried, powers), places: Object.fromEntries(Object.entries(j.places).filter(([, p]) => object(p))) };
+    const trip = { ...newJourney(start), ...j, schema_version: SAVE_VERSION, people: typeof j.people === "string" ? j.people : null, known, here: known.includes(j.here) ? j.here : start.here, carried: clean(j.carried, powers), places: Object.fromEntries(Object.entries(j.places).filter(([, p]) => object(p))) };
+    if (trip.reserve !== supply?.material) delete trip.reserve;
+    return j.schema_version < 4 ? supplyOldTrip(trip, supply, limit) : trip;
   } catch { return null; }
 }
 // A save from before there was a map held one level and nothing else. here: that level's place on the map, so you carry on where you were.
@@ -36,7 +47,7 @@ export const showPlaces = (journey, chart) => ({ ...journey, known: [...new Set(
 // What createGame needs to open a level: the save it left behind, if any, and what you bring with you.
 export function openPlace(journey, levelId) {
   const place = journey.places[levelId], left = place ? readSave(JSON.stringify(place), levelId) : null; // brought up to date before what you carry goes in: the place can be older than the trip, and an old save has nothing in its inventory
-  return { save: left && { ...left, ...journey.carried, people: journey.people }, carried: { ...journey.carried, people: journey.people, done: Object.entries(journey.places).filter(([, p]) => p.done).map(([id]) => id) } };
+  return { save: left && { ...left, ...journey.carried, people: journey.people }, carried: { ...journey.carried, reserve: journey.reserve, people: journey.people, done: Object.entries(journey.places).filter(([, p]) => p.done).map(([id]) => id) } };
 }
 // Do a place over: it's as if you'd just arrived, so you lose what you learned there and keep what you brought. You keep everything in your inventory, wherever it came from.
 export function startOver(journey, levelId) {

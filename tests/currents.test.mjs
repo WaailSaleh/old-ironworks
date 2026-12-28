@@ -2,7 +2,7 @@
 import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, parseLevel, checkLevel, solveLevel, circuit, readSave } from "../src/rules.js";
+import { SAVE_VERSION, createGame, parseLevel, checkLevel, solveLevel, circuit, readSave } from "../src/rules.js";
 import { playThrough } from "./player.mjs";
 import { read, list } from "./data.mjs";
 
@@ -121,7 +121,7 @@ test("whatever hurts you can go back where it came from", () => {
 });
 
 test("falling takes the glow away, and so does a reload. Nothing else is lost", () => {
-  const game = start(26.5, 4.4), p = game.state.player; tap(game, "afterglow"); const back = reopen(game); assert.equal(back.state.player.glow, null); assert.equal(back.state.uses.afterglow, 1); assert.equal(back.toSave().schema_version, 3);
+  const game = start(26.5, 4.4), p = game.state.player; tap(game, "afterglow"); const back = reopen(game); assert.equal(back.state.player.glow, null); assert.equal(back.state.uses.afterglow, 1); assert.equal(back.toSave().schema_version, SAVE_VERSION);
   p.hearts = 1; p.hurt = p.safe = 0; foe(game, 27.8, 4.4, { phase: "charge", t: 0.45, dir: { x: -1, z: 0 } }); steps(game, 30); assert.equal(game.state.mode, "dead"); steps(game, 120); assert.equal(game.state.mode, "play"); assert.equal(p.glow, null);
 });
 

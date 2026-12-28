@@ -18,6 +18,7 @@
       "Raise one in front of a charging enemy, or right under it."
     ],
     "fails": {
+      "missing": "Stand on {material} or carry one piece. You keep it.",
       "water": "There's no ground there to raise a block from.",
       "wall": "There's no room for a block there.",
       "gate": "A block won't move the gate.",
@@ -35,6 +36,7 @@
       "It reaches up to three squares, in a straight line."
     ],
     "fails": {
+      "missing": "Stand on {material} or carry one piece. You keep it.",
       "other": "There's nothing here to bridge."
     }
   },

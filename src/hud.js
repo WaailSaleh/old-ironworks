@@ -12,6 +12,15 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
   const lamp = key("small lamp", "Read the hint again", () => { if (said.lamp && time < said.until) said = NOTHING; else say(game.goal(), SHOWN, true); }, pix("key_lamp"));
   const turn = key("small turn", "Turn the view", () => act.turn(), pix("key_turn"), cap("Q")), help = key("small help", "Help", () => act.menu(), pix("key_help"), cap("H"));
   const swing = h("button", { class: "b round cream swing", "aria-label": "Swing your sword", ...onTap(() => act.swing()) }, pix("icon_sword", 2.4), h("span", { class: "name" }, "Swing"), cap("Left click"));
+  const kit = game.level.gathering;
+  const swap = game.level.glove && key("swap", kit.swap, () => act.swap());
+  function showHand() {
+    const using = state.hand === "glove", action = using ? kit.action : kit.blade, next = using ? kit.weapon : kit.tool;
+    swing.setAttribute("aria-label", action);
+    swing.replaceChildren(pix(using ? "icon_glove" : "icon_sword", 2.25), h("span", { class: "name" }, action), cap("V"));
+    swap.setAttribute("aria-label", kit.swap + " " + next);
+    swap.replaceChildren(pix(using ? "icon_sword" : "icon_glove", 1.5), h("span", { class: "name" }, next), cap("X"));
+  }
   const jumpName = h("span", { class: "name" }, "Jump"), jump = h("button", { class: "b round jump", "aria-label": "Jump" }, pix("key_jump", 2.4), jumpName, cap("Space"));
   jump.addEventListener("pointerdown", (e) => { e.preventDefault(); try { jump.setPointerCapture(e.pointerId); } catch { /* a made-up pointer in a test */ } jump.classList.add("held"); act.jump(true); }); // hold it to go higher
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) jump.addEventListener(type, () => { jump.classList.remove("held"); act.jump(false); });
@@ -26,7 +35,7 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
   const allName = h("span", { class: "name" }, "All"), grid = pix("key_grid"), close = pix("key_close"), all = key("all", "All your powers", () => act.powers(), grid, close, allName, cap("Tab"));
   const keys = h("div", { class: "keys", role: "group", "aria-label": "Powers" }, [...slots.values()], all);
   const stick = h("div", { class: "stick" }, h("i")), pad = h("div", { class: "pad", "aria-hidden": "true" }, stick);
-  const hud = h("div", { class: "hud", hidden: true }, h("div", { class: "deck one" }), h("div", { class: "deck two" }), h("div", { class: "words" }, hearts, strip, prompt, lamp), bag, turn, help, pad, h("div", { class: "line" }, jump, swing, keys, item));
+  const hud = h("div", { class: "hud", hidden: true }, h("div", { class: "deck one" }), h("div", { class: "deck two" }), h("div", { class: "words" }, hearts, strip, prompt, lamp), bag, turn, help, pad, h("div", { class: "line" }, jump, swing, swap, keys, item));
   const dim = h("div", { class: "deep", "aria-hidden": "true" }); stage.querySelector("#picture").append(dim); stage.append(hud);
 
   // ----- what the strip says: an answer to what you just did, then something to study, then a hint -----
@@ -40,6 +49,7 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
   function update(dt, running) {
     if (running) time += dt;
     const p = state.player, open = hud.classList.contains("open");
+    if (swap && changed("hand", state.hand)) showHand();
     if (changed("hearts", p.hearts)) { hearts.replaceChildren(...Array.from({ length: game.metrics.player.hearts }, (_, i) => pix("heart", 1.8, { frame: i < p.hearts ? "full" : "empty" }))); hearts.setAttribute("aria-label", `${p.hearts} of ${game.metrics.player.hearts} hearts`); }
     const carried = game.materials.filter((id) => state.inventory[id] > 0).map((id) => [materials[id], state.inventory[id]]);
     if (changed("bag", carried.map(([m, n]) => `${m.name} ${n}`).join())) { bag.hidden = !carried.length; bag.setAttribute("aria-label", `You carry: ${shown.bag}`); bag.replaceChildren(...carried.map(([m, n]) => h("span", {}, h("b", {}, m.symbol ?? m.name.slice(0, 2)), String(n)))); }

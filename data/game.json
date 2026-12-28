@@ -2,10 +2,12 @@
   "schema_version": 1,
   "title": "Ironworks",
   "intro": "Learn what things are made of. Then ask them to change.",
+  "legacy_supply": { "level": "iron_01", "power": "block", "material": "iron" },
   "first_level": "lake",
   "old_level": "iron_01",
   "materials": ["iron", "oxygen", "silicon", "carbon", "sodium", "copper"],
   "test_rooms": [
+    { "level": "glove_room", "name": "Glove room" },
     {
       "level": "movement_room",
       "name": "Movement room"

@@ -75,6 +75,25 @@ function run(content, { save, carried }, where) {
     auto: () => { if (!playing()) return; sound.wake(); use("closest"); },
     slot: (p) => { if (cover === "powers") { act.select(p); return ui.drawPowers(true); } if (!playing() || !act.select(p)) return; if (!game.ready(p)) ui.whyNot(p); else if (layout.touch) act.auto(); }, // a thumb picks a power and uses it in one tap. With a mouse you still have to point
     swing: () => { if (!playing()) return; sound.wake(); swing("closest"); },
+    swap: () => {
+      if (!playing() || !game.swapHand()) return;
+      slash = 0; wanted = 0;
+      ui.hud.answer(state.hand === "glove" && !state.stats.used?.includes("gather") ? game.goal() : game.level.lines[state.hand]);
+      ui.update(0, true); keep();
+    },
+    gather: (at) => {
+      if (!playing() || state.hand !== "glove") return;
+      const patch = game.patchAt(at);
+      if (!patch) return ui.hud.answer(game.level.lines.empty);
+      letGo(); thumb.rest(); keys.clear(); put("gather"); ui.drawGather(patch);
+    },
+    take: (patch, id) => {
+      if (cover !== "gather") return;
+      const n = game.gather(patch, id);
+      act.back(); keep();
+      const left = metrics.carry - Object.values(state.inventory).reduce((a, b) => a + b, 0);
+      ui.hud.answer(n ? game.level.lines.taken.replace("{count}", n).replace("{name}", materials[id].name.toLowerCase()).replace("{left}", left) : game.level.lines.full);
+    },
     select: (p) => { const did = game.select(p); if (did) sound.wake(); return did; },
     openStudy: () => { if (playing() && game.openStudy()) { sound.wake(); letGo(); ui.drawStudy(); dress(); } },
     runTest: (t) => { game.runTest(t); ui.drawStudy(true); },
@@ -97,7 +116,7 @@ function run(content, { save, carried }, where) {
       for (const k of ["hints", "sort"]) if (more[k]) store.set(k, more[k]); if (more.mine) store.set("mine", JSON.stringify(more.mine));
     },
     redraw: () => { ui.drawTalk(); dress(); }, // for tests, after they've put a talk on
-    leave: () => { keep(); where.title(); }, map: () => { keep(); where.map(); }, restart: () => where.restart(), onward: where.onward && (() => { closed(); return where.onward(); }), storyRead: () => { game.storyRead(); keep(); }, // onward: the place you walk straight into from here, if there is one
+    leave: () => { game.leavePatches(); keep(); where.title(); }, map: () => { keep(); where.map(); }, restart: () => where.restart(), onward: where.onward && (() => { closed(); return where.onward(); }), storyRead: () => { game.storyRead(); keep(); }, // onward: the place you walk straight into from here, if there is one
     summary: () => {
       const s = state.stats, marks = Object.entries(s.marks).map(([k, t]) => `  ${clock(t)} ${k.replace(":", " ")}`), { lessons } = ui;
       return [`${levelData.title}: ${state.mode === "won" ? `finished in ${clock(s.time)}` : `not finished yet, ${clock(s.time)} so far`}`, ...(lessons.length ? [`Right first try: ${s.firstTry} of ${lessons.flatMap((l) => l.facts).length}`, `Missed: ${s.missed.join(", ") || "none"}`] : [`Camera: view ${view.angle + 1}`]), `Falls: ${s.falls}`, "Reached:", ...marks].join("\n");
@@ -107,10 +126,21 @@ function run(content, { save, carried }, where) {
 
   // ----- keyboard and mouse -----
   const use = (how) => { wanted = state.selected === "block" && lastUsed === "block" ? 0.2 : Math.min(how === "pointer" ? 0.9 : Infinity /* a pointer moves on, so don't keep it waiting */, Math.max(0.6, state.cool + 0.2)); aimWith = how; wantedPower = state.selected; }; // a click during the pause between uses waits its turn, except that a double click shouldn't raise a block and lower it again
-  const swing = (how) => { slash = Math.max(0.3, state.swung + 0.2); slashWith = how; };
+  const swing = (how) => {
+    if (state.hand === "glove") return act.gather(how === "pointer" ? patchPoint(pointer) : null);
+    slash = Math.max(0.3, state.swung + 0.2); slashWith = how;
+  };
+  const patchPoint = ({ x, y }) => {
+    const walls = game.level.deposits.filter((c) => c.kind === "wall").map((c) => ({ x: c.x, z: c.z, low: state.player.ground, high: c.height, half: .55 }));
+    return view.thingAt(x, y, walls) ?? view.groundAt(x, y) ?? { x: -1, z: -1 };
+  };
   const aimPoint = (what = state.selected) => { const p = state.player, at = pointer.used && (view.thingAt(pointer.x, pointer.y, game.aimable(what)) ?? view.groundAt(pointer.x, pointer.y)); return at || { x: p.x + p.look.x * 1.5, z: p.z + p.look.z * 1.5 }; };
   listen(window, "keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (cover === "gather") {
+      if (e.code === "Escape" && !e.repeat) { e.preventDefault(); act.back(); }
+      return;
+    }
     if (KEYS[e.code]) keys.add(e.code); // always track what's held, so walking carries on after a panel closes
     const digit = /^(Digit|Numpad)([1-6])$/.exec(e.code)?.[2] - 1;
     if (e.repeat && (e.code === "Enter" || e.code === "Space")) return e.preventDefault(); // still held from before a panel opened: that mustn't press its button
@@ -135,6 +165,7 @@ function run(content, { save, carried }, where) {
     else if (e.code === "Space" && !(e.target instanceof HTMLButtonElement)) { sound.wake(); jump.keys = jump.pressed = true; e.preventDefault(); }
     else if (e.code === "KeyF") act.auto();
     else if (e.code === "KeyV") act.swing();
+    else if (e.code === "KeyX") act.swap();
     else if (e.code === "KeyQ") act.turn();
     else if (e.code === "KeyR" && game.level.testRoom) act.restart();
     else if (ui.hud.row()[digit]) act.select(ui.hud.row()[digit]);
@@ -144,14 +175,14 @@ function run(content, { save, carried }, where) {
   listen(window, "blur", () => { keys.clear(); letGo(); });
   const track = (e) => { const r = canvas.getBoundingClientRect(); Object.assign(pointer, { x: e.clientX - r.left, y: e.clientY - r.top, used: true }); };
   const setTouch = (on) => { layout.setTouch(on); game.lighten(on); if (!on) thumb.rest(); };
-  const thumb = createTouch({ pad: ui.hud.pad, stick: ui.hud.stick, canvas, layout, listen, tap: (at) => { if (!playing() || !state.selected) return; const spot = view.groundAt(at.x, at.y), e = spot && state.enemies.filter((o) => o.alive).find((o) => Math.hypot(o.x - spot.x, o.z - spot.z) < 1.1); Object.assign(pointer, e ? view.screenAt(e.x, e.z) : at, { used: true }); sound.wake(); use("pointer"); } });
+  const thumb = createTouch({ pad: ui.hud.pad, stick: ui.hud.stick, canvas, layout, listen, tap: (at) => { if (!playing()) return; if (state.hand === "glove") return act.gather(patchPoint(at)); if (!state.selected) return; const spot = view.groundAt(at.x, at.y), e = spot && state.enemies.filter((o) => o.alive).find((o) => Math.hypot(o.x - spot.x, o.z - spot.z) < 1.1); Object.assign(pointer, e ? view.screenAt(e.x, e.z) : at, { used: true }); sound.wake(); use("pointer"); } });
   window.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") setTouch(true); }, { signal: stop.signal, capture: true }); // before any button hears it, so the first tap already counts as one
   listen(window, "pointermove", (e) => { if (e.pointerType === "mouse") { if (e.movementX || e.movementY) setTouch(false); track(e); } });
   setTouch(layout.touch);
   // The second half of a double tap on a button that closed its panel would land on whatever was behind it. Only that same spot is ignored.
   listen(window, "pointerdown", (e) => { eaten = e.pointerType !== "mouse" && e.timeStamp - shut.time < 450 /* when they were pressed, however late a slow phone gets to them */ && Math.hypot(e.clientX - shut.x, e.clientY - shut.y) < 40; if (eaten) e.stopPropagation(); else { Object.assign(lastPress, { x: e.clientX, y: e.clientY, time: e.timeStamp }); shut.time = -Infinity; /* a press anywhere else means it wasn't a double tap */ } }, { capture: true });
   listen(window, "click", (e) => { if (eaten && e.detail) { eaten = false; e.preventDefault(); e.stopPropagation(); } }, { capture: true });
-  // Left button: the sword. Right button: the chosen power. Pressing one while the other is held arrives as a move, not a press.
+  // Left button: what you hold. Right button: the chosen power. Pressing one while the other is held arrives as a move, not a press.
   const press = (e) => {
     if (e.pointerType !== "mouse" || ![0, 2].includes(e.button) || !(e.buttons & (e.button ? 2 : 1))) return;
     track(e); if (!playing()) return;
@@ -177,7 +208,7 @@ function run(content, { save, carried }, where) {
     if (wantedPower !== state.selected) wanted = 0; // choosing another power isn't asking for it
     if (wanted > 0) { if (armed && state.cool <= 0 && game.usePower(state.selected, aimWith === "closest" ? game.autoAim(state.selected) : aimPoint())) { lastUsed = state.selected; wanted = 0; } else wanted -= dt; } // refused in the middle of a dash or a knock: keep trying until it runs out
     if (slash > 0) { if (playing() && game.swing(slashWith === "closest" ? game.swingAim() : aimPoint("sword"))) slash = 0; else slash -= dt; }
-    aim = armed ? game.target(state.selected, layout.touch ? game.autoAim(state.selected) : aimPoint()) : null;
+    aim = armed && state.hand !== "glove" ? game.target(state.selected, layout.touch ? game.autoAim(state.selected) : aimPoint()) : null;
     let save = false;
     for (const e of game.takeEvents()) {
       view.handle(e); sound.handle(e); ui.handle(e); save ||= SAVES_ON.has(e.type); freeze = Math.max(freeze, FREEZE[e.type] ?? 0);
@@ -205,7 +236,7 @@ async function boot(hot = {}) {
   await guard(async () => {
     const [setup, metrics, powers, sprites, chart, people, looks] = await Promise.all(["game", "metrics", "powers", "sprites", "map", "people", "looks"].map(load)), art = createArt(sprites), rooms = setup.test_rooms ?? [], materials = Object.fromEntries(await Promise.all((setup.materials ?? []).map(async (id) => [id, await load(`materials/${id}`)]))) /* you can carry some from anywhere */; paintFaces(document.documentElement);
     const powerIds = Object.keys(powers), placeIds = chart.places.map((p) => p.id), placeOf = (levelId) => chart.places.find((p) => p.level === levelId)?.id, levelOf = (id) => chart.places.find((p) => p.id === id)?.level;
-    const old = `save/${setup.old_level}`, kept = readJourney(hot?.trip ? JSON.stringify(hot.trip) : store.get(JOURNEY), chart.start, placeIds, powerIds) ?? fromOldSave(hot?.save ? JSON.stringify(hot.save) : store.get(old), setup.old_level, chart.start, powerIds, placeOf(setup.old_level));
+    const old = `save/${setup.old_level}`, kept = readJourney(hot?.trip ? JSON.stringify(hot.trip) : store.get(JOURNEY), chart.start, placeIds, powerIds, setup.legacy_supply, metrics.carry) ?? fromOldSave(hot?.save ? JSON.stringify(hot.save) : store.get(old), setup.old_level, chart.start, powerIds, placeOf(setup.old_level));
     let trip = showPlaces(kept ?? newJourney(chart.start), chart) /* a place added since the save was made shows up too */, current = null, room = null, busy = false; const keepTrip = () => store.set(JOURNEY, JSON.stringify(trip)); if (kept) { keepTrip(); store.set(old, null); }
     const known = (s) => (s && Array.isArray(s.unlocked) && s.unlocked.every((p) => powerIds.includes(p)) ? s : null);
     // Two tabs would overwrite each other's saves, so the one that didn't save last stops.

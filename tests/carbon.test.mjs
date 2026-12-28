@@ -2,7 +2,7 @@
 import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, parseLevel, checkLevel, solveLevel, waysFrom, readSave } from "../src/rules.js";
+import { SAVE_VERSION, createGame, parseLevel, checkLevel, solveLevel, waysFrom, readSave } from "../src/rules.js";
 import { playThrough } from "./player.mjs";
 import { read } from "./data.mjs";
 
@@ -58,7 +58,7 @@ test("a hollow puts you back if you have no mark. With one, you can stay, and th
 test("a mark survives a reload, even from down in a hollow. A damaged one is dropped, and nothing else", () => {
   const game = start(7.5, 3.5); use(game, "mark"); steps(game, 60, { z: 1 }); const back = reload(game); assert.deepEqual(back.state.mark, { x: 7.5, z: 3.5 }); assert.equal(back.cellAt(back.state.player.x, back.state.player.z).hazard, null); assert.equal(use(back, "mark").does, "back");
   for (const mark of ["x", 7, {}, [], { x: 7.5 }, { x: NaN, z: 1 }, { x: 900, z: 3 }, { x: 0.5, z: 0.5 }, { x: 7.5, z: 4.5 }, { x: "7", z: 3 }]) { const bad = reload(game, (s) => ({ ...s, mark })); assert.equal(bad.state.mark, null, JSON.stringify(mark)); assert.deepEqual(bad.state.stats.used, ["mark"]); steps(bad, 5); }
-  const old = game.toSave(); delete old.mark; assert.equal(reload(game, () => old).state.mark, null); assert.equal(old.schema_version, 3);
+  const old = game.toSave(); delete old.mark; assert.equal(reload(game, () => old).state.mark, null); assert.equal(old.schema_version, SAVE_VERSION);
 });
 test("a hollow can hold what you need, so Mark can't be skipped, and never traps you", () => {
   // The study object is down in the hollow, and the way on needs what it teaches.

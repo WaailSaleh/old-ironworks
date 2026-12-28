@@ -699,6 +699,30 @@
     ]
    }
   },
+  "icon_glove": {
+   "w": 16,
+   "h": 16,
+   "frames": {
+    "0": [
+     ".......kk.......",
+     "....kkkBGkkk....",
+     "...kBGkGGkBGkk..",
+     "...kGGkGGkGGkGk.",
+     "...kGGgGGgGGkGk.",
+     "...kGGgGGgGGgGk.",
+     ".kkkGGGGGGGGgGk.",
+     "kBGkGGGGGGGGggk.",
+     "kGGgGGGGGGGGggk.",
+     ".kGGgGGGGGGggnk.",
+     "..kGggGGGGggnk..",
+     "...knggggggnk...",
+     "....kffffffk....",
+     "....kFBbqqfk....",
+     "....kFbbffnk....",
+     ".....kkkkkk....."
+    ]
+   }
+  },
   "icon_sword": {
    "w": 16,
    "h": 16,

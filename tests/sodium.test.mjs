@@ -2,7 +2,7 @@
 import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, parseLevel, checkLevel, readSave, solveLevel } from "../src/rules.js";
+import { SAVE_VERSION, createGame, parseLevel, checkLevel, readSave, solveLevel } from "../src/rules.js";
 import { playThrough } from "./player.mjs";
 import { read } from "./data.mjs";
 
@@ -109,7 +109,7 @@ test("pebble: refused while you swim, and a thumb always finds the water", () =>
   const game = pond(); put(game, 3.5, 2.5); game.state.player.look = { x: -1, z: 0 }; assert.equal(game.ready("pebble"), true); assert.equal(game.target("pebble", game.autoAim("pebble")).does, "toss");
 });
 test("pebble: nothing in the air or in a bubble is saved, so a reload never sets one off", () => {
-  const game = alone(pond()); put(game, 2.5, 1.5); use(game, "bubble", 6.5, 1.5); steps(game, 30); throws(game, 6.5, 1.5); const save = game.toSave(); assert.ok(!("pebbles" in save) && !("kept" in save)); assert.equal(save.schema_version, 3);
+  const game = alone(pond()); put(game, 2.5, 1.5); use(game, "bubble", 6.5, 1.5); steps(game, 30); throws(game, 6.5, 1.5); const save = game.toSave(); assert.ok(!("pebbles" in save) && !("kept" in save)); assert.equal(save.schema_version, SAVE_VERSION);
   for (const bad of [{ pebbles: [{ t: "x" }] }, { kept: 7 }, { broken: [] }]) { const back = createGame({ levelData: pond().level && small(["#############", "#P....E....X#", "#...........#", "#############"], { powers: ["bubble", "pebble"], enemy_plain: true, puddles: [[5, 1, 7, 2]] }), metrics, save: readSave(JSON.stringify({ ...save, ...bad }), "small") }); assert.ok(!steps(back, 120).includes("splosh")); assert.equal(back.state.pebbles.length, 0); }
 });
 test("pebble: the level check knows a brittle wall needs it, and that one with no water can't come down", () => {
@@ -155,7 +155,7 @@ test("heat transfer: two presses of one button do it on a phone, and it's lit on
   const far = alone(forge(11.5, 3.5)); for (const c of [...kinds(far, "scald"), ...kinds(far, "frozen")]) c.broken = true; assert.equal(press(far), "pull"); assert.equal(far.ready("transfer"), false); assert.equal(far.whyNot("transfer"), "colder");
 });
 test("heat transfer: what it opened and burst is saved. Half done, nothing is, and a damaged save starts whole", () => {
-  const game = forge(2.5, 1.5), e = game.state.enemies[0]; use(game, "transfer", ...GATE); const half = game.toSave(); assert.ok(!("link" in half) && half.schema_version === 3); const again = createGame({ levelData: FORGE, metrics, save: readSave(JSON.stringify(half), "small") }); assert.equal(again.state.link, null); assert.ok(kinds(again, "scald").every((c) => !c.broken)); assert.equal(again.tanked(again.state.enemies[0]), true);
+  const game = forge(2.5, 1.5), e = game.state.enemies[0]; use(game, "transfer", ...GATE); const half = game.toSave(); assert.ok(!("link" in half) && half.schema_version === SAVE_VERSION); const again = createGame({ levelData: FORGE, metrics, save: readSave(JSON.stringify(half), "small") }); assert.equal(again.state.link, null); assert.ok(kinds(again, "scald").every((c) => !c.broken)); assert.equal(again.tanked(again.state.enemies[0]), true);
   use(game, "transfer", e.x, e.z); const save = game.toSave(), back = createGame({ levelData: FORGE, metrics, save: readSave(JSON.stringify(save), "small") }); assert.ok(kinds(back, "scald").every((c) => c.broken)); assert.equal(back.tanked(back.state.enemies[0]), false); assert.equal(back.state.enemies[0].hp, e.hp);
   for (const burst of ["yes", 1, null, {}]) { const odd = structuredClone(save); odd.enemies[0].burst = burst; const g = createGame({ levelData: FORGE, metrics, save: readSave(JSON.stringify(odd), "small") }); assert.equal(g.tanked(g.state.enemies[0]), true); }
 });

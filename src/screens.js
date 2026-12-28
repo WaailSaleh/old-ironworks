@@ -7,7 +7,7 @@ const TESTS = { strike: ["Strike it", "Hit it with a hammer."], heat: ["Heat it"
 export const ANGLES = ["High", "Middle", "Low"]; // the camera angles in data/metrics.json, in order
 const HINTS = ["A few seconds", "Always on", "Off"];
 
-export function createScreens({ stage, game, powers, people, art, book, settings, layout, act, fill, hud }) {
+export function createScreens({ stage, game, materials, powers, people, art, book, settings, layout, act, fill, hud }) {
   const { state, material, level } = game, { pix } = art;
   const study = h("section", { class: "menu study", role: "dialog", "aria-labelledby": "study-name", hidden: true }), menu = h("section", { class: "menu pause", role: "dialog", "aria-label": "Paused", hidden: true });
   const sheet = h("section", { class: "sheet", role: "dialog", "aria-label": "Your powers", hidden: true }), over = h("div", { class: "over", hidden: true }), box = h("section", { class: "say talk", role: "dialog", "aria-live": "polite", hidden: true }), skip = wide("Skip", () => act.skip()); skip.classList.add("skip"); skip.hidden = true;
@@ -66,7 +66,7 @@ export function createScreens({ stage, game, powers, people, art, book, settings
   }
 
   // ----- the pause menu, and the settings on the title screen -----
-  const controls = () => { const armed = game.powers.length > 0; return layout.touch ? [`Left thumb to move. Hold Jump to go higher.${armed ? " Tap a lit power to use it. Tap a dim one to see why it won't work." : ""}`, armed && "Tap the picture to use the yellow power right there."]
+  const controls = () => { if (level.glove) return [level.gathering.keys]; const armed = game.powers.length > 0; return layout.touch ? [`Left thumb to move. Hold Jump to go higher.${armed ? " Tap a lit power to use it. Tap a dim one to see why it won't work." : ""}`, armed && "Tap the picture to use the yellow power right there."]
     : [`WASD to move, Space to jump${armed ? ", left click to swing, right click for the chosen power" : ""}. Q turns the view.`, armed && `${lessons.length ? "E studies what's in front of you. " : ""}Number keys choose a power, and Tab shows them all. V swings and F uses a power on whatever is closest.`, level.testRoom && "R starts the room over."]; };
   function copyButton() { // puts the run's times and missed questions on the clipboard, or on screen if the browser says no
     const b = wide("Copy my run", async () => { try { await navigator.clipboard.writeText(act.summary()); b.textContent = "Copied"; } catch { b.replaceWith(h("textarea", { readonly: true, rows: 8, "aria-label": "Your run" }, act.summary())); } }); return b;
@@ -103,6 +103,38 @@ export function createScreens({ stage, game, powers, people, art, book, settings
 
   // ----- falling and finishing -----
   const hero = (name, title, ...kids) => { over.hidden = false; over.replaceChildren(h("section", { class: `hero ${name}`, role: "dialog", "aria-label": title }, h("h3", {}, title), kids)); focus(over.querySelector(".main")); };
+  // The panel pauses play. A row only selects, so a stray tap never takes anything.
+  function drawGather(patch) {
+    const kit = level.gathering, rows = game.choices(patch);
+    const total = Object.values(state.inventory).reduce((a, b) => a + b, 0), cap = game.metrics.carry;
+    const held = h("div", { class: "load-count" }, kit.bag + "  " + total + " / " + cap);
+    const meter = h("div", { class: "load-meter", "aria-hidden": "true" });
+    meter.style.setProperty("--count", cap);
+    const bars = Array.from({ length: cap }, (_, i) => h("i", { class: i < total ? "filled" : "" }));
+    meter.append(...bars);
+    let chosen = null;
+    const take = wide(kit.choose, () => { if (chosen) act.take(patch, chosen.id); }, true, { disabled: true });
+    const options = rows.map((row) => {
+      const { id, left, fits } = row, m = materials[id], label = kit.labels[id];
+      const name = label ? label + " › " + m.name : m.name;
+      const amount = !left ? kit.gone : !fits ? kit.full : fits < left ? fits + " / " + left + " " + kit.fits : kit.take + " " + fits;
+      const choose = () => {
+        chosen = row;
+        for (const b of options) b.setAttribute("aria-pressed", String(b === button));
+        take.disabled = false;
+        take.textContent = kit.take + " " + fits + " " + m.name.toLowerCase();
+        bars.forEach((b, i) => b.classList.toggle("pending", i >= total && i < total + fits));
+      };
+      const button = h("button", { class: "yield", disabled: !fits, "aria-pressed": "false", onclick: choose },
+        h("b", {}, m.symbol), h("span", {}, name), h("strong", {}, amount));
+      return button;
+    });
+    const back = wide(kit.back, act.back);
+    const note = rows.every((r) => !r.left) ? kit.refill : total === cap ? level.lines.full : rows.some((r) => kit.labels[r.id]) ? kit.hint : null;
+    hero("gather", patch.name, held, meter, h("div", { class: "yields" }, options), note && h("p", {}, note),
+      h("div", { class: "gather-actions" }, back, take));
+    focus(options.find((b) => !b.disabled) ?? back);
+  }
   const away = () => (act.trip() ? wide("Back to the map", act.map) : wide("Title screen", act.leave));
   const drawFell = () => hero("fell", "You fell", h("p", {}, "You wake up where you last proved something. Everything you've learned and built is still there."), level.lines.try && card("Try this", fill(level.lines.try)), wide("Get up", act.back, true), away());
   function drawEnd() {
@@ -115,7 +147,7 @@ export function createScreens({ stage, game, powers, people, art, book, settings
 
   const stop = layout.watch(() => { if (!study.hidden) drawStudy(); if (!box.hidden) drawTalk(); if (!menu.hidden) drawMenu(tab, menu.dataset.title === "1"); });
   return {
-    drawStudy, drawPowers, drawTalk, drawFell, drawEnd, drawFinale, lessons, drawMenu: (to, title) => { menu.dataset.title = title ? 1 : 0; drawMenu(to, title); }, clear: () => { over.hidden = true; over.replaceChildren(); },
+    drawGather, drawStudy, drawPowers, drawTalk, drawFell, drawEnd, drawFinale, lessons, drawMenu: (to, title) => { menu.dataset.title = title ? 1 : 0; drawMenu(to, title); }, clear: () => { over.hidden = true; over.replaceChildren(); },
     press: (n) => { if (!box.hidden) return box.querySelectorAll(".choices button")[n]?.click(); const s = state.study; if (s?.phase === "quiz") return study.querySelectorAll(".options button:not(:disabled)")[n]?.click(); const t = s?.layer.facts[n]?.test; study.querySelector(`[data-test="${t}"]`)?.click(); },
     remove: () => { stop(); for (const e of [study, menu, sheet, over, box, skip]) e.remove(); },
   };

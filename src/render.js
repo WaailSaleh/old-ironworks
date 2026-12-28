@@ -1,7 +1,7 @@
 // Draws the game state in 3D. Reads the state, never changes it.
 import * as THREE from "../vendor/three/three.min.js";
 import { toScreen } from "./turn.js";
-import { createScenery, underwater, insand } from "./scenery.js";
+import { createScenery, underwater, insand, inmine } from "./scenery.js";
 
 const FOV = 28;
 const PX = 1 / 19; // one sprite pixel in world units
@@ -227,6 +227,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       part(g, 0.7, 0.06, 0.5, 0.05, 0.03, 0.12, lambert("#8a4527"));
     },
     ...underwater(moving), ...insand(),
+    ...inmine(),
   }, models = ["rock", "hearth", "girder"];
   const studies = level.studies.map((s, i) => {
     const g = new THREE.Group(); (shapes[s.layer.model] ?? shapes[models[i % models.length]])(g); // a material can name a model, or take the next one

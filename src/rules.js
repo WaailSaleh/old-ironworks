@@ -9,12 +9,17 @@ const OPEN = new Set(["floor", "moss", "player", "enemy", "exit"]);
 const FLOWS = { stale: "bubble", current: "stream", undertow: "drift" };
 // Ground that won't let you by, and the power that beats each kind. A gust throws you back unless you hold on, and quicksand swallows you unless you're too quick for it.
 const HAZARDS = { gust: "root", quicksand: "dash" };
-const STRUCTURE = new Set(["wall", "gap", "gate", "pit", "water", "fire", "vine", "crack", ...Object.keys(FLOWS)]); // a gap stops you at its edge. You can fall into a pit, and swim in water
+const RAIL = "rail"; // floor with a strip of metal in it
+const STRUCTURE = new Set(["coil", "motor", "door", "wall", "gap", "gate", "pit", "water", "fire", "vine", "crack", ...Object.keys(FLOWS)]); // a gap stops you at its edge. You can fall into a pit, and swim in water
 const clampTo = (v) => Math.min(1, Math.max(0, v));
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const HALF_BLOCK = 0.5;
 // Powers that move bodies about instead of making things. A level can hand these out without anything teaching them.
 const MOVES = new Set(["bubble", "stream", "drift", "root", "dash", "burst"]);
+// Powers that work with sparks, heat and wire. Like the moves above, a level can hand these out.
+const CHARGED = new Set(["conduct", "wire", "afterglow"]);
+const GIVES = { coil: "spark", fire: "heat" }; // what you can take an element from. A coil always has a spark in it
+const POWERED = new Set(["coil", "motor", "door"]); // a motor wants a spark, and opens the doors it touches
 export const NO_MATERIAL = { id: null, name: "", layers: [] }; // for a level with nothing to study
 
 // ---------- level ----------
@@ -34,9 +39,11 @@ export function parseLevel(data, from) {
       const at = { x: c + 0.5, z: r + 0.5 };
       const cell = { i: level.cells.length, r, c, ...at, height, kind: name, moss: name === "moss", exit: name === "exit", block: false, bridge: false, broken: false, flow: FLOWS[name] ? name : null, hazard: HAZARDS[name] ? name : null, wet: false, roof: Infinity };
       const below = level.water !== null && height < level.water;
+      cell.metal = name === RAIL;
       if (cell.hazard) cell.kind = "floor";
       else if (OPEN.has(name)) cell.kind = name === "player" && below ? "water" : "floor"; // you can wake up under water
       else if (cell.flow) cell.kind = "water";
+      else if (cell.metal) cell.kind = "floor";
       else if (!STRUCTURE.has(name)) {
         const layer = layers.get(name);
         if (!layer) throw new Error(`"${name}" isn't a study object of ${material.id}`);
@@ -50,10 +57,13 @@ export function parseLevel(data, from) {
       level.cells.push(cell);
     }
   }
+  // hooks: { at: [column, row], height }: something overhead to hang a wire from.
+  level.hooks = (data.hooks ?? []).map(({ at: [c, r], height }) => ({ x: c + 0.5, z: r + 0.5, height }));
+  for (const c of level.cells) if (c.kind === "door" && !motorsOf(level, c).length) throw new Error(`row ${c.r}, column ${c.c}: a door needs a motor beside it, or nothing can open it`);
   // roofs: { area: [column, row, column, row], at } with at in steps.
   for (const o of level.roofs) for (const c of level.cells) if (within(o.area.join(), c.x, c.z)) c.roof = o.at;
   if (!level.start || !level.exit) throw new Error("a level needs a player and an exit");
-  for (const p of level.given) if (!MOVES.has(p) && !layerFor(material, p)) throw new Error(`the level gives "${p}", but ${material.id} has no such power`);
+  for (const p of level.given) if (!MOVES.has(p) && !CHARGED.has(p) && !layerFor(material, p)) throw new Error(`the level gives "${p}", but ${material.id} has no such power`);
   for (const s of level.scenes) for (const w of [s.when, ...(s.needs ?? [])]) if (/^!?seen:/.test(w) && !level.scenes.some((o) => o.id === w.split(":")[1])) throw new Error(`${s.id} waits for a scene that isn't there: ${w}`);
   for (const l of material.layers) if (!level.given.includes(l.power) && !level.studies.some((s) => s.layer === l)) throw new Error(`nothing in the level teaches ${l.id}`);
   for (const cell of level.cells) if (cell.wet) {
@@ -65,6 +75,56 @@ export function parseLevel(data, from) {
   return level;
 }
 function clump(level, cell) { const all = new Set([cell]); for (const c of all) for (const n of around(level, c)) if (n.kind === cell.kind) all.add(n); return [...all]; } // this cell and every one like it that it touches
+
+// ---------- sparks, heat and wire ----------
+
+const beside4 = (level, cells, kind) => [...new Set(cells.flatMap((c) => around(level, c)))].filter((n) => n.kind === kind);
+const motorsOf = (level, door) => beside4(level, clump(level, door), "motor"), doorsOf = (level, motor) => beside4(level, clump(level, motor), "door").flatMap((d) => clump(level, d));
+// Every rail joined to this one, nearest the source first. gives: what's touching it to pass on. motors: what it would reach.
+export function circuit(level, rail) {
+  const rails = new Set([rail]); for (const c of rails) for (const n of around(level, c)) if (n.metal) rails.add(n);
+  const all = [...rails], from = beside4(level, all, "coil")[0] ?? beside4(level, all, "fire")[0] ?? null, path = new Set(from ? around(level, from).filter((n) => rails.has(n)) : all);
+  for (const c of path) for (const n of around(level, c)) if (rails.has(n)) path.add(n);
+  return { rails: [...path], from, gives: from && GIVES[from.kind], motors: beside4(level, all, "motor") };
+}
+// Where you can stroll to from here on dry, open ground, and how many cells it takes.
+function strolls(level, metrics, from) {
+  const far = new Map([[from, 0]]); for (const [c, n] of far) for (const to of around(level, c)) if (!far.has(to) && to.kind === "floor" && !to.hazard && Math.abs(to.height - c.height) <= metrics.world.climb) far.set(to, n + 1);
+  return far;
+}
+// Could this door be opened by someone standing here? Either metal brings the spark, or you carry it over yourself in time.
+// With best on, any wired motor or any coil at all will do, so no skipped puzzle is missed.
+function doorOpens(level, metrics, door, from, has, best) {
+  if (door.broken) return true;
+  const { conduct, afterglow } = metrics.powers, motors = motorsOf(level, door), wired = !has.has("conduct") ? [] : motors.flatMap((m) => around(level, m).filter((n) => n.metal)).map((n) => circuit(level, n)).filter((o) => o.gives === "spark"), coils = has.has("afterglow") ? level.cells.filter((c) => c.kind === "coil") : [];
+  if (best || (!wired.length && !coils.length)) return wired.length + coils.length > 0;
+  const near = strolls(level, metrics, from); if (wired.some((o) => o.rails.some((r) => near.has(r) && around(level, r).some((n) => !n.metal && near.has(n) && conduct.reach >= 1)))) return true;
+  const most = metrics.player.walk_speed * afterglow.time * EASY_CARRY;
+  return coils.some((k) => around(level, k).some((a) => { if (!near.has(a)) return false; const walk = strolls(level, metrics, a); return motors.some((m) => around(level, m).some((b) => walk.get(b) <= most)); }));
+}
+const EASY_CARRY = 0.7; // anyone can cover this much of the way before the glow runs out
+
+// Swinging from a hook: up off the ground, through under the hook, and down as far beyond it as you started. at: x, z and y, the height of your feet.
+// solid and top say what's in the way, so the level check and the game can ask about their own idea of the ground.
+export function swingPath(level, metrics, at, hook, solid, top) {
+  const S = metrics.powers.wire, r = metrics.player.radius, d = Math.hypot(hook.x - at.x, hook.z - at.z), up = hook.height - at.y, no = (why) => ({ why });
+  if (d > S.reach || up > S.high || up < S.low) return no("far"); if (d < S.near) return no("under");
+  const dir = { x: (hook.x - at.x) / d, z: (hook.z - at.z) / d }, spot = (s) => ({ x: at.x + dir.x * s, z: at.z + dir.z * s }), under = (x, z) => [[-r, -r], [r, -r], [-r, r], [r, r], [0, 0]].map(([a, b]) => cellIn(level, x + a, z + b));
+  for (const off of [0, 0.2, -0.2, 0.4, -0.4, 0.6, -0.6, 0.8, -0.8, 1, -1]) { // straight across is best. A step longer or shorter will do
+    const long = 2 * d + off, to = spot(long), foot = cellIn(level, to.x, to.z); if (long < d + 0.6 || !under(to.x, to.z).every((c) => c && !solid(c) && c.kind !== "pit" && !c.wet && !c.hazard && Math.abs(top(c) - top(foot)) <= metrics.world.climb)) continue;
+    const y = top(foot), marks = Array.from({ length: 41 }, (_, i) => i / 40), room = Math.min(...marks.flatMap((k) => { const s = spot(long * easeOf(k)); return under(s.x, s.z).map((c) => (c ? c.roof : Infinity) - metrics.player.tall - Math.max(at.y, y)); })), lift = Math.min(S.lift, room); if (lift < 0.5 || y - at.y > lift) continue;
+    const clear = marks.every((k) => { const s = spot(long * easeOf(k)), feet = swingHeight(S, at.y, y, lift, k); return under(s.x, s.z).every((c) => c && !(solid(c) && c.kind !== "gap") && (c.kind === "pit" || c.kind === "gap" || (c.wet ? Math.max(level.water, c.height) : top(c)) <= feet + metrics.world.climb * 0.5)); });
+    if (clear) return { to: { ...to, y }, lift, time: S.start + long * S.pace };
+  }
+  return no("land");
+}
+const easeOf = (k) => k * k * (3 - 2 * k), swingHeight = (S, from, to, lift, k) => from + (to - from) * easeOf(k) + lift * (k < 0.2 ? Math.sin((k / 0.2) * (Math.PI / 2)) : k > 0.8 ? Math.cos(((k - 0.8) / 0.2) * (Math.PI / 2)) : 1 - S.sag * Math.sin(((k - 0.2) / 0.6) * Math.PI));
+// The cells you could swing to from this one: from its middle, or with best on, from anywhere in it.
+function swingsFrom(level, metrics, from, y, best, solid, top) {
+  const out = new Set(), spots = best ? [-0.45, -0.2, 0, 0.2, 0.45] : [0];
+  for (const hook of level.hooks) for (const a of spots) for (const b of spots) { const s = swingPath(level, metrics, { x: from.x + a, z: from.z + b, y }, hook, solid, top); if (s.to) out.add(cellIn(level, s.to.x, s.to.z)); }
+  return out;
+}
 
 const layerFor = (material, power) => material.layers.find((l) => l.power === power);
 const cellIn = (level, x, z) => {
@@ -97,10 +157,11 @@ const EASY = 0.9, SPARE = 0.1; // a jump anyone can make uses at most this much 
 // Normally it only counts straight jumps with room to spare. With best on, it counts anything a perfect player might manage.
 export function waysFrom(level, metrics, from, has = new Set(), best = false) {
   const J = jumpOn(level, metrics), W = metrics.swim, speed = metrics.player.walk_speed, out = new Set();
-  const tall = metrics.player.tall, open = (c) => c.height + tall <= c.roof && canPass(c), canPass = (c) => (c.kind === "floor" && (!c.hazard || has.has(HAZARDS[c.hazard]))) || (c.kind === "water" && (!c.flow || c.flow === "undertow" || has.has(FLOWS[c.flow]))) || (c.kind === "gap" && has.has("shape") && !!bridgeRun(level, c, metrics.powers.shape.span)) || (c.kind === "gate" && has.has("break")) || c.kind === "vine" || (c.kind === "crack" && has.has("bubble")); // the sword cuts plants, and everyone has that from the start
+  const tall = metrics.player.tall, open = (c) => c.height + tall <= c.roof && canPass(c), canPass = (c) => (c.kind === "floor" && (!c.hazard || has.has(HAZARDS[c.hazard]))) || (c.kind === "water" && (!c.flow || c.flow === "undertow" || has.has(FLOWS[c.flow]))) || (c.kind === "gap" && has.has("shape") && !!bridgeRun(level, c, metrics.powers.shape.span)) || (c.kind === "gate" && has.has("break")) || c.kind === "vine" || (c.kind === "crack" && has.has("bubble")) || (c.kind === "door" && doorOpens(level, metrics, c, from, has, best)); // the sword cuts plants, and everyone has that from the start
   const wet = (c) => c.wet, sunk = (c) => c.flow === "undertow" && !has.has("drift"), stand = (c) => (wet(c) && !sunk(c) ? Math.max(c.height, level.water - W.deep) : c.height); // in water you can be at the surface, unless something holds you at the bottom
   const base = stand(from), lift = has.has("block") && !wet(from) ? HALF_BLOCK : 0;
   for (const to of around(level, from)) if (open(to) && (sunk(from) ? to.height - base <= metrics.world.climb + 1e-6 : stand(to) - base <= (wet(from) ? W.deep + W.reach : metrics.world.climb + lift) + 1e-6)) out.add(to);
+  if (has.has("wire") && level.hooks.length && !wet(from)) for (const to of swingsFrom(level, metrics, from, base + (best ? lift : 0), best, (c) => !(["floor", "pit", "water"].includes(c.kind) || canPass(c)), (c) => c.height)) if (open(to)) out.add(to);
   const { burst, dash: slide } = metrics.powers, launch = has.has("burst") && !wet(from) && from.roof === Infinity ? burst.height : 0, room = from.roof - tall - base; // straight up, then over the edge. room: how far up you can go from here
   if (!best) {
     if (launch) for (const to of around(level, from)) if (open(to) && to.roof === Infinity && stand(to) - base <= launch * EASY) out.add(to);
@@ -169,7 +230,7 @@ export function checkLevel(level, metrics) {
 // ---------- content ----------
 
 export function checkMaterial(material) {
-  const problems = [], ids = new Set(), powers = new Set(["block", "shape", "break", ...MOVES]);
+  const problems = [], ids = new Set(), powers = new Set(["block", "shape", "break", ...MOVES, ...CHARGED]);
   const id = (x, what) => { if (!x) problems.push(`${what} has no id`); else if (ids.has(x)) problems.push(`${x} is used twice`); ids.add(x); };
   for (const l of material.layers) {
     id(l.id, "a layer");
@@ -204,7 +265,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   const cellAt = (x, z) => cellIn(level, x, z);
   const top = (cell) => (cell.kind === "pit" ? cell.height - M.world.pit_depth : cell.height + (cell.block ? HALF_BLOCK : 0));
   const feet = (body) => body.ground + (body.lift ?? 0); // ground is whatever is straight below you, and lift is how far above it you are
-  const solid = (cell) => !cell || cell.kind === "wall" || (cell.kind === "study" && !cell.broken) || (cell.kind === "gap" && !cell.bridge) || cell.kind === "fire" || (["gate", "vine", "crack"].includes(cell.kind) && !cell.broken);
+  const solid = (cell) => !cell || cell.kind === "wall" || (cell.kind === "study" && !cell.broken) || (cell.kind === "gap" && !cell.bridge) || cell.kind === "fire" || (POWERED.has(cell.kind) && !(cell.kind === "door" && cell.broken)) || (["gate", "vine", "crack"].includes(cell.kind) && !cell.broken);
   const layerOf = (id) => material.layers.find((l) => l.id === id);
   let events = [], enemyStats = M.enemy; // the numbers in force for enemies: normal, or lighter on touch screens
   const emit = (type, data = {}) => events.push({ type, ...data });
@@ -212,9 +273,9 @@ export function createGame({ levelData, material: studied, materials = [], metri
   const newEnemy = (home) => ({ ...home, home, ground: top(cellAt(home.x, home.z)), hp: enemyStats.health, armoured: level.armour, rooted: 0, alive: true, phase: "sleep", t: 0, flash: 0, dir: { x: -1, z: 0 }, flip: true });
   const state = {
     mode: "play", time: 0,
-    player: { ...level.start, ground: top(cellAt(level.start.x, level.start.z)), facing: "down", flip: false, look: { x: 0, z: 1 }, moving: false, hearts: M.player.hearts, hurt: 0, safe: 0, cast: 0, push: null, bubble: 0, breath: 1, beat: 0, ...LANDED(), swim: cellAt(level.start.x, level.start.z).wet, holding: false, firm: { ...level.start }, caught: null, blown: false, shut: false },
+    player: { ...level.start, ground: top(cellAt(level.start.x, level.start.z)), facing: "down", flip: false, look: { x: 0, z: 1 }, moving: false, hearts: M.player.hearts, hurt: 0, safe: 0, cast: 0, push: null, bubble: 0, breath: 1, beat: 0, ...LANDED(), swim: cellAt(level.start.x, level.start.z).wet, holding: false, firm: { ...level.start }, caught: null, blown: false, shut: false, glow: null },
     enemies: level.enemies.map(newEnemy), pockets: [],
-    ...arriveWith(carried), cool: 0, swung: 0, blocks: [], highest: 0, furthest: 0, near: null, study: null, talk: null, dead: 0, done: false,
+    live: [], ...arriveWith(carried), cool: 0, swung: 0, blocks: [], highest: 0, furthest: 0, near: null, study: null, talk: null, dead: 0, done: false,
     checkpoint: { ...level.start },
     due: 0,
     people: carried?.people ?? null, picks: [], // who you turned out to be: null until you've been asked, and "none" if you walked off first
@@ -368,6 +429,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (d.t <= 0 || (!d.up && p.x === x && p.z === z)) { p.dash = null; if (p.air) p.away = Infinity; } // no jumping off thin air afterwards
   }
   function leapOn(p, dt) {
+    if (p.leap.hook) return swingOn(p, dt);
     const l = p.leap, k = (l.t = Math.min(1, l.t + dt / l.time)), y = l.from.y + (l.to.y - l.from.y) * k + 4 * M.powers.burst.arc * k * (1 - k);
     p.x = l.from.x + (l.to.x - l.from.x) * k; p.z = l.from.z + (l.to.z - l.from.z) * k; p.ground = top(cellAt(p.x, p.z)); p.lift = Math.max(0, y - p.ground); p.air = true; p.vy = 0;
     if (k < 1) return;
@@ -455,7 +517,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     const S = M.powers.pocket, p = state.player, body = { ...p, y: feet(p) + 0.7 }; state.pockets.splice(state.pockets.indexOf(k), 1);
     emit("flare", { x: k.x, z: k.z, y: k.y });
     for (const o of state.pockets) if (near3(o, k, S.blast)) o.lit = Math.min(o.lit, 0.12);
-    for (const e of state.enemies) if (e.alive && near3({ ...e, y: e.ground + 0.7 }, k, S.blast)) { strike(e, S.damage); if (e.alive && !e.armoured) stun(e, S.stun); }
+    for (const e of state.enemies) if (e.alive && near3({ ...e, y: e.ground + 0.7 }, k, S.blast)) { strike(e, S.damage, true); if (e.alive && !e.armoured) stun(e, S.stun); }
     for (const c of level.cells) if (["vine", "crack"].includes(c.kind) && !c.broken && beside(k, c) < S.blast - 0.5 && Math.abs(c.height + 0.7 - k.y) < 1.3) { const all = clump(level, c).filter((o) => !o.broken); for (const o of all) o.broken = true; emit(c.kind === "vine" ? "withered" : "breach", { cells: all.map((o) => o.i), x: c.x, z: c.z }); }
     if (near3(body, k, S.shove_range) && !p.rooted && !p.lost && !p.grab && !p.leap && !p.dash && state.mode === "play") { const d = gap2(p, k), away = d < 0.05 ? { x: -p.look.x, z: -p.look.z } : { x: (p.x - k.x) / d, z: (p.z - k.z) / d }; p.push = { x: away.x * S.shove, z: away.z * S.shove, t: 0.18 }; } // it throws you back, but never hurts you
   }
@@ -525,7 +587,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     }
     state.near = level.studies.filter((s) => !s.cell.broken).map((s) => ({ s, d: gap2(s, p) })).filter((o) => o.d <= M.study_reach).sort((a, b) => a.d - b.d)[0]?.s ?? null;
     for (const e of state.enemies) if (e.alive) moveEnemy(e, dt);
-    movePockets(dt);
+    movePockets(dt); runLive(dt); fadeGlow(dt);
     if (state.mode === "play" && level.choosing && state.people === null && gap2({ x: level.choosing.area[0], z: level.choosing.area[1] }, p) > level.choosing.area[2]) state.people = "none"; // you walked off, and nobody says a word about it
     const scene = state.mode === "play" && (!p.air || p.swim) && !p.dash && !p.lost && level.scenes.find((s) => !state.seen.includes(s.id) && (s.when === "arrive" || isMet({ until: s.when })) && !(s.still && p.moving) && (s.needs ?? []).every((w) => isMet({ until: w })));
     state.due = scene && scene === state.next ? state.due + dt : scene ? dt : 0; state.next = scene || null;
@@ -583,21 +645,92 @@ export function createGame({ levelData, material: studied, materials = [], metri
     p.hearts -= 1; p.hurt = M.player.hurt_pause;
     p.push = { x: e.dir.x * 6, z: e.dir.z * 6, t: 0.18 }; p.grab = null;
     emit("hurt", { x: p.x, z: p.z });
+    if (p.hearts > 0) takeIn(e.element ?? (e.armoured === false ? "heat" : null)); // with its armour off, an enemy is burning inside
     if (p.hearts <= 0) { state.mode = "dead"; state.dead = 1.5; state.stats.falls += 1; emit("fell", { x: p.x, z: p.z }); }
   }
   function respawn() {
-    Object.assign(state.player, state.checkpoint, { hearts: M.player.hearts, hurt: 1.5, push: null, cast: 0, bubble: 0, breath: 1, ...LANDED(), firm: { ...state.checkpoint } });
+    Object.assign(state.player, state.checkpoint, { hearts: M.player.hearts, hurt: 1.5, push: null, cast: 0, bubble: 0, breath: 1, ...LANDED(), firm: { ...state.checkpoint }, glow: null }); state.live = [];
     state.player.ground = top(cellAt(state.player.x, state.player.z));
     state.enemies = state.enemies.map((e) => (e.alive ? newEnemy(e.home) : e));
     state.mode = "play"; emit("respawn", { x: state.player.x, z: state.player.z });
   }
-  function strike(e, amount) { // the sword, a block or a move hits an enemy
-    const at = { x: e.x, z: e.z };
+  function strike(e, amount, plain = false) { // the sword, a block or a move hits an enemy. plain: nothing you took in goes along with it
+    const at = { x: e.x, z: e.z }, glow = plain ? null : state.player.glow; if (glow) zap(e, glow.element, M.powers.afterglow);
+    if (!e.alive) return;
     wake(e);
     if (e.armoured) { emit("clang", at); return; }
     e.hp -= amount; e.flash = 0.2; emit("hit", at);
     if (e.phase === "chase" || e.phase === "wake") { e.phase = "stagger"; e.t = enemyStats.stagger; } // it can't be stopped mid-attack
     if (e.hp <= 0) { e.alive = false; emit("enemy_down", at); }
+  }
+
+  // ----- sparks and heat: metal that's live, and what you take in -----
+
+  // An element reaches an enemy. A spark runs right through armour, so it stuns without doing harm. Heat only gets to a bare one.
+  function zap(e, element, { damage, stun: held }) {
+    const spark = element === "spark"; wake(e); emit("shock", { x: e.x, z: e.z, element });
+    if (!e.armoured) strike(e, damage, true); if (e.alive && spark) stun(e, held);
+  }
+  // Afterglow: whatever just touched you, or your sword, goes along with your blows for a few seconds.
+  function takeIn(element) {
+    if (!element || !state.unlocked.includes("afterglow") || state.mode !== "play") return false;
+    const p = state.player; p.glow = { element, t: M.powers.afterglow.time }; didUse("afterglow"); emit("afterglow", { x: p.x, z: p.z, element }); return true;
+  }
+  function fadeGlow(dt) { const p = state.player; if (p.glow && (p.glow.t -= dt) <= 0) { p.glow = null; emit("faded", { x: p.x, z: p.z }); } }
+  // Metal stays live for a moment. Whoever is on it, or steps on, feels it once. You too.
+  function runLive(dt) {
+    const p = state.player, on = (l, body) => l.cells.includes(cellAt(body.x, body.z)) && feet(body) - top(cellAt(body.x, body.z)) < 0.05;
+    for (const l of state.live) {
+      l.t -= dt;
+      for (const e of state.enemies) if (e.alive && !l.hit.includes(e) && on(l, e)) { l.hit.push(e); zap(e, l.element, M.powers.conduct); if (e.armoured) emit("clang", { x: e.x, z: e.z }); }
+      if (!l.hit.includes(p) && !p.leap && !p.dash && on(l, p)) { l.hit.push(p); hurt({ dir: { x: -p.look.x, z: -p.look.z }, element: l.element }); }
+    }
+    state.live = state.live.filter((l) => l.t > 0);
+  }
+  function startMotor(motor) {
+    const all = clump(level, motor), doors = doorsOf(level, motor); if (motor.broken) return; for (const c of [...all, ...doors]) c.broken = true; // broken: done with, the same as an open gate
+    emit("started", { cells: [...all, ...doors].map((c) => c.i), x: motor.x, z: motor.z });
+  }
+  const sourceInReach = () => Object.keys(GIVES).flatMap((k) => thingsInReach(k)).sort((a, b) => gap2(nearest(a), state.player) - gap2(nearest(b), state.player)), motorInReach = () => (state.player.glow?.element === "spark" ? thingsInReach("motor")[0] : undefined);
+  function swingThrough(dir) { // the sword passes through a spark or a flame, or brings one to a motor
+    const source = sourceInReach().find((c) => infront(nearest(c), dir, 0.3)), motor = motorInReach();
+    if (source) takeIn(GIVES[source.kind]); else if (motor && infront(nearest(motor), dir, 0.3)) startMotor(motor);
+  }
+  const swingCharged = () => { const c = motorInReach() ?? (state.unlocked.includes("afterglow") && !state.player.glow ? sourceInReach()[0] : null); return c && nearest(c); }; // what a thumb would want to swing at
+  function swingOn(p, dt) {
+    const l = p.leap, k = (l.t = Math.min(1, l.t + dt / l.time)), s = easeOf(k);
+    p.x = l.from.x + (l.to.x - l.from.x) * s; p.z = l.from.z + (l.to.z - l.from.z) * s; p.ground = top(cellAt(p.x, p.z)); p.lift = Math.max(0, swingHeight(M.powers.wire, l.from.y, l.to.y, l.lift, k) - p.ground); p.air = true; p.vy = 0;
+    if (k === 1) { p.leap = null; p.away = Infinity; }
+  }
+  const canSee = (cell) => { const p = state.player, d = gap2(cell, p); for (let s = 0.1; s < d; s += 0.1) { const c = cellAt(p.x + ((cell.x - p.x) / d) * s, p.z + ((cell.z - p.z) / d) * s); if (!c || ["wall", "gate", "crack", "door"].includes(c.kind) && !c.broken) return false; } return true; };
+  function aimCharged(power, point, { p, dir }) {
+    const no = (why) => ({ ok: false, does: "nothing", cells: [], dir, why }), spec = M.powers[power], by = (at) => (a, b) => gap2(a, at) - gap2(b, at);
+    if (power === "conduct") {
+      const rail = level.cells.filter((c) => c.metal && gap2(c, p) <= spec.reach && gap2(c, point) < 1.6 && canSee(c)).sort(by(point))[0]; if (!rail) return no("other");
+      const wire = circuit(level, rail); if (!wire.gives) return no("dead"); if (wire.rails.includes(cellAt(p.x, p.z)) && grounded(p)) return no("on"); // you'd be the first to feel it
+      return { ok: true, does: "conduct", cells: [rail, ...wire.motors.filter((m) => !m.broken)], dir, wire };
+    }
+    if (power === "wire") {
+      if (!grounded(p)) return no(p.swim ? "wet" : "air");
+      const hook = level.hooks.filter((h) => gap2(h, p) <= spec.reach + 3 && (gap2(h, point) < 1.5 || ((h.x - p.x) * dir.x + (h.z - p.z) * dir.z) / (gap2(h, p) || 1) > 0.8)).sort(by(point))[0]; if (!hook) return no("other");
+      const path = swingPath(level, M, { x: p.x, z: p.z, y: feet(p) }, hook, solid, top); return path.why ? no(path.why) : { ok: true, does: "wire", cells: [cellAt(path.to.x, path.to.z)], dir: { x: (hook.x - p.x) / gap2(hook, p), z: (hook.z - p.z) / gap2(hook, p) }, hook, path };
+    }
+    const source = state.swung > 0 ? null : sourceInReach().sort(by(point))[0], at = source && nearest(source), d = at && gap2(at, p); return source ? { ok: true, does: "reach", cells: [source], dir: d > 0.01 ? { x: (at.x - p.x) / d, z: (at.z - p.z) / d } : dir, at } : no("other"); // the rest of it happens by itself
+  }
+  function doCharged(power, t) {
+    const p = state.player;
+    if (power === "conduct") { state.live.push({ cells: t.wire.rails, element: t.wire.gives, t: M.powers.conduct.time, hit: [] }); emit("surge", { cells: t.wire.rails.map((c) => c.i), element: t.wire.gives, x: t.wire.from.x, z: t.wire.from.z }); if (t.wire.gives === "spark") for (const m of t.wire.motors) startMotor(m); didUse(power); }
+    else if (power === "wire") { p.rooted = 0; p.safe = Math.max(p.safe, t.path.time + 0.25); p.leap = { hook: t.hook, from: { x: p.x, z: p.z, y: feet(p) }, to: t.path.to, lift: t.path.lift, t: 0, time: t.path.time }; didUse(power); }
+    else swing(t.at);
+  }
+  function aimableCharged(power, thing) {
+    if (power === "wire") return level.hooks.map((h) => thing(h, h.height - 0.6, 1, 0.5));
+    return level.cells.filter((c) => (power === "conduct" ? ["coil", "motor", "fire"] : Object.keys(GIVES)).includes(c.kind)).map((c) => thing(c, c.height, 1.5, 0.5));
+  }
+  function autoCharged(power) { // the closest thing it would work on. Straight ahead comes first for a wire
+    const p = state.player, ahead = { x: p.x + p.look.x * 1.4, z: p.z + p.look.z * 1.4 }, spec = M.powers[power], facing = (o) => ((o.x - p.x) * p.look.x + (o.z - p.z) * p.look.z) / (gap2(o, p) || 1);
+    const list = power === "conduct" ? level.cells.filter((c) => c.metal && gap2(c, p) <= spec.reach) : power === "wire" ? level.hooks.filter((h) => gap2(h, p) <= spec.reach + 3) : sourceInReach();
+    list.sort(power === "wire" ? (a, b) => facing(b) - facing(a) : (a, b) => gap2(a, p) - gap2(b, p)); const best = list.find((o) => aimCharged(power, o, { p, dir: ahead }).ok) ?? list[0]; return best ? { x: best.x, z: best.z } : ahead;
   }
 
   // ----- powers -----
@@ -611,6 +744,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     const along = (test) => { for (let s = 0.2; s <= far + 0.3; s += 0.1) { const c = cellAt(p.x + dir.x * s, p.z + dir.z * s); if (c && test(c)) return c; } return null; };
     const aimed = cellAt(point.x, point.z) ?? cell, none = (why) => ({ ok: false, does: "nothing", cells: cell && !solid(cell) ? [cell] : [], dir, why });
     if (MOVES.has(power)) return aimMove(power, { p, dir, foe, d });
+    if (CHARGED.has(power)) return aimCharged(power, point, { p, dir });
     if (power === "block") {
       if (foe && foe.d < 0.85) return { ok: true, does: "spike", cells: [cellAt(foe.e.x, foe.e.z)], foe: foe.e, dir };
       if (!cell || solid(cell) || cell.exit || cell.hazard) return none({ gap: "water", wall: "wall", study: "wall", gate: "gate" }[(solid(aimed) ? aimed : cell)?.kind] ?? "other");
@@ -645,7 +779,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   // ----- the sword: it's in your hands from the start, uses no alchemy, and has a pause of its own -----
 
-  const STOPS = new Set(["wall", "gate", "study", "vine", "crack"]); // what a blade can't pass through. Water and gaps are open air
+  const STOPS = new Set(["wall", "gate", "study", "vine", "crack", "door", "coil", "motor"]); // what a blade can't pass through. Water and gaps are open air
   const clearTo = (to, but) => { const p = state.player, d = gap2(p, to); for (let s = 0.1; s < d; s += 0.1) { const c = cellAt(p.x + ((to.x - p.x) / d) * s, p.z + ((to.z - p.z) / d) * s); if (!c || (c !== but && ((STOPS.has(c.kind) && !c.broken) || top(c) - feet(p) > M.sword.height))) return false; } return true; };
   const nearest = (c) => { const p = state.player; return { x: Math.min(c.x + 0.5, Math.max(c.x - 0.5, p.x)), z: Math.min(c.z + 0.5, Math.max(c.z - 0.5, p.z)) }; }; // the closest point of a cell
   const besideWeeds = (c) => c.wet && state.player.swim; // weeds under water reach all the way up
@@ -657,8 +791,8 @@ export function createGame({ levelData, material: studied, materials = [], metri
     const p = state.player; if (state.mode !== "play" || state.swung > 0 || p.lost || p.grab || p.dash || p.leap) return null;
     const dx = point.x - p.x, dz = point.z - p.z, d = Math.hypot(dx, dz), dir = d < 0.01 ? { ...p.look } : { x: dx / d, z: dz / d };
     const foes = foesInReach().filter((e) => infront(e, dir, 0.7)), hedge = thingsInReach("vine").find((c) => infront(nearest(c), dir, 0.3)), bars = !foes.length && !hedge && thingsInReach("gate").some((c) => infront(nearest(c), dir, 0.3));
-    face(dir); p.cast = 0.28; state.swung = M.sword.cooldown;
-    emit("swing", { power: "sword", why: bars ? "gate" : null, x: p.x, z: p.z, dir });
+    face(dir); p.cast = 0.28; state.swung = M.sword.cooldown; swingThrough(dir);
+    emit("swing", { power: "sword", why: bars ? "gate" : null, element: p.glow?.element, x: p.x, z: p.z, dir });
     for (const e of foes) strike(e, M.sword.damage * (p.swim && !p.bubble ? M.sword.no_air : 1)); // holding your breath, you can't swing as hard
     if (hedge) { const all = clump(level, hedge).filter((c) => !c.broken); for (const c of all) c.broken = true; emit("cut", { cells: all.map((c) => c.i), x: hedge.x, z: hedge.z }); } // one swing brings the whole hedge down
     return { foes, hedge: hedge ?? null };
@@ -666,17 +800,19 @@ export function createGame({ levelData, material: studied, materials = [], metri
   // For a thumb: swing at whoever is after you, then a hedge, then someone asleep, then straight ahead.
   function swingAim() {
     const p = state.player, up = (e) => !["sleep", "return"].includes(e.phase), foes = foesInReach(1).sort((a, b) => up(b) - up(a) || gap2(a, p) - gap2(b, p)), hedge = thingsInReach("vine")[0];
-    const at = foes.find(up) ?? (hedge && nearest(hedge)) ?? foes[0]; return at && gap2(at, p) > 0.01 ? { x: at.x, z: at.z } : { x: p.x + p.look.x, z: p.z + p.look.z };
+    const at = foes.find(up) ?? (hedge && nearest(hedge)) ?? swingCharged() ?? foes[0]; return at && gap2(at, p) > 0.01 ? { x: at.x, z: at.z } : { x: p.x + p.look.x, z: p.z + p.look.z };
   }
 
   function usePower(power, point) {
     if (state.mode !== "play" || state.cool > 0 || !state.unlocked.includes(power)) return null;
     if (MOVES.has(power) && (state.player.lost || state.player.grab || state.player.push || state.player.dash || state.player.leap)) return null;
+    if (CHARGED.has(power) && (state.player.lost || state.player.grab || state.player.push || state.player.dash || state.player.leap)) return null;
     const t = target(power, point), p = state.player;
     face(t.dir); p.cast = 0.28; state.cool = M.powers[power].cooldown;
     if (t.ok) state.uses[power] = (state.uses[power] ?? 0) + 1;
     if (!t.ok) { emit("fizzle", { x: p.x + t.dir.x, z: p.z + t.dir.z, power, why: t.why }); return t; }
     if (MOVES.has(power)) { doMove(t); didUse(t.does === "pocket" ? "pocket" : power); }
+    else if (CHARGED.has(power)) doCharged(power, t);
     else if (t.does === "block") {
       t.cells[0].block = true; state.blocks.push(t.cells[0].i);
       if (state.blocks.length > M.powers.block.max_blocks) {
@@ -697,6 +833,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   // Tall things a pointer can be on, for the powers that care which one it is.
   function aimable(power) {
+    if (CHARGED.has(power)) return aimableCharged(power, (o, low, height, half) => ({ x: o.x, z: o.z, low, high: low + height, half }));
     if (!["bubble", "root", "burst", "sword"].includes(power)) return [];
     const p = state.player, thing = (o, low, height, half) => ({ x: o.x, z: o.z, low, high: low + height, half }), out = state.enemies.filter((e) => e.alive).map((e) => thing(e, e.ground, 1.1, 0.6));
     if (power === "sword") for (const c of level.cells) if (c.kind === "vine" && !c.broken) out.push(thing(c, c.height, c.wet ? level.water - c.height : 1.5, 0.5));
@@ -705,6 +842,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   }
   // For a thumb or the F key: use a power on whatever it makes most sense to use it on.
   function autoAim(power) {
+    if (CHARGED.has(power)) return autoCharged(power);
     const p = state.player, spot = goalNow()?.mark && level.cells[goalNow().mark[1] * level.cols + goalNow().mark[0]];
     const reach = (at) => gap2(at, p) <= M.powers[power].reach + 0.6;
     const near = state.enemies.filter((e) => e.alive && (e.phase !== "sleep" || state.unlocked.includes(level.wakesOn)) && reach(e)).sort((a, b) => gap2(a, p) - gap2(b, p))[0];
@@ -816,6 +954,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     power: (v) => state.unlocked.includes(v), height: (v) => state.highest >= Number(v), column: (v) => state.furthest >= Number(v) || `column:${v}` in state.stats.marks,
     used: (v) => !!state.stats.used?.includes(v),
     bridge: () => level.cells.some((c) => c.bridge), gate: () => level.cells.some((c) => c.kind === "gate" && c.broken), vine: () => level.cells.some((c) => c.kind === "vine" && c.broken), crack: () => level.cells.some((c) => c.kind === "crack" && c.broken),
+    open: (v) => { const [c, r] = v.split(",").map(Number); return !!level.cells[r * level.cols + c]?.broken; }, // this door
     in: (v) => within(v, state.player.x, state.player.z), by: (v) => nearby(v, state.player.x, state.player.z), been: (v) => within(v, state.player.x, state.player.z) || `been:${v}` in state.stats.marks,
     seen: (v) => state.seen.includes(v), chosen: () => state.people !== null, done: (v) => !!carried?.done?.includes(v), // another place you've finished
     enemy: () => state.enemies.every((e) => !e.alive), exit: () => state.mode === "won",
@@ -848,7 +987,8 @@ export function createGame({ levelData, material: studied, materials = [], metri
     s.blocks = s.blocks.filter((i) => level.cells[i].height + HALF_BLOCK + M.player.tall <= level.cells[i].roof); // from before there was a roof there
     for (const i of s.blocks) level.cells[i].block = true;
     for (const i of s.bridges) level.cells[i].bridge = true;
-    for (const i of s.broken) level.cells[i].broken = true;
+    for (const i of s.broken) level.cells[i].broken = level.cells[i].kind !== "coil"; // a coil never runs out
+    for (const c of level.cells) if (c.kind === "motor" && c.broken) for (const d of doorsOf(level, c)) d.broken = true; // a running motor always has its door open
     Object.assign(state, { unlocked: s.unlocked, learned: s.learned, selected: s.selected, uses: s.uses, seen: s.seen, inventory: fitCounts(s.inventory, kinds, M.carry), arrived: s.arrived ?? state.arrived, done: s.done, highest: s.highest, blocks: s.blocks, checkpoint: s.checkpoint, stats: { ...state.stats, ...s.stats } });
     state.people = typeof s.people === "string" ? s.people : null; state.picks = Array.isArray(s.picks) ? s.picks.filter((k) => level.choosing?.peoples[k]) : [];
     s.enemies.forEach((e, i) => Object.assign(state.enemies[i], e));
@@ -863,7 +1003,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   return {
     level, state, material, materials: kinds, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, collect, spend, goal, goalNow, toSave, cellAt, top, solid, feet, shadow, wind, closed, held: () => held(state.player), get dark() { return darkNow(); },
-    ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked.filter((p) => p !== "burst"))), // a burst isn't a jump, so whoever asks plans it themselves
+    ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked.filter((p) => p !== "burst" && !CHARGED.has(p)))), // a burst isn't a jump, and nor is a wire, so whoever asks plans those themselves
     people: () => level.choosing?.peoples.find((o) => o.id === state.people)?.name ?? "",
     select(power) { if (state.unlocked.includes(power)) { state.selected = power; return true; } return false; },
     takeEvents() { const e = events; events = []; return e; },

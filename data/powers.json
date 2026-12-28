@@ -52,6 +52,7 @@
     "fails": {
       "object": "Break needs worked {material}, like a gate or armour.",
       "bare": "Its armour is already gone. Use your sword or a block.",
+      "stone": "That's a stone cover. Break only works on {material}.",
       "other": "There's no {material} there to break."
     }
   },
@@ -140,6 +141,162 @@
       "air": "You need your feet on the ground.",
       "roof": "There's no room above you. Find open sky.",
       "wet": "This only works out of the water."
+    }
+  },
+  "mark": {
+    "name": "Mark",
+    "element": "Carbon",
+    "symbol": "C",
+    "type": "Move",
+    "short": "Leaves a dark trail. Use it again to jump back.",
+    "how": [
+      "Use it on solid ground to mark the spot. There can only be one.",
+      "Use it again, from anywhere, to jump back there. That uses it up.",
+      "Mark a safe spot before a fight, or before going down where there's no way up."
+    ],
+    "fails": {
+      "air": "You need your feet on the ground to leave a mark.",
+      "wet": "A mark won't hold in water. Find dry ground.",
+      "soft": "A mark only holds on solid ground."
+    }
+  },
+  "press": {
+    "name": "Press",
+    "element": "Carbon",
+    "symbol": "C",
+    "type": "Fight",
+    "short": "One very hard point. It cracks solid stone.",
+    "how": [
+      "Get close, then use it on solid stone to crack it.",
+      "It works on a stone plug, and on the stone an enemy hides in."
+    ],
+    "fails": {
+      "metal": "Metal bends instead of cracking. This needs stone.",
+      "bare": "Its cover is already gone. Use something else.",
+      "rubble": "That wall is loose rubble. A pocket and a flame would bring it down.",
+      "other": "There's no stone close enough to crack."
+    }
+  },
+  "burn": {
+    "name": "Burn",
+    "element": "Carbon",
+    "symbol": "C",
+    "type": "Fight",
+    "short": "Leaves charcoal. A flame and a pocket of oxygen make it blaze.",
+    "how": [
+      "Leave charcoal by a flame or a burning enemy. By itself, it only glows.",
+      "Then send an oxygen pocket at it, and stand well back.",
+      "The blaze hurts enemies, and burns through charred timber."
+    ],
+    "fails": {
+      "wet": "Charcoal won't burn in water. Leave it somewhere dry.",
+      "soft": "Charcoal needs solid ground under it."
+    }
+  },
+  "lamp": {
+    "name": "Lamp",
+    "element": "Sodium",
+    "symbol": "Na",
+    "type": "Move",
+    "short": "A sealed yellow light for dark places.",
+    "how": [
+      "Light it near the dark, and you can walk in.",
+      "It shows you pits, and anyone hiding in there.",
+      "It goes out by itself once the dark is behind you."
+    ],
+    "fails": {
+      "bright": "It's bright enough here. Save it for the dark.",
+      "lit": "Your lamp is already lit."
+    }
+  },
+  "pebble": {
+    "name": "Pebble",
+    "element": "Sodium",
+    "symbol": "Na",
+    "type": "Fight",
+    "short": "Thrown into water, it bursts.",
+    "how": [
+      "Throw it into water to hurt whoever is close. On dry ground it only fizzles.",
+      "Throw it into a bubble to keep it dry. Use it again to pop the bubble.",
+      "Stand well back. The blast throws you off your feet."
+    ],
+    "fails": {
+      "dry": "It only fizzles on dry ground. Aim for water.",
+      "wet": "It has to stay dry in your hand. Get out of the water first."
+    }
+  },
+  "transfer": {
+    "name": "Heat transfer",
+    "element": "Sodium",
+    "symbol": "Na",
+    "type": "Fight",
+    "short": "Takes heat out of one thing and puts it into another.",
+    "how": [
+      "Pick something hot, then something colder. The heat goes from one to the other.",
+      "What you take from cools down. What you give to warms up.",
+      "Pick only one, and nothing moves. The heat stays where it was."
+    ],
+    "fails": {
+      "hot": "Start with something hot, like a fire or a glowing gate.",
+      "colder": "Now it needs something colder to go to. Nothing colder is close."
+    },
+    "says": {
+      "pull": "You have hold of its heat. Now pick something colder.",
+      "push": "The heat goes across. One cools down, and the other warms up.",
+      "letgo": "You let go. The heat stayed where it was.",
+      "lapsed": "You let go. The heat stayed where it was."
+    }
+  },
+  "conduct": {
+    "name": "Conduct",
+    "element": "Copper",
+    "symbol": "Cu",
+    "type": "Fight",
+    "short": "Sends a spark or heat along metal that's already there.",
+    "how": [
+      "{Click} metal that touches a spark or a flame. All of it goes live for a moment.",
+      "A spark starts any motor the metal reaches, and stuns whoever is standing on it.",
+      "Stand clear of the metal first, or you'll feel it too."
+    ],
+    "fails": {
+      "other": "There's no metal there to carry it.",
+      "dead": "No spark or flame is touching that metal.",
+      "on": "You're standing on that metal. Step off it first."
+    }
+  },
+  "wire": {
+    "name": "Wire",
+    "element": "Copper",
+    "symbol": "Cu",
+    "type": "Move",
+    "short": "A {material} wire to swing on, from any hook overhead.",
+    "how": [
+      "{Click} a hook to throw a wire over it. You swing under it and land on the far side.",
+      "You land about as far past the hook as you were in front of it.",
+      "Nothing can hurt you on the way, so you can swing right over a charge."
+    ],
+    "fails": {
+      "other": "There's no hook near enough to swing from.",
+      "far": "The hook is out of reach. Get closer.",
+      "under": "You're right under the hook. Step back a little.",
+      "land": "There's nowhere to land on the far side. Try from another spot.",
+      "air": "You need your feet on the ground.",
+      "wet": "This only works out of the water."
+    }
+  },
+  "afterglow": {
+    "name": "Afterglow",
+    "element": "Copper",
+    "symbol": "Cu",
+    "type": "Fight",
+    "short": "After a spark or flame touches you or your sword, your blows carry it for a few seconds.",
+    "how": [
+      "Swing your sword through a spark or a flame, and your blows carry it for a few seconds.",
+      "It works by itself when a spark or heat hurts you. A spark on your sword can start a motor.",
+      "This part is alchemy. Real {material} can't hold on to a spark."
+    ],
+    "fails": {
+      "other": "There's no spark or flame close enough to swing through."
     }
   }
 }

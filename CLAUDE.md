@@ -34,12 +34,13 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `data/map.json`, `data/people.json` | The places on the map, and who can speak |
 | `data/scenes/`, `data/looks.json` | Places only seen in a memory; colours, light and fog |
 | `data/game.json` | The name. `materials` lists every material you can carry, in the order they show. `first_level` starts a new game, `old_level` is where saves from before the map belong |
-| `data/metrics.json` | Every speed, reach, timing and health number. `carry` is how much you can hold, all materials together. `enemy_light` is the gentler enemy for touch screens |
+| `data/metrics.json` | Every speed, reach, timing and health number. `carry` is how much you can hold, all materials together. `enemy_light` is the gentler enemy for touch screens. `fire` inside each enemy is for a bare one where the level has `enemy_fire` |
 | `data/powers.json` | Names and instructions for the powers |
 | `data/sprites.json` | Pixel art as text. Generated: edit `tools/sprites/`, never this file |
 | `src/rules.js` | The whole game with no graphics. Runs in Node |
 | `src/render.js` | Draws the game state in 3D. Never changes it |
 | `src/scenery.js` | Props, underwater study objects and moving water. Only for show |
+| `src/currents.js` | Rails, coils, motors, doors, hooks, and the study objects that go with them. Only for show |
 | `src/hud.js`, `src/screens.js` | The play screen; everything that covers it. `src/ui.js` joins them for one level, and `src/dom.js` has the shared pieces |
 | `src/layout.js`, `src/style.css` | Which of the three layouts, and what each looks like |
 | `src/map.js`, `src/journey.js` | The map; what you carry between places and the save |
@@ -106,11 +107,18 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - The sword (`swing` in `src/rules.js`) isn't a power: it has its own pause, and works with nothing learned. `ready` decides which power buttons are lit, by asking what a tap would do. Keep it that way, or a lit button will do nothing.
 - `stale`, `current` and `undertow` water each need one power (`FLOWS` in `src/rules.js`). `waysFrom` knows them too, so change both. `tests/lake.test.mjs` checks each one with and without its power.
 - `gust` and `quicksand` floors need Root and Dash (`HAZARDS` in `src/rules.js`). `waysFrom` knows them, and Burst, so change both. `tests/oasis.test.mjs` checks each one with and without its power.
+- `hollow`, `plug` and `timber` need Mark, Press, and Burn with Bubble. `waysFrom` knows them, and `trapsIn` knows a mark gets you out of a hollow. Mark can only take you back to where you've stood, so it never opens a new way. `tests/carbon.test.mjs` checks each one with and without its power.
+- Charcoal (`tendCoals` in `src/rules.js`) takes its flame from `flames()`. A new kind of fire goes in there, and Burn works with it.
+- `enemy_fire` in a level file lets an enemy that has lost its armour breathe gas, light it and steer the flame. It works in any level. Sword hits stop the enemy only while it steers, so the sword alone can't beat it before it lights its gas. Dash, Burst, Root and oxygen pockets can. After each breath it walks into sword reach and waits (`press`, `close` and `linger`), so somebody who stands still can win too. If a wall or block is in the way, or it has no room to breathe out, it charges instead, so standing on a block is no hiding place. Without it, and while armoured, nothing changes: `tests/fire.test.mjs` checks each of these.
 - A cell's `roof` is a height you can't rise past or come in above. `waysFrom` knows it too. The pipes at the ironworks are all that stops Burst from skipping Block: `tests/home.test.mjs` checks it.
+- Sparks, heat and wire (`CHARGED` in `src/rules.js`): `waysFrom` swings from hooks with `swingPath`, the same function the game uses, and opens doors with `doorOpens`. If you change how far a glow or a wire takes you, `tests/currents.test.mjs` checks both.
 - `solveLevel` also proves that a talk named in `exit_needs` can happen. A scene with `needs` waits until they're all true.
 - `data/levels/oasis.json` is the hub: every trip comes back to it, so a finished oasis has to work as a place to walk round.
 - Saves keep a swimming spot only in levels where you start in water. Elsewhere they keep the last solid ground.
 - A memory is drawn by a second view, `window.game.away`, over the first. Give the fade time before taking a picture.
+- `dark_areas` in a level are like walls to anyone without a lit lamp, on foot, in the air or in a dash (`unlit` in `src/rules.js`). `waysFrom` knows them, so change both. The lamp goes out by itself once no dark is near. `tests/sodium.test.mjs` checks it.
+- `puddles` are water too shallow to swim in, over plain floor. A `brittle` wall needs one at its foot, and only a pebble bursting there brings it down. A pebble left in a pocket drops when the pocket goes, for whatever reason (`movePebbles` in `src/rules.js`).
+- Heat transfer takes two uses: the first only remembers a hot thing (`state.link`), and the second changes both ends at once (`moveHeat` in `src/rules.js`). `scald` gates need water within 3 cells and `frozen` doors need a fire, or `parseLevel` refuses the level. A cooled fire always catches again.
 - `gap` stops you at the edge, `pit` is one you fall into, and `water` is for swimming.
 - After changing movement or powers, run `SEEDS=5000 npm test`. It mashes buttons at random and then checks the level can still be finished. It has already found three ways to get stuck.
 - With no graphics card the browser draws a few frames a second. Tests stop the loop and step time with `game.advance(1 / 60, draw)`, drawing only the frames they need.

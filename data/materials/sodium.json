@@ -1,0 +1,353 @@
+{
+  "schema_version": 1,
+  "id": "sodium",
+  "name": "Sodium",
+  "symbol": "Na",
+  "layers": [
+    {
+      "id": "sodium.1",
+      "title": "What it is",
+      "study_object": "rock salt",
+      "model": "salt",
+      "power": "lamp",
+      "facts": [
+        {
+          "id": "sodium.1.a",
+          "test": "strike",
+          "observe": "It splits with a click. The broken pieces have flat sides and square corners.",
+          "text": "Rock salt breaks along flat planes that meet at right angles, so it tends to split into little cubes. The planes are where the crystal is weakest.",
+          "source": "https://sites.pitt.edu/~cejones/GeoImages/1Minerals/2SedimentaryMineralz/Halite.html",
+          "source_name": "University of Pittsburgh",
+          "approved": true,
+          "questions": [
+            {
+              "id": "sodium.1.a.q1",
+              "prompt": "You smash a clear crystal and want to know if it could be rock salt. What do you look for in the pieces?",
+              "options": [
+                "Square corners",
+                "Long, thin needles",
+                "Curved, shell-like chips",
+                "Thin, bendy sheets"
+              ],
+              "answer": 0,
+              "why": "Rock salt has three sets of weak planes at right angles, so its pieces tend to have square corners."
+            },
+            {
+              "id": "sodium.1.a.q2",
+              "prompt": "You need to split a block of rock salt with one tap. Where do you set your chisel?",
+              "options": [
+                "Along one of its flat planes",
+                "Across a corner, at a slant",
+                "Anywhere, it breaks the same",
+                "Nowhere, it only ever bends"
+              ],
+              "answer": 0,
+              "why": "The flat planes are where the crystal is weakest, so that is where it splits most easily."
+            }
+          ]
+        },
+        {
+          "id": "sodium.1.b",
+          "test": "heat",
+          "observe": "A few grains fall in your flame. It flares bright yellow, and the rock around you looks yellow too.",
+          "text": "Sodium turns a flame bright yellow, even when it is locked up in salt. Pass electricity through sodium vapour and it glows the same colour. Some street lights use this.",
+          "source": "https://openstax.org/books/chemistry-2e/pages/18-1-periodicity",
+          "source_name": "OpenStax, Rice University",
+          "approved": true,
+          "questions": [
+            {
+              "id": "sodium.1.b.q1",
+              "prompt": "You sprinkle an unknown white powder in a flame, and the flame turns bright yellow. What is likely in the powder?",
+              "options": [
+                "Sodium",
+                "Oxygen",
+                "Pure carbon",
+                "Frozen water"
+              ],
+              "answer": 0,
+              "why": "Sodium and its compounds give a flame a bright yellow colour."
+            },
+            {
+              "id": "sodium.1.b.q2",
+              "prompt": "You want a lamp that glows yellow with no flame at all. What do you pass electricity through?",
+              "options": [
+                "Sodium vapour",
+                "A block of rock salt",
+                "A jar of mineral oil",
+                "A pile of dry sand"
+              ],
+              "answer": 0,
+              "why": "Sodium vapour glows bright yellow when electricity passes through it. Some street lights use it."
+            }
+          ]
+        },
+        {
+          "id": "sodium.1.c",
+          "test": "look",
+          "observe": "Clear, glassy cubes. You search the whole wall and find no metal anywhere.",
+          "text": "Rock salt is not a metal. It is sodium joined with chlorine. Sodium reacts so easily that you never find the bare metal in nature.",
+          "source": "https://periodic-table.rsc.org/element/11/sodium",
+          "source_name": "Royal Society of Chemistry",
+          "approved": true,
+          "questions": [
+            {
+              "id": "sodium.1.c.q1",
+              "prompt": "Deep in a salt mine you find a lump of bare sodium metal. How did it get there?",
+              "options": [
+                "Somebody made it and left it",
+                "It grew there with the salt",
+                "It dripped out of the rock",
+                "The cold turned salt to metal"
+              ],
+              "answer": 0,
+              "why": "Sodium is too reactive to be found as a metal in nature. The salt holds sodium, but it is joined with chlorine."
+            },
+            {
+              "id": "sodium.1.c.q2",
+              "prompt": "A miner says you can dig sodium metal straight out of a salt wall. What would you really dig out?",
+              "options": [
+                "Sodium joined with chlorine",
+                "Sodium mixed with loose iron",
+                "Small beads of pure sodium",
+                "Chlorine with no sodium in it"
+              ],
+              "answer": 0,
+              "why": "Rock salt is sodium chloride. The two are joined, so it does not look or act like a metal."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sodium.2",
+      "title": "How it's made",
+      "study_object": "melting cell",
+      "label": "old melting cell",
+      "model": "cell",
+      "power": "transfer",
+      "facts": [
+        {
+          "id": "sodium.2.a",
+          "test": "strike",
+          "observe": "You tap a scrap of metal lying under old oil. No ring and no crack. It dents like cold butter.",
+          "text": "Sodium is a metal, but a very soft one. It is so soft, and reacts so easily, that nobody can build with it.",
+          "source": "https://openstax.org/books/chemistry-2e/pages/18-1-periodicity",
+          "source_name": "OpenStax, Rice University",
+          "approved": true,
+          "questions": [
+            {
+              "id": "sodium.2.a.q1",
+              "prompt": "You need a metal beam to hold up a mine roof. Why is sodium a bad choice?",
+              "options": [
+                "It is too soft",
+                "It is too magnetic",
+                "It is too hard to dent",
+                "It is too heavy to lift"
+              ],
+              "answer": 0,
+              "why": "Sodium is very soft, and it reacts easily too. It could not hold up a roof."
+            },
+            {
+              "id": "sodium.2.a.q2",
+              "prompt": "Four grey metal bars lie under oil. You press on each one with a dry rod. Which is most likely sodium?",
+              "options": [
+                "The one that squashes",
+                "The one that rings",
+                "The one that cracks apart",
+                "The one that will not mark"
+              ],
+              "answer": 0,
+              "why": "Sodium is a very soft metal, so it gives way when you press it."
+            }
+          ]
+        },
+        {
+          "id": "sodium.2.b",
+          "test": "heat",
+          "observe": "One end of a sealed pipe sits in a furnace and glows red. Soon the far end glows too. No pump runs.",
+          "text": "Sodium can carry heat. In a sealed pipe, liquid sodium boils at the hot end. The vapour travels to the cold end and heats it. The pipe needs no pump.",
+          "source": "https://www.lanl.gov/media/publications/1663/power-to-the-planet",
+          "source_name": "Los Alamos National Laboratory",
+          "approved": true,
+          "questions": [
+            {
+              "id": "sodium.2.b.q1",
+              "prompt": "A sealed sodium pipe runs from a furnace to a frozen door. What carries the heat along it?",
+              "options": [
+                "Sodium vapour",
+                "A stream of water",
+                "A spinning pump",
+                "Smoke from the furnace"
+              ],
+              "answer": 0,
+              "why": "Liquid sodium boils at the hot end, and its vapour carries the heat to the cold end."
+            },
+            {
+              "id": "sodium.2.b.q2",
+              "prompt": "You want a sodium heat pipe to warm a cold room. What do you do with its two ends?",
+              "options": [
+                "Put one in heat, one in the room",
+                "Put both ends in the cold room",
+                "Put both ends in the hot fire",
+                "Cut both ends open to the air"
+              ],
+              "answer": 0,
+              "why": "Heat goes from the hot end to the cold end, so the pipe needs one of each. It must stay sealed."
+            }
+          ]
+        },
+        {
+          "id": "sodium.2.c",
+          "test": "look",
+          "observe": "Inside is a crust of old salt. Two thick rods go in, with a wall to keep them apart.",
+          "text": "Salt can be split with electricity. At great heat it melts, and a current turns it into sodium metal and chlorine gas. If the two meet, they join up again.",
+          "source": "https://openstax.org/books/chemistry-2e/pages/18-2-occurrence-and-preparation-of-the-representative-metals",
+          "source_name": "OpenStax, Rice University",
+          "approved": true,
+          "questions": [
+            {
+              "id": "sodium.2.c.q1",
+              "prompt": "An old cell once split melted salt with electricity. What two things came out of it?",
+              "options": [
+                "Sodium and chlorine",
+                "Sodium and oxygen",
+                "Iron and chlorine",
+                "Carbon and hydrogen"
+              ],
+              "answer": 0,
+              "why": "Salt is sodium joined with chlorine, so splitting it gives you those two."
+            },
+            {
+              "id": "sodium.2.c.q2",
+              "prompt": "The wall inside the cell has cracked, so the sodium and chlorine can meet. What do they do?",
+              "options": [
+                "Join up again",
+                "Turn into iron",
+                "Freeze into ice",
+                "Stay as they are"
+              ],
+              "answer": 0,
+              "why": "Sodium and chlorine combine when they meet. That is why the cell keeps them apart."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sodium.3",
+      "title": "How it fails",
+      "study_object": "oil jar",
+      "label": "jar of sodium",
+      "model": "jar",
+      "power": "pebble",
+      "facts": [
+        {
+          "id": "sodium.3.a",
+          "test": "strike",
+          "observe": "Your blade slides through the lump. The fresh cut shines like silver, then turns dull.",
+          "text": "Fresh sodium is shiny, but it reacts with the air around it. People store it under oil, in a sealed jar, to keep out both air and water.",
+          "source": "https://ehs-library.stanford.edu/reference/information-alkali-metals",
+          "source_name": "Stanford Environmental Health and Safety",
+          "approved": true,
+          "questions": [
+            {
+              "id": "sodium.3.a.q1",
+              "prompt": "A jar of sodium has lost its oil, and the shiny metal has gone dull. What did it react with?",
+              "options": [
+                "The air",
+                "The glass",
+                "The dark",
+                "The cold"
+              ],
+              "answer": 0,
+              "why": "Sodium reacts with air. The oil was there to keep the air away."
+            },
+            {
+              "id": "sodium.3.a.q2",
+              "prompt": "You must keep a lump of sodium safe on a shelf in a damp mine. What do you cover it with?",
+              "options": [
+                "Mineral oil",
+                "Fresh water",
+                "Salty water",
+                "A damp cloth"
+              ],
+              "answer": 0,
+              "why": "Oil keeps out air and water. The other three would put water right on the sodium."
+            }
+          ],
+          "tool": "blade"
+        },
+        {
+          "id": "sodium.3.b",
+          "test": "heat",
+          "observe": "Your flame lights up a scorched shelf. Somebody once smothered a fire here with dry sand.",
+          "text": "Never put water on burning sodium. The two make hydrogen, which can burn or explode. Trained crews smother it with dry sand or a special powder.",
+          "source": "https://web.stanford.edu/dept/EHS/cgi-bin/lcst/lcss/lcss77.html",
+          "source_name": "Stanford Environmental Health and Safety",
+          "approved": true,
+          "questions": [
+            {
+              "id": "sodium.3.b.q1",
+              "prompt": "A shelf of sodium is on fire. A trained crew has one bucket of each of these. Which should they use?",
+              "options": [
+                "Dry sand",
+                "Cold water",
+                "Salty water",
+                "Wet clay"
+              ],
+              "answer": 0,
+              "why": "Dry sand smothers it. The other three hold water, which reacts with sodium and makes hydrogen."
+            },
+            {
+              "id": "sodium.3.b.q2",
+              "prompt": "A sodium fire starts, and an enemy sprays it with water. What happens to the fire?",
+              "options": [
+                "It gets worse",
+                "It goes out at once",
+                "It turns into salt",
+                "It freezes solid"
+              ],
+              "answer": 0,
+              "why": "Water reacts with sodium and makes hydrogen, which can burn or explode."
+            }
+          ]
+        },
+        {
+          "id": "sodium.3.c",
+          "test": "look",
+          "observe": "A drip from the roof hits a crumb of it. It hisses, spits, and a small flame jumps up.",
+          "text": "Sodium reacts violently with water. It gives off hydrogen, which often catches fire or explodes. Even the damp on your skin is enough to give you bad burns.",
+          "source": "https://web.stanford.edu/dept/EHS/cgi-bin/lcst/lcss/lcss77.html",
+          "source_name": "Stanford Environmental Health and Safety",
+          "approved": true,
+          "questions": [
+            {
+              "id": "sodium.3.c.q1",
+              "prompt": "Two lumps of sodium roll off a shelf. One lands on dry stone, one in a pool. Which is likely to burst?",
+              "options": [
+                "The one in the pool",
+                "The one on the stone",
+                "Both, at the same time",
+                "Neither, sodium is calm"
+              ],
+              "answer": 0,
+              "why": "Water sets sodium off. The lump on dry stone is still not safe to touch."
+            },
+            {
+              "id": "sodium.3.c.q2",
+              "prompt": "You find a lump of sodium on the floor. Your hands feel dry. Why must you not pick it up?",
+              "options": [
+                "Skin is damp enough to react",
+                "It is far too heavy to lift",
+                "It sticks to skin like a magnet",
+                "It is as cold as solid ice"
+              ],
+              "answer": 0,
+              "why": "There is always a little water on your skin. Sodium reacts with it and can burn you badly."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

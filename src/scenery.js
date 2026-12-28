@@ -44,6 +44,28 @@ export const insand = () => ({
   },
 });
 
+// Down a mine: a cluster of clear cubes, the old pot where people once split them, and a jar of what came out.
+export const inmine = () => ({
+  salt: (g) => {
+    const clear = lambert("#f3dfe0", { emissive: "#4a3a44" }), pink = lambert("#e3b7b4", { emissive: "#3f2a30" }), grey = lambert("#b9b4c4", { emissive: "#2a2834" });
+    part(g, 1.05, 0.14, 0.85, 0, 0.07, 0, grey);
+    for (const [s, x, y, z, turn, m] of [[0.56, -0.12, 0.4, -0.05, 0.3, clear], [0.4, 0.34, 0.3, 0.12, -0.25, pink], [0.34, -0.42, 0.28, 0.2, 0.7, pink], [0.34, -0.06, 0.82, -0.06, 0.75, clear], [0.24, 0.12, 0.24, 0.38, 0.15, clear], [0.2, 0.3, 0.6, 0.06, 0.5, clear], [0.17, -0.3, 0.55, 0.22, 0.1, clear]]) part(g, s, s, s, x, y, z, m).rotation.y = turn;
+  },
+  cell: (g) => { // a squat pot with two rods and a wall between them, a dish of scrap under oil, and a sealed pipe that runs into a small furnace
+    const pot = lambert("#4f4a55"), rim = lambert("#6f6875"), crust = lambert("#eadfd6"), rod = lambert("#2e2b34"), metal = lambert("#a9b2bd"), stone = lambert("#6b5a58"), round = (r, h, x, y, z, m, low = r) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, low, h, 10), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    round(0.5, 0.62, -0.12, 0.33, -0.08, pot, 0.4); round(0.54, 0.1, -0.12, 0.66, -0.08, rim); round(0.44, 0.06, -0.12, 0.7, -0.08, crust); for (const [x, z, s] of [[-0.52, 0.22, 0.16], [0.18, 0.28, 0.13], [-0.2, 0.4, 0.12], [-0.6, -0.1, 0.12]]) part(g, s, s * 0.7, s, x, 0.62, z, crust).rotation.y = x * 5;
+    round(0.075, 0.85, -0.36, 1.0, -0.08, rod); round(0.075, 0.85, 0.12, 1.0, -0.08, rod); part(g, 0.05, 0.42, 0.7, -0.12, 0.84, -0.08, rim);
+    part(g, 0.4, 0.5, 0.42, 0.62, 0.25, -0.2, stone); part(g, 0.24, 0.2, 0.03, 0.62, 0.22, 0.02, new THREE.MeshBasicMaterial({ color: "#ff8a2b" })); round(0.06, 0.72, 0.62, 0.8, -0.2, metal); const hot = part(g, 0.13, 0.16, 0.13, 0.62, 0.54, -0.2, lambert("#ff7a3a", { emissive: "#a83a10" })); hot.castShadow = false;
+    round(0.2, 0.1, 0.5, 0.06, 0.34, rim); round(0.16, 0.02, 0.5, 0.115, 0.34, lambert("#c9a24a")); part(g, 0.13, 0.06, 0.09, 0.5, 0.13, 0.34, lambert("#c6cbd2")).rotation.y = 0.5;
+  },
+  jar: (g) => { // on a scorched shelf, with spilled sand
+    const wood = lambert("#6b4a35"), burnt = lambert("#2f2422"), sand = lambert("#e0c48c"), lump = lambert("#a7adb6"), glass = (o) => new THREE.MeshLambertMaterial({ color: "#d9f0ea", transparent: true, opacity: o, depthWrite: false }), tube = (r, h, y, m) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 12), m); o.position.set(-0.08, y, 0); g.add(o); return o; };
+    for (const x of [-0.45, 0.45]) part(g, 0.12, 0.42, 0.5, x, 0.21, 0, wood); part(g, 1.15, 0.1, 0.7, 0, 0.46, 0, wood); part(g, 0.42, 0.02, 0.6, 0.36, 0.52, 0, burnt); const heap = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.14, 7), sand); heap.position.set(0.4, 0.58, 0.1); g.add(heap);
+    for (const [x, y, z, s] of [[-0.18, 0.62, 0.04, 0.2], [0.04, 0.61, -0.06, 0.18], [-0.08, 0.76, 0.04, 0.17]]) { const o = part(g, s, s * 0.8, s, x, y, z, lump); o.rotation.set(x * 4, y * 5, 0.2); }
+    const oil = tube(0.29, 0.46, 0.76, new THREE.MeshLambertMaterial({ color: "#e3b84a", transparent: true, opacity: 0.42, depthWrite: false })), shell = tube(0.33, 0.66, 0.85, glass(0.3)); oil.renderOrder = 2; shell.renderOrder = 3; tube(0.35, 0.05, 0.54, glass(0.55)); const lid = tube(0.3, 0.12, 1.22, lambert("#7d6a55")); lid.castShadow = true;
+  },
+});
+
 const KINDS = {
   weeds: (g, { size = 6, colours = ["#3f8a5a", "#63b06a"] }) => { const m = colours.map((c) => lambert(c)); for (let i = 0; i < size; i++) { const h = 0.7 + rnd() * 1.5, x = rnd() - 0.5, z = (rnd() - 0.5) * 0.6; for (let j = 0; j < 4; j++) part(g, 0.13, h / 4 + 0.03, 0.05, x + Math.sin(j * 1.6 + i) * 0.09, ((j + 0.5) * h) / 4, z, m[(i + j) % 2]); } },
   stone: (g, { size = 0.4, colour = "#5a717c" }) => { const m = lambert(colour); ball(g, size, 0, size * 0.5, 0, m, 0.8); ball(g, size * 0.6, size, size * 0.3, size * 0.5, m, 0.8); },

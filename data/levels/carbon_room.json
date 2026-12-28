@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "id": "carbon_room",
+  "title": "Carbon room",
+  "intro": "Three carbon powers, all ready to use, with oxygen and silicon to help.",
+  "material": "carbon",
+  "powers": [
+    "bubble",
+    "stream",
+    "drift",
+    "root",
+    "dash",
+    "burst",
+    "mark",
+    "press",
+    "burn"
+  ],
+  "enemy_wakes_on": "root",
+  "enemy_cover": true,
+  "test_room": true,
+  "height_unit": 0.7,
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    ",": "moss",
+    "o": "hollow",
+    "P": "player",
+    "E": "enemy",
+    "X": "exit",
+    "F": "fire",
+    "S": "plug",
+    "T": "timber",
+    "V": "graphite vein",
+    "D": "rough diamond",
+    "L": "charred log"
+  },
+  "ground": [
+    "####################################",
+    "#.V..,........S..,........L..T.....#",
+    "#.............S..............T.....#",
+    "#..P..........S.....E.......FT....X#",
+    "#.....ooDo....S..............T.....#",
+    "#.....oooo.,..S........,.....T..,..#",
+    "####################################"
+  ],
+  "height": [
+    "999999999999999999999999999999999999",
+    "966666666666666666666666666666666669",
+    "966666666666666666666666666666666669",
+    "966666666666666666666666666666666669",
+    "966666111166666666666666666666666669",
+    "966666111166666666666666666666666669",
+    "999999999999999999999999999999999999"
+  ],
+  "goals": [
+    {
+      "until": "used:mark",
+      "text": "Carbon: use Mark here, before you go down the hollow.",
+      "mark": [
+        5,
+        3
+      ]
+    },
+    {
+      "until": "been:6,4,9,5",
+      "text": "Go down and look at the crystal. There's no way to climb out.",
+      "mark": [
+        7,
+        5
+      ]
+    },
+    {
+      "until": "used:back",
+      "text": "Use Mark again to jump back up.",
+      "mark": [
+        7,
+        5
+      ]
+    },
+    {
+      "until": "plug",
+      "text": "Carbon: get close and Press the stone plug.",
+      "mark": [
+        14,
+        3
+      ]
+    },
+    {
+      "until": "cover",
+      "text": "The Clinker hides in stone. Get close and Press it to crack its cover.",
+      "mark": [
+        20,
+        3
+      ]
+    },
+    {
+      "until": "enemy",
+      "text": "It's burning inside. Leave charcoal beside it with Burn, then send a bubble at it.",
+      "mark": [
+        20,
+        3
+      ]
+    },
+    {
+      "until": "timber",
+      "text": "Leave charcoal by the flame with Burn, then send a bubble at it. Stand well back.",
+      "mark": [
+        28,
+        2
+      ]
+    },
+    {
+      "until": "exit",
+      "text": "Try anything you like. The light is the way out.",
+      "mark": [
+        34,
+        3
+      ]
+    }
+  ],
+  "lines": {
+    "hollow": "There's no way up from there. Leave a mark first.",
+    "back": "Back where you left your mark.",
+    "split": "The stone cracks from one hard point.",
+    "wake": "The Clinker is awake, behind a cover of stone. Your sword won't cut that.",
+    "uncover": "Its cover is off, and it's burning inside.",
+    "glow": "In plain air, the charcoal only glows. It needs more oxygen.",
+    "kindle": "With the oxygen, it blazes.",
+    "burned": "The charred timber is gone.",
+    "enemy_down": "The Clinker falls apart. Start over to bring it back.",
+    "brace": "It bounced right off you."
+  }
+}

@@ -1,3 +1,4 @@
+import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, readSave, waysFrom } from "../src/rules.js";
@@ -165,7 +166,7 @@ test("enemies stay out of pits and water", () => {
 });
 
 test("no amount of button mashing in the room can leave you stuck", () => {
-  for (let seed = 1; seed <= Number(process.env.SEEDS ?? 150); seed++) {
+  for (const seed of seeds(Number(process.env.SEEDS ?? 150))) {
     let n = seed * 7919, move = {}, jump = false; const random = () => (n = (n * 48271) % 2147483647) / 2147483647, game = start(), p = game.state.player; playThrough(game, { seconds: random() * 12 });
     for (let t = 0; t < 15 && game.state.mode === "play"; t += DT) {
       if (random() < 0.05) move = { x: Math.round(random() * 2 - 1), z: Math.round(random() * 2 - 1) }; if (random() < 0.08) jump = !jump;

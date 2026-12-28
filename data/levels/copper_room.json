@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "id": "copper_room",
+  "title": "Copper room",
+  "intro": "Copper's three powers, ready to use. Nothing to unlock first.",
+  "material": "copper",
+  "powers": [
+    "conduct",
+    "wire",
+    "afterglow",
+    "bubble",
+    "stream",
+    "drift",
+    "root",
+    "dash",
+    "burst"
+  ],
+  "test_room": true,
+  "enemy_armour": false,
+  "enemy_wakes_on": "conduct",
+  "height_unit": 0.5,
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    ",": "moss",
+    "o": "pit",
+    "=": "rail",
+    "K": "coil",
+    "M": "motor",
+    "D": "door",
+    "F": "fire",
+    "n": "nugget",
+    "b": "drawbench",
+    "j": "joint",
+    "P": "player",
+    "E": "enemy",
+    "X": "exit"
+  },
+  "ground": [
+    "################################################",
+    "#..n.b.j..#...ooooooooo............#....K.,....#",
+    "#.........D.,.ooooooooo.......,....M....=......#",
+    "#.P.......D...ooooooooo............D....=..E..X#",
+    "#..K======M...ooooooooo.,..........D..,.=......#",
+    "#.......,.#...ooooooooo...K.....,..#....=..==F.#",
+    "################################################"
+  ],
+  "height": [
+    "999999999999999999999999999999999999999999999999",
+    "944444444494444444444444444444444449444444444449",
+    "944444444444444444444444444444444444444444444449",
+    "944444444444444444444444444444444444444444444449",
+    "944444444444444444444444444444444444444444444449",
+    "944444444494444444444444444444444449444444444449",
+    "999999999999999999999999999999999999999999999999"
+  ],
+  "hooks": [
+    {
+      "at": [
+        18,
+        3
+      ],
+      "height": 3.8
+    },
+    {
+      "at": [
+        40,
+        3
+      ],
+      "height": 5
+    }
+  ],
+  "roofs": [
+    {
+      "area": [
+        11,
+        1,
+        26,
+        6
+      ],
+      "at": 4.0
+    }
+  ],
+  "goals": [
+    {
+      "until": "open:10,2",
+      "text": "Conduct: send the spark down the rail to start the motor.",
+      "mark": [
+        6,
+        4
+      ]
+    },
+    {
+      "until": "column:23",
+      "text": "Wire: swing over the pit from the hook.",
+      "mark": [
+        18,
+        3
+      ]
+    },
+    {
+      "until": "open:35,3",
+      "text": "Afterglow: swing through the spark, run to the motor, and swing again before it fades.",
+      "mark": [
+        26,
+        5
+      ]
+    },
+    {
+      "until": "enemy",
+      "text": "Use the spark on the Clinker: along the rail, or on your sword. Swing over it if it charges."
+    },
+    {
+      "until": "exit",
+      "text": "Try anything you like. The light is the way out.",
+      "mark": [
+        46,
+        3
+      ]
+    }
+  ],
+  "lines": {
+    "wake": "The Clinker is awake. Lead it over the rail, or bring it a spark.",
+    "enemy_down": "The Clinker falls apart. Start over to bring it back.",
+    "rescued": "Back to solid ground.",
+    "started": "The motor turns, and the door opens."
+  }
+}

@@ -1,4 +1,5 @@
 // The oasis: washing up, the stranger's three questions, wind and quicksand and a terrace that each need a different power, the reveal, and the smith.
+import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, solveLevel, readSave } from "../src/rules.js";
@@ -65,7 +66,7 @@ test("a save made in the wind or the quicksand brings you back to firm ground", 
 
 const random = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646, SEEDS = Math.ceil((Number(process.env.SEEDS) || 300) / 3);
 test("nobody gets past the wind, the quicksand or the terrace without the power for it, however they mash", () => {
-  for (const [what, have, past, from] of [["gust", LAKE, (p) => p.x >= gust.to, [gust.from - 0.5, gust.top, gust.rows, 1]], ["quicksand", [...LAKE, "root"], (p) => p.x < sand.from, [sand.to + 0.5, sand.top, sand.rows, -1]], ["terrace", [...LAKE, "root", "dash"], (p) => p.ground > 4 && !p.air, [29.5, 2, 3, -1]]]) for (let seed = 1; seed <= SEEDS; seed++) {
+  for (const [what, have, past, from] of [["gust", LAKE, (p) => p.x >= gust.to, [gust.from - 0.5, gust.top, gust.rows, 1]], ["quicksand", [...LAKE, "root"], (p) => p.x < sand.from, [sand.to + 0.5, sand.top, sand.rows, -1]], ["terrace", [...LAKE, "root", "dash"], (p) => p.ground > 4 && !p.air, [29.5, 2, 3, -1]]]) for (const seed of seeds(SEEDS)) {
     const rnd = random(seed * 7919), g = knowing(have.filter((p) => !LAKE.includes(p))), p = put(g, from[0], from[1] + rnd() * from[2]), way = from[3]; go(g, rnd() * 3.3); let jump = true, move = { x: way, z: 0 };
     for (let i = 0; i < 420; i++) {
       if (rnd() < 0.12) jump = !jump; if (rnd() < 0.03) move = { x: rnd() < 0.88 ? way : -way, z: rnd() < 0.8 ? 0 : rnd() * 2 - 1 }; if (rnd() < 0.2) { const u = have[Math.floor(rnd() * have.length)]; if (u !== "root") g.usePower(u, { x: p.x + way, z: p.z }); }
@@ -74,7 +75,7 @@ test("nobody gets past the wind, the quicksand or the terrace without the power 
   }
 });
 test("mash the buttons anywhere in the oasis, and it can still be finished", () => {
-  for (let seed = 1; seed <= SEEDS / 5; seed++) {
+  for (const seed of seeds(SEEDS / 5)) {
     const rnd = random(seed * 104729), g = start(), memo = {}, until = 3 + rnd() * 30; for (let t = 0; t < until && g.state.mode !== "won"; t += DT) { const w = decide(g, { memo }); if (w.stuck) break; act(g, w); }
     let move = { x: 0, z: 0 }, jump = false; for (let i = 0; i < 500 && g.state.mode !== "won"; i++) { if (rnd() < 0.08) move = { x: rnd() * 2 - 1, z: rnd() * 2 - 1 }; if (rnd() < 0.1) jump = !jump; if (g.state.mode === "talk") g.talkOn(g.lineNow().choices ? Math.floor(rnd() * 3) : null); if (g.state.mode === "play" && rnd() < 0.1) g.usePower(g.state.unlocked[Math.floor(rnd() * g.state.unlocked.length)], { x: g.state.player.x + rnd() * 4 - 2, z: g.state.player.z + rnd() * 4 - 2 }); g.step(DT, { ...move, jump }); g.takeEvents(); }
     const run = playThrough(rnd() < 0.5 ? again(g) : g, { seconds: 200 }); assert.ok(run.won || g.state.mode === "won", `seed ${seed}: ${run.why} ${JSON.stringify(g.state.player)}`);

@@ -1,4 +1,5 @@
 // The lake: waking under water, three kinds of water that each need a different power, and a memory that plays once.
+import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createGame, parseLevel, checkLevel, solveLevel, readSave } from "../src/rules.js";
@@ -40,7 +41,7 @@ test("the undertow holds you at the bottom until you fall slowly, and you can al
 
 const random = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646, SEEDS = Math.ceil((Number(process.env.SEEDS) || 300) / 3);
 test("nobody gets past the water without the power for it, however they mash", () => { // with only what you could have learned by then
-  for (const [flow, have] of [["stale", []], ["current", ["bubble"]], ["undertow", ["bubble", "stream"]]]) for (let seed = 1; seed <= SEEDS; seed++) {
+  for (const [flow, have] of [["stale", []], ["current", ["bubble"]], ["undertow", ["bubble", "stream"]]]) for (const seed of seeds(SEEDS)) {
     const rnd = random(seed * 7919), g = knowing(...have), [from, to] = columns(flow), p = float(g, from - 0.5, 1.5 + rnd() * 5); let jump = true, move = { x: 1, z: 0 };
     for (let i = 0; i < 360; i++) {
       if (rnd() < 0.12) jump = !jump; if (rnd() < 0.03) move = { x: rnd() < 0.85 ? 1 : -1, z: rnd() < 0.8 ? 0 : rnd() * 2 - 1 };
@@ -50,7 +51,7 @@ test("nobody gets past the water without the power for it, however they mash", (
   }
 });
 test("mash the buttons anywhere in the lake, and it can still be finished", () => {
-  for (let seed = 1; seed <= SEEDS / 5; seed++) {
+  for (const seed of seeds(SEEDS / 5)) {
     const rnd = random(seed * 104729), g = start(), memo = {}; let t = 0;
     while (t < 5 + rnd() * 25 && g.state.mode !== "won") { const w = decide(g, { memo }); if (w.stuck) break; act(g, w); t += DT; }
     let move = { x: 0, z: 0 }, jump = false; for (let i = 0; i < 400 && g.state.mode !== "won"; i++) { if (rnd() < 0.08) move = { x: rnd() * 2 - 1, z: rnd() * 2 - 1 }; if (rnd() < 0.1) jump = !jump; if (g.state.mode === "play" && rnd() < 0.1 && g.state.unlocked.length) g.usePower(g.state.unlocked[Math.floor(rnd() * g.state.unlocked.length)], { x: g.state.player.x + rnd() * 4 - 2, z: g.state.player.z + rnd() * 4 - 2 }); if (rnd() < 0.03) g.swing({ x: g.state.player.x + 1, z: g.state.player.z }); g.step(DT, { ...move, jump }); g.takeEvents(); }

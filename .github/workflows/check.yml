@@ -18,9 +18,13 @@ concurrency:
 
 jobs:
   rules:
-    name: Rules, content and build
+    name: Rules, content and build (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,11 +33,15 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+        if: matrix.part == 1
       - run: npm run build
-      - name: Mash buttons 5,000 times and check nobody gets stuck
+        if: matrix.part == 1
+      - name: Check this share of the 5,000 random runs
         run: npm test
         env:
           SEEDS: 5000
+          SEED_INDEX: ${{ strategy.job-index }}
+          SEED_COUNT: ${{ strategy.job-total }}
 
   secrets:
     name: No keys or passwords in the history
@@ -71,9 +79,18 @@ jobs:
           - { name: element room, args: "--level element_room" }
           - { name: "element room, phone upright", args: "--level element_room --phone upright" }
           - { name: "element room, phone sideways", args: "--level element_room --phone sideways" }
+          - { name: carbon room, args: "--level carbon_room" }
+          - { name: "carbon room, phone upright", args: "--level carbon_room --phone upright" }
+          - { name: "carbon room, phone sideways", args: "--level carbon_room --phone sideways" }
           - { name: speech room, args: "--level speech_room" }
           - { name: "speech room, phone upright", args: "--level speech_room --phone upright" }
           - { name: "speech room, phone sideways", args: "--level speech_room --phone sideways" }
+          - { name: copper room, args: "--level copper_room" }
+          - { name: "copper room, phone upright", args: "--level copper_room --phone upright" }
+          - { name: "copper room, phone sideways", args: "--level copper_room --phone sideways" }
+          - { name: sodium room, args: "--level sodium_room" }
+          - { name: "sodium room, phone upright", args: "--level sodium_room --phone upright" }
+          - { name: "sodium room, phone sideways", args: "--level sodium_room --phone sideways" }
           - { name: every screen at every size 1 of 5, script: tests/screens.mjs, args: "--part 1/5" }
           - { name: every screen at every size 2 of 5, script: tests/screens.mjs, args: "--part 2/5" }
           - { name: every screen at every size 3 of 5, script: tests/screens.mjs, args: "--part 3/5" }

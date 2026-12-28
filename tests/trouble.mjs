@@ -10,6 +10,23 @@ const enter = async (page) => { await page.locator("#play").tap(); await page.lo
 const saved = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("save/game")));
 const finish = async ({ page, problems, close }, name) => { check(`${name}: no errors`, !problems.length, problems.join(" | ")); await close(); };
 
+// Ask on the title tap only. A declined request must still let the player in.
+for (const [name, options, want] of [["map", phone, 1], ["room", { ...phone, level: "power_room" }, 1], ["desktop", {}, 0]]) {
+  const g = await openGame(options), { page } = g;
+  await page.addInitScript(() => {
+    window.asks = [];
+    Object.defineProperty(document, "fullscreenEnabled", { value: true });
+    Element.prototype.requestFullscreen = (opts) => { window.asks.push(opts.navigationUI); return Promise.reject(new Error("declined")); };
+  });
+  await g.load();
+  check(name + ": no automatic request on load", await page.evaluate(() => !window.asks.length));
+  if (options.phone) await page.locator("#play").tap(); else await page.locator("#play").click();
+  const asked = await page.evaluate(() => window.asks);
+  check(name + ": fullscreen follows the phone tap", asked.length === want && asked.every((v) => v === "hide"));
+  check(name + ": declining still leaves the title", await page.locator("#title").isHidden());
+  await finish(g, name + " fullscreen");
+}
+
 { // double taps in a lesson, on a new game, and on the menu
   const g = await openGame(phone), { page, load } = g; await load(); await enter(page);
   await page.evaluate(() => { const w = window.game, o = w.level.studies[0]; Object.assign(w.state.player, { x: o.x, z: o.z + 1 }); }); await page.locator(".prompt").tap(); await page.waitForTimeout(500); for (const t of ["strike", "heat", "look"]) await page.locator(`[data-test=${t}]`).tap();
@@ -42,6 +59,13 @@ for (const [name, size] of [["upright", phone], ["sideways", { ...phone, width: 
 { // the closing panel: Enter works, a double tap does nothing more, and a reload brings it back until you've read it
   const g = await openGame({ ...phone, place: "oasis", carried: ["burst"] }), { page, load } = g; await load(); await page.evaluate(() => { const s = window.game.state; s.seen = window.game.level.scenes.map((o) => o.id); s.people = "none"; s.selected = "burst"; }); await enter(page); await page.waitForTimeout(400); check("the closing panel opens", (await state(page)).cover === "finale"); check("and its button has the focus", await page.evaluate(() => document.activeElement?.matches(".finale .main")));
   await page.waitForTimeout(600); await twice(page, ".finale .main"); await page.waitForTimeout(700); check("a double tap on Stay a while uses nothing", await page.evaluate(() => window.game.cover === null && !window.game.state.uses.burst)); check("it's saved as read", (await saved(page)).carried.seen.includes("oasis.fire.read")); await finish(g, "closing panel");
+}
+for (const [name, size] of [["upright", phone], ["desktop", { width: 1280, height: 720 }]]) { // the line after the armour comes off stays up long enough to read, and the fire's lines still come
+  const g = await openGame({ ...size, level: "power_room" }), { page, load } = g; await load(); const seen = await page.evaluate(() => {
+    const w = window.game, s = w.state, p = s.player, e = s.enemies[0], { strip, swell, steer } = w.level.lines, up = { strip: 0, swell: 0, steer: 0 }; w.begin(); Object.assign(p, { x: e.x - 3, z: e.z, ground: 1 }); w.usePower("break", e);
+    for (let i = 0; i < 1200; i++) { p.hearts = 4; p.hurt = 1; w.advance(1 / 60, false); const now = document.querySelector(".strip").textContent; for (const [k, t] of Object.entries({ strip, swell, steer })) if (now === t) up[k] += 1 / 60; } return up;
+  });
+  console.log(`  ${name}: the line after stripping is up for ${seen.strip.toFixed(1)} s`); check(`${name}: the line after stripping can be read`, seen.strip >= 2.9, JSON.stringify(seen)); check(`${name}: and the gas and the flame are explained`, seen.swell > 1 && seen.steer > 1, JSON.stringify(seen)); await finish(g, `fight lines, ${name}`);
 }
 { // a double tap between two slow frames
   const g = await openGame({ ...phone, level: "speech_room" }), { page, load } = g; await load(); await page.locator("#play").tap(); await page.evaluate(() => window.game.advance(1 / 60, false)); await page.waitForFunction(() => window.game.state.talk, null, { timeout: 100 }).catch(() => {});

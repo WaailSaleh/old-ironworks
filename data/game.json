@@ -4,7 +4,7 @@
   "intro": "Learn what things are made of. Then ask them to change.",
   "first_level": "lake",
   "old_level": "iron_01",
-  "materials": ["iron", "oxygen", "silicon"],
+  "materials": ["iron", "oxygen", "silicon", "carbon", "sodium", "copper"],
   "test_rooms": [
     {
       "level": "movement_room",
@@ -19,8 +19,20 @@
       "name": "Element room"
     },
     {
+      "level": "carbon_room",
+      "name": "Carbon room"
+    },
+    {
       "level": "speech_room",
       "name": "Speech room"
+    },
+    {
+      "level": "sodium_room",
+      "name": "Sodium room"
+    },
+    {
+      "level": "copper_room",
+      "name": "Copper room"
     }
   ]
 }

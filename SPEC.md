@@ -33,6 +33,7 @@ A small game that proves one idea: understanding a material is what gives you po
 | One tilted camera, 30 degrees by default. 45 and 60 are options in the Help menu | Agreed 27 December 2026 |
 | Oxygen gives Bubble, Dash and Slow fall. Silicon gives Root, Dash and Burst | You chose these 27 December 2026. They replace the oxygen and sand abilities in the brief. Built in the element room, waiting for your playtest |
 | Bubble also leaves pockets of oxygen, made from water or air. Flames make them burst, which hurts enemies and brings down cracked walls. Plants wilt in them | You asked for it 27 December 2026. Built in the element room, waiting for your playtest. Oxygen feeds a flame but doesn't burn, and plants die because it pushes out carbon dioxide. Study facts on both need sources |
+| Fire belongs to the Clinker once its armour has rusted off: it breathes out its own fuel gas, lights it, then steers the flame. The player never gets this power | You chose the Clinker 27 December 2026, over a separate creature. Built in the ironworks fight and the power room, waiting for your playtest. It may appear in other places later: a level turns it on. The gas does nothing until it's lit, and a lit flame bursts oxygen pockets |
 | The player has a sword from the start. It never uses alchemy, does nothing to armour, and cuts a hedge in one swing | Agreed 27 December 2026. Built. Under water it does half as much damage unless you have a bubble, which you decided 27 December 2026. A hedge still takes one swing |
 | Shape only makes bridges | Agreed 27 December 2026. Built |
 | Screen layout: Handheld. A panel holds every button and word, with nothing written over the picture on a phone. Powers can be sorted by element, type, newest, most used or your own order | You picked it 27 December 2026 from mock-ups. Built, waiting for your playtest |
@@ -46,6 +47,7 @@ A small game that proves one idea: understanding a material is what gives you po
 | Progress is kept in the player's browser, and carries between places. The game asks the browser not to clear it, and the title says so when a browser refuses to save | You asked for it 27 December 2026. Built. It doesn't follow a player to another browser or device |
 | An inventory: how much of each material you carry. One total, in `data/metrics.json`, is shared by them all | You asked for it, and chose one total, on 27 December 2026. Built, waiting for your playtest. Nothing in the game can be collected or spent yet, so it shows nothing until a later milestone fills it. The total of 20 is a guess. Later, a menu will let the player set how it's split between materials |
 | Oxygen is learned from water weed, a bubble vent and a rusted anchor. Silicon is learned from sand, lightning glass and sandstone | Drafts approved 27 December 2026. A second reader checked the 18 facts, and you approved them 27 December 2026 |
+| Carbon gives Mark, Press and Burn, learned from a graphite vein, a rough diamond and a charred log | You approved the powers and the nine facts 27 December 2026. Built in the carbon room, waiting for your playtest. The numbers, the hollow ground and the enemy's stone cover are ours. Burn's charcoal comes from the power until carried materials can be spent |
 | Power buttons light up when they'd do something from where you stand | Agreed 27 December 2026 for the normal game. Built. A later hard mode won't light them: players have to know |
 | The three layers and powers below | Proposed. Playable, waiting for your playtest |
 | Questions written before release, with no live AI yet | Proposed |
@@ -144,9 +146,12 @@ data/looks.json            colours, light and fog
 data/map.json              the places, where they are, and which one you start at
 data/people.json           who can speak, and their pictures
 data/levels/speech_room.json     a room for the box everyone's words go in
+data/levels/sodium_room.json     a room for the powers that sodium gives
 data/levels/movement_room.json   a room for trying jumps, swimming and camera angles
 data/levels/power_room.json      a room with every power from the start
 data/levels/element_room.json    a room for the oxygen and silicon moves
+data/levels/carbon_room.json     a room for Mark, Press and Burn
+data/levels/copper_room.json     a room for the copper powers
 data/powers.json           power names and instructions
 data/metrics.json          speeds, reaches, timings, how much you can carry, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
@@ -176,7 +181,7 @@ A material, cut to one fact and question:
       }]}]}]}
 ```
 
-A real layer has three facts (`strike`, `heat`, `look`, in order) with two questions each. The game shuffles the options. `model` picks how the study object looks: `rock`, `hearth` or `girder`, or `weed`, `vent` or `anchor` under water, or `sand`, `glass` or `stone` in the desert.
+A real layer has three facts (`strike`, `heat`, `look`, in order) with two questions each. The game shuffles the options. `model` picks how the study object looks: `rock`, `hearth` or `girder`, or `weed`, `vent` or `anchor` under water, or `sand`, `glass` or `stone` in the desert, or `nugget`, `drawbench` or `joint` for copper.
 
 ## Quiz and AI
 
@@ -224,7 +229,12 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `pit` cells put you back on the last solid ground. `water` cells need `water_level`, in steps, and their height is the bed.
 - `stale`, `current` and `undertow` cells are water that only Bubble, Dash and Slow fall get through. `current` in the level is the way it pushes, as `[x, z]`. Its speeds are in `data/metrics.json`.
 - `gust` cells blow you along `wind`, as `[x, z]`, and only Root holds. `quicksand` cells swallow anyone who doesn't Dash.
+- `hollow` cells are low ground with no way up but Mark. Go down without a mark and you're put back. Make them deeper than Burst's 3 steps, or it gets you out too. `plug` cells are solid stone that only Press splits. `timber` cells are charred logs that only a blaze burns, so they need Burn, Bubble and a `fire` cell beside them. One go clears every cell that touches.
+- `enemy_cover` set to `true` makes an enemy's armour stone, so Press cracks it and Break doesn't.
 - `roofs` are low roofs, each with an `area` as `[column, row, column, row]` and a height `at`, in steps. There's no bursting under one, and you can't come in from above it.
+- `rail` cells are floor with metal in it. A rail that touches a `coil` carries a spark, and one that touches a `fire` carries heat.
+- A `motor` starts when a spark reaches it, along a rail or on your sword, and opens every `door` it touches. A door with no motor beside it is refused.
+- `hooks` are places to hang a wire, each with `at` as `[column, row]` and a `height`, in steps. You land about as far past one as you started in front of it.
 - A goal can have `needs`, like a scene. `finale` is the closing panel, shown after the scene marked `finale`. `lit` on a prop lights its fire once that scene has played.
 - `brings` lists powers you carry in from another place. `exit_needs` keeps the exit shut until a scene has played. `back_at` is where you start when you come back. `choosing` is the area you have to stay in while your people are decided.
 - `dark_until_breath` keeps a level dark until the first bubble. `props` and `people` are only for show.
@@ -232,7 +242,7 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 - `material` can be `null` in a level with nothing to study. The camera's angles, and which one it starts with, are in `data/metrics.json`.
 - `powers` lists the powers you have from the start. Nothing in the level has to teach those. The level check knows the sword clears plants, and a pocket clears cracked walls. It ignores the other oxygen and silicon moves, so a level that gives them has to be possible without them. `enemy_armour` set to `false` starts enemies without armour.
 - `enemy_wakes_on` is the power whose unlock wakes the enemy. Coming close does too.
-- `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy`, `gate`, `vine`, `crack` or `exit`. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at. With `close`, a hint shows whenever you're that near its mark, ahead of earlier ones.
+- `goals` are hints, in order. `until` takes `power:`, `height:`, `column:` or `used:` plus a value, `bridge`, `enemy`, `gate`, `vine`, `crack`, `plug`, `timber`, `cover` or `exit`, or `open:column,row` for a door. The scripted player follows them, so list every step. `mark` is the column and row the arrow points at. With `close`, a hint shows whenever you're that near its mark, ahead of earlier ones.
 - `lines` are messages for events such as `wake`, and `try` is the advice after a fall. `end` is what the last screen says.
 - `scenes` are talks. `when` is `arrive`, or anything `until` takes. Each line has `text`, and may have `who` and up to three `choices`. `skip` allows skipping. `after` waits that many seconds, and `place` shows a place from `data/scenes/` instead of the level. `needs` holds a scene back until its conditions are true: `in:`, `by:`, `been:`, `seen:`, `done:` (another place you've finished), `chosen`, or any of them after `!` for not. A choice can count towards a people with `counts`. `camera` moves the view for a scene. Each scene plays once, and its `id` starts with the level's.
 
@@ -289,6 +299,7 @@ You approve facts, art and tools, judge the fun, and merge.
 - `inventory` holds a count for each material's id. A save from before it was added starts with an empty one and loses nothing else. A count that isn't a whole number, is below 0, or isn't for a material in the game is dropped. If the rest add up to more than the total, they're dealt out again, one of each in turn, until it's full. So small amounts are kept whole, and the big ones are cut.
 - Starting a place over keeps your whole inventory. Look at this again once a place has something to collect, or players could collect it twice.
 - A lesson, a question and a talk are saved halfway, and come back at the same spot with the same answers in the same order.
+- The spot you've marked is saved in `mark`, which can be left out. A mark that's damaged, or isn't on solid ground, is dropped. Charcoal isn't saved. Timber that had caught comes back burned.
 - Finishing a place keeps it. You can walk round it again.
 - A damaged save never stops the game. What can't be read is dropped, and the rest is kept.
 - With the game open in two tabs, the one that didn't save last stops saving and says so.

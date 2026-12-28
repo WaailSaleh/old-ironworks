@@ -33,8 +33,8 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `data/levels/` | Ground, heights, goals and spoken lines for each level |
 | `data/map.json`, `data/people.json` | The places on the map, and who can speak |
 | `data/scenes/`, `data/looks.json` | Places only seen in a memory; colours, light and fog |
-| `data/game.json` | The name. `first_level` starts a new game, `old_level` is where saves from before the map belong |
-| `data/metrics.json` | Every speed, reach, timing and health number. `carry` is the most you can hold of each material. `enemy_light` is the gentler enemy for touch screens |
+| `data/game.json` | The name. `materials` lists every material you can carry, in the order they show. `first_level` starts a new game, `old_level` is where saves from before the map belong |
+| `data/metrics.json` | Every speed, reach, timing and health number. `carry` is how much you can hold, all materials together. `enemy_light` is the gentler enemy for touch screens |
 | `data/powers.json` | Names and instructions for the powers |
 | `data/sprites.json` | Pixel art as text. Generated: edit `tools/sprites/`, never this file |
 | `src/rules.js` | The whole game with no graphics. Runs in Node |
@@ -77,7 +77,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 
 ## Common jobs
 
-**A new material.** Copy `data/materials/iron.json`, change the ids, facts and questions, and name three study objects. Give it a limit under `carry` in `data/metrics.json`. Add a level that uses them. `model` picks how each one looks; a new look is a new function in `shapes` in `src/render.js`. Nothing else in the code should change. If it has to, fix the system first. `node tests/playthrough.mjs --second-material` shows how little it takes.
+**A new material.** Copy `data/materials/iron.json`, change the ids, facts and questions, and name three study objects. Add its id to `materials` in `data/game.json`, so it can be carried anywhere. Add a level that uses them. `model` picks how each one looks; a new look is a new function in `shapes` in `src/render.js`. Nothing else in the code should change. If it has to, fix the system first. `node tests/playthrough.mjs --second-material` shows how little it takes.
 
 **A new level.** Write the ground and height grids. `npm test` proves it can be finished and that no power can be skipped. Height 0 to 1 is a ledge that needs Block, but only with `low_jump` on: a normal jump clears it. A bridge covers up to three canal cells in a straight line. A gate needs Break.
 
@@ -121,4 +121,4 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - Buttons made with `onTap` act when a thumb lands. The browser still sends a click when it lifts, to whatever is there by then. `guard` in `src/dom.js` swallows it, or a button that opens a panel also presses the panel.
 - `createGame` restores a save before the rest of it has run, so anything `restore` calls has to be a `function`, not a `const`.
 - The buttons for powers are made when a level opens. To test with more powers, save and reload.
-- Save files carry `schema_version`. If you change what's saved, raise it and convert or drop old saves. A trip holds a save for each place, with its own version: `readJourney` has to bring those up to date too, or `readSave` converts them later and wipes what you carry.
+- Save files carry `schema_version`. If you change what's saved, raise it and convert or drop old saves. A trip holds a save for each place, with its own version, which can be older than the trip's. `openPlace` brings the place up to date first and adds what you carry after, or the conversion would wipe it.

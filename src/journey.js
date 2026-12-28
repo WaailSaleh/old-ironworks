@@ -17,10 +17,9 @@ const object = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 // known: every place on the map. A place that's gone from the game is forgotten, and the places you start with are always there.
 export function readJourney(text, start, places = null, powers = null) {
   try {
-    const j = JSON.parse(text), old = j?.schema_version === 2; if ((!old && j?.schema_version !== SAVE_VERSION) || !object(j.carried) || !object(j.places)) return null;
+    const j = JSON.parse(text); if (![2, SAVE_VERSION].includes(j?.schema_version) || !object(j.carried) || !object(j.places)) return null;
     const real = (id) => !places || places.includes(id), known = [...new Set([...start.known, ...(Array.isArray(j.known) ? j.known : [])])].filter(real);
-    const upToDate = (p) => (old && p.schema_version === 2 ? { ...p, schema_version: SAVE_VERSION } : p); // or readSave would take a place for an old save later on, and empty your inventory
-    return { ...newJourney(start), ...j, schema_version: SAVE_VERSION, people: typeof j.people === "string" ? j.people : null, known, here: known.includes(j.here) ? j.here : start.here, carried: clean(j.carried, powers), places: Object.fromEntries(Object.entries(j.places).filter(([, p]) => object(p)).map(([id, p]) => [id, upToDate(p)])) };
+    return { ...newJourney(start), ...j, schema_version: SAVE_VERSION, people: typeof j.people === "string" ? j.people : null, known, here: known.includes(j.here) ? j.here : start.here, carried: clean(j.carried, powers), places: Object.fromEntries(Object.entries(j.places).filter(([, p]) => object(p))) };
   } catch { return null; }
 }
 // A save from before there was a map held one level and nothing else. here: that level's place on the map, so you carry on where you were.
@@ -36,7 +35,8 @@ export function opened(place, journey) { return !place ? [] : [...(journey.place
 export const showPlaces = (journey, chart) => ({ ...journey, known: [...new Set([...journey.known, ...chart.places.flatMap((p) => opened(p, journey))])] });
 // What createGame needs to open a level: the save it left behind, if any, and what you bring with you.
 export function openPlace(journey, levelId) {
-  const place = journey.places[levelId]; return { save: place ? readSave(JSON.stringify({ ...place, ...journey.carried, people: journey.people }), levelId) : null, carried: { ...journey.carried, people: journey.people, done: Object.entries(journey.places).filter(([, p]) => p.done).map(([id]) => id) } };
+  const place = journey.places[levelId], left = place ? readSave(JSON.stringify(place), levelId) : null; // brought up to date before what you carry goes in: the place can be older than the trip, and an old save has nothing in its inventory
+  return { save: left && { ...left, ...journey.carried, people: journey.people }, carried: { ...journey.carried, people: journey.people, done: Object.entries(journey.places).filter(([, p]) => p.done).map(([id]) => id) } };
 }
 // Do a place over: it's as if you'd just arrived, so you lose what you learned there and keep what you brought. You keep everything in your inventory, wherever it came from.
 export function startOver(journey, levelId) {

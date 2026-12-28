@@ -43,7 +43,7 @@ A small game that proves one idea: understanding a material is what gives you po
 | Pressing Start opens a map that shows only the places you know | Drafts approved 27 December 2026. Built, waiting for your playtest. The lake, the oasis and the ironworks can be visited so far |
 | Everyone's words go in one shared box. Pausing has three tabs: Game, Map and Powers | Drafts approved 27 December 2026. Built, waiting for your playtest. The memory, the stranger and the smith use it |
 | Progress is kept in the player's browser, and carries between places. The game asks the browser not to clear it, and the title says so when a browser refuses to save | You asked for it 27 December 2026. Built. It doesn't follow a player to another browser or device |
-| An inventory: how much of each material you carry, with a limit for each in `data/metrics.json` | You asked for it. Built 27 December 2026, waiting for your playtest. Nothing in the game can be collected or spent yet, so it shows nothing until a later milestone fills it. The limit of 20 each is ours, for you to confirm |
+| An inventory: how much of each material you carry. One total, in `data/metrics.json`, is shared by them all | You asked for it, and chose one total, on 27 December 2026. Built, waiting for your playtest. Nothing in the game can be collected or spent yet, so it shows nothing until a later milestone fills it. The total of 20 is a guess. Later, a menu will let the player set how it's split between materials |
 | Oxygen is learned from water weed, a bubble vent and a rusted anchor. Silicon is learned from sand, lightning glass and sandstone | Drafts approved 27 December 2026. A second reader checked the 18 facts, and you approved them 27 December 2026 |
 | Power buttons light up when they'd do something from where you stand | Agreed 27 December 2026 for the normal game. Built. A later hard mode won't light them: players have to know |
 | The three layers and powers below | Proposed. Playable, waiting for your playtest |
@@ -259,7 +259,7 @@ You approve facts, art and tools, judge the fun, and merge.
 
 - One save holds the whole trip, under `save/game` in the browser's `localStorage`: what you know, the people you chose, and how you left each place. Each test room has its own.
 - What you carry (powers, facts, scenes you've seen, and your inventory) goes everywhere. What you built or beat stays where it was.
-- `inventory` holds a count for each material's id. A save from before it was added starts with an empty one and loses nothing else. A count that isn't a whole number from 0 to the limit, or isn't for a material in the game, is dropped.
+- `inventory` holds a count for each material's id. A save from before it was added starts with an empty one and loses nothing else. A count that isn't a whole number, is below 0, or isn't for a material in the game is dropped. If the rest add up to more than the total, they're dealt out again, one of each in turn, until it's full. So small amounts are kept whole, and the big ones are cut.
 - Starting a place over keeps your whole inventory. Look at this again once a place has something to collect, or players could collect it twice.
 - A lesson, a question and a talk are saved halfway, and come back at the same spot with the same answers in the same order.
 - Finishing a place keeps it. You can walk round it again.

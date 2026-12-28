@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { createGame, readSave, SAVE_VERSION } from "../src/rules.js";
 import { newJourney, readJourney, fromOldSave, keepPlace, openPlace, startOver } from "../src/journey.js";
 import { playThrough } from "./player.mjs";
-import { read, list } from "./data.mjs";
+import { read, list, secondMaterial } from "./data.mjs";
 
 const metrics = read("metrics"), { start, places } = read("map"), first = read(`levels/${read("game").old_level}`), material = read(`materials/${first.material}`), talk = read("levels/speech_room");
 const still = { x: 0, z: 0 }, wait = (game, seconds, move = still) => { for (let t = 0; t < seconds; t += 1 / 60) game.step(1 / 60, move); return game.takeEvents(); };
@@ -86,44 +86,61 @@ test("leaving a quiz and starting it again doesn't count as a first try twice", 
 
 // ----- how much of each material you carry -----
 
-const caps = metrics.carry, ids = Object.keys(caps), open = (trip, levelData = first) => createGame({ levelData, material, metrics, ...openPlace(trip, levelData.id) }), reload = (trip) => readJourney(JSON.stringify(trip), start);
+const most = metrics.carry, ids = read("game").materials, game0 = (more = {}) => createGame({ levelData: first, material, materials: ids, metrics, ...more }), open = (trip, levelData = first) => game0({ levelData, ...openPlace(trip, levelData.id) }), reload = (trip) => readJourney(JSON.stringify(trip), start);
 
-test("every material has a limit on how much you can carry", () => {
-  assert.deepEqual([...ids].sort(), list("materials").sort()); for (const id of ids) assert.ok(Number.isInteger(caps[id]) && caps[id] > 0, id);
+test("there's one limit on what you carry, and the game knows every material", () => {
+  assert.ok(Number.isInteger(most) && most > 0); assert.deepEqual([...ids].sort(), list("materials").sort(), "data/game.json has to list them all");
 });
 
-test("you can't carry more than the limit, or spend what you don't have", () => {
-  const game = createGame({ levelData: first, material, metrics }), [a, b] = ids; assert.deepEqual(game.state.inventory, {}, "you start with nothing");
-  assert.equal(game.collect(a, 3), 3); assert.equal(game.collect(a), 1); assert.equal(game.collect(b, caps[b] + 5), caps[b], "only what fits"); assert.equal(game.collect(b), 0, "it's full"); assert.deepEqual(game.state.inventory, { [a]: 4, [b]: caps[b] });
-  assert.equal(game.spend(a, 5), false); assert.equal(game.state.inventory[a], 4, "all of it or nothing"); assert.equal(game.spend(a, 4), true); assert.equal(game.state.inventory[a], 0); assert.equal(game.spend(a), false);
-  for (const n of [0, -2, 1.5, NaN, Infinity, "2", null]) { assert.equal(game.collect(a, n), 0, `${n}`); assert.equal(game.spend(b, n), false, `${n}`); } for (const id of ["nothing", "toString", "__proto__"]) { assert.equal(game.collect(id), 0); assert.equal(game.spend(id), false); }
-  assert.deepEqual(game.state.inventory, { [a]: 0, [b]: caps[b] });
+test("all your materials share one limit, and you can't spend what you don't have", () => {
+  const game = game0(), [a, b, c] = ids; assert.deepEqual(game.state.inventory, {}, "you start with nothing");
+  assert.equal(game.collect(a, 3), 3); assert.equal(game.collect(a), 1); assert.equal(game.collect(b, most), most - 4, "only what fits"); for (const id of ids) assert.equal(game.collect(id), 0, "it's full, whatever you pick up"); assert.deepEqual(game.state.inventory, { [a]: 4, [b]: most - 4 });
+  assert.equal(game.spend(a, 5), false); assert.equal(game.state.inventory[a], 4, "all of it or nothing"); assert.equal(game.spend(a, 4), true); assert.equal(game.state.inventory[a], 0); assert.equal(game.spend(a), false); assert.equal(game.collect(c, 9), 4, "spending one makes room for another");
+  for (const n of [0, -2, 1.5, NaN, Infinity, "2", null]) { game.spend(c, 1); assert.equal(game.collect(a, n), 0, `${n}`); assert.equal(game.spend(b, n), false, `${n}`); game.collect(c, 1); } for (const id of ["nothing", "toString", "__proto__", null]) { assert.equal(game.spend(b, 1), true); assert.equal(game.collect(id), 0); assert.equal(game.spend(id), false); game.collect(b, 1); }
+  assert.deepEqual(game.state.inventory, { [a]: 0, [b]: most - 4, [c]: 4 });
 });
 
-test("the limit comes from the metrics, not the code", () => {
-  const game = createGame({ levelData: first, material, metrics: { ...metrics, carry: { something: 2 } } }); assert.equal(game.collect("something", 9), 2); assert.equal(game.collect(ids[0]), 0);
+test("the limit comes from the metrics, and a new material needs no number of its own", () => {
+  const game = game0({ materials: [...ids, "something"], metrics: { ...metrics, carry: 5 } }); assert.equal(game.collect("something", 3), 3); assert.equal(game.collect(ids[0], 9), 2);
+  const { material: other, level } = secondMaterial(first), alone = createGame({ levelData: level, material: other, metrics }); assert.equal(alone.collect(other.id, 2), 2, "the one a level teaches always counts");
 });
 
 test("your inventory comes back after a reload, goes with you, and survives starting a place over", () => {
-  const [a, b] = ids, game = createGame({ levelData: first, material, metrics }); game.collect(a, 3); game.collect(b, 7); const all = { [a]: 3, [b]: 7 };
+  const [a, b] = ids, game = game0(); game.collect(a, 3); game.collect(b, 7); const all = { [a]: 3, [b]: 7 };
   let trip = reload(keepPlace(newJourney(start), game.toSave())); assert.deepEqual(trip.carried.inventory, all); assert.equal(trip.places[first.id].inventory, undefined, "it's kept once, not in each place");
   assert.deepEqual(open(trip).state.inventory, all); const two = open(trip, second); assert.deepEqual(two.state.inventory, all); two.spend(a, 2);
   trip = reload(keepPlace(trip, two.toSave())); assert.deepEqual(open(trip).state.inventory, { [a]: 1, [b]: 7 }, "what you spent elsewhere stays spent");
   assert.deepEqual(open(reload(startOver(trip, first.id))).state.inventory, { [a]: 1, [b]: 7 });
-  assert.deepEqual(again(game, first, material).state.inventory, all, "a test room keeps its own"); // a room's save is a place's save, on its own
+  assert.deepEqual(game0({ save: readSave(JSON.stringify(game.toSave()), first.id) }).state.inventory, all, "a test room keeps its own"); // a room's save is a place's save, on its own
 });
 
 test("a save from before there was an inventory keeps everything, and starts with an empty one", () => {
-  const game = createGame({ levelData: first, material, metrics }); assert.equal(playThrough(game, {}).won, true); const now = keepPlace(newJourney(start), game.toSave()), old = structuredClone(now); old.schema_version = old.places[first.id].schema_version = 2; delete old.carried.inventory;
-  let trip = reload(old); assert.deepEqual(trip, now); const back = open(trip); assert.deepEqual(back.state.unlocked, ["block", "shape", "break"]); assert.ok(back.level.cells.some((c) => c.bridge)); assert.deepEqual(back.state.inventory, {});
+  const game = game0(); assert.equal(playThrough(game, {}).won, true); const now = keepPlace(newJourney(start), game.toSave()), old = structuredClone(now); old.schema_version = old.places[first.id].schema_version = 2; delete old.carried.inventory;
+  let trip = reload(old); assert.deepEqual({ ...trip, places: { [first.id]: { ...trip.places[first.id], schema_version: SAVE_VERSION } } }, now); const back = open(trip); assert.deepEqual(back.state.unlocked, ["block", "shape", "break"]); assert.ok(back.level.cells.some((c) => c.bridge)); assert.deepEqual(back.state.inventory, {});
   const two = open(trip, second); two.collect(ids[0], 2); trip = reload(keepPlace(trip, two.toSave())); assert.deepEqual(open(trip).state.inventory, { [ids[0]]: 2 }, "going back to a place from an old save emptied it"); assert.ok(open(trip).level.cells.some((c) => c.bridge));
   const { inventory, ...room } = game.toSave(); for (const v of [1, 2]) assert.deepEqual(readSave(JSON.stringify({ ...room, schema_version: v }), first.id).inventory, {}, `a room from version ${v}`);
 });
 
+test("what you carry survives a place whose save is older than the trip, or has no version", () => {
+  const game = game0(); game.collect(ids[0], 7); const now = keepPlace(newJourney(start), game.toSave()); assert.equal(now.schema_version, SAVE_VERSION);
+  for (const v of [1, 2, SAVE_VERSION, undefined, null, "2", 99]) {
+    const trip = structuredClone(now); trip.places[first.id].schema_version = v; const back = open(reload(trip)); assert.deepEqual(back.state.inventory, { [ids[0]]: 7 }, `version ${v}`);
+    assert.deepEqual(reload(keepPlace(reload(trip), back.toSave())).carried.inventory, { [ids[0]]: 7 }, `version ${v}, saved again`);
+  }
+});
+
 test("a count that makes no sense is dropped, and the rest of the save is kept", () => {
-  const [a, b] = ids, game = createGame({ levelData: first, material, metrics }); assert.equal(playThrough(game, {}).won, true); const good = keepPlace(newJourney(start), game.toSave());
-  const check = (inventory, want) => { const why = JSON.stringify(inventory), text = (o) => JSON.stringify(o).replace('"SPOILT"', why); for (const g of [open(readJourney(text({ ...good, carried: { ...good.carried, inventory: "SPOILT" } }), start)), createGame({ levelData: first, material, metrics, save: readSave(text({ ...game.toSave(), inventory: "SPOILT" }), first.id) })]) { assert.deepEqual(g.state.inventory, want, why); assert.deepEqual(g.state.unlocked, ["block", "shape", "break"], why); assert.ok(g.level.cells.some((c) => c.bridge), why); wait(g, 0.2); assert.equal(g.collect(b), 1, why); g.toSave(); } };
+  const [a, b] = ids, game = game0(); assert.equal(playThrough(game, {}).won, true); const good = keepPlace(newJourney(start), game.toSave());
+  const check = (inventory, want) => { const why = JSON.stringify(inventory), text = (o) => JSON.stringify(o).replace('"SPOILT"', why); for (const g of [open(readJourney(text({ ...good, carried: { ...good.carried, inventory: "SPOILT" } }), start)), game0({ save: readSave(text({ ...game.toSave(), inventory: "SPOILT" }), first.id) })]) { assert.deepEqual(g.state.inventory, want, why); assert.deepEqual(g.state.unlocked, ["block", "shape", "break"], why); assert.ok(g.level.cells.some((c) => c.bridge), why); wait(g, 0.2); assert.equal(g.collect(b), 1, why); g.toSave(); } };
   for (const v of [null, 5, "x", true, [], [3], {}]) check(v, {});
-  for (const v of [-1, 1.5, caps[a] + 1, 1e300, "3", null, {}, [2], true]) check({ [a]: v, [b]: 2 }, { [b]: 2 });
-  check({ nothing: 3, toString: 1, [a]: caps[a], [b]: 0 }, { [a]: caps[a], [b]: 0 }); check(JSON.parse('{"__proto__": 4}'), {});
+  for (const v of [-1, 1.5, "3", null, {}, [2], true]) check({ [a]: v, [b]: 2 }, { [b]: 2 });
+  check({ nothing: 3, toString: 1, constructor: 2, [a]: 6, [b]: 0 }, { [a]: 6, [b]: 0 }); check(JSON.parse('{"__proto__": 4}'), {});
+});
+
+test("a save with more than you can hold is cut down to fit, and never emptied", () => {
+  const [a, b, c] = ids, metrics10 = { ...metrics, carry: 10 }, fit = (inventory) => { const from = { ...game0().toSave(), inventory }, got = game0({ metrics: metrics10, save: readSave(JSON.stringify(from), first.id) }).state.inventory; assert.deepEqual(game0({ metrics: metrics10, carried: { inventory } }).state.inventory, got, "the same for a trip"); return got; };
+  assert.deepEqual(fit({ [a]: 5, [b]: 3, [c]: 2 }), { [a]: 5, [b]: 3, [c]: 2 }, "it fits, so nothing changes");
+  assert.deepEqual(fit({ [a]: 11 }), { [a]: 10 }); assert.deepEqual(fit({ [a]: 1e300, [b]: 2 }), { [a]: 8, [b]: 2 }, "small amounts are kept whole");
+  assert.deepEqual(fit({ [a]: 9, [b]: 1, [c]: 9 }), { [a]: 5, [b]: 1, [c]: 4 }); assert.deepEqual(fit({ [c]: 20, [b]: 20, [a]: 20 }), { [a]: 4, [b]: 3, [c]: 3 }, "what's left over goes to the first in the list");
+  assert.deepEqual(fit({ [a]: -1, [b]: 30, nothing: 50 }), { [b]: 10 }, "what's dropped takes up no room");
 });

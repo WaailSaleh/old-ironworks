@@ -4,6 +4,7 @@
   "intro": "Learn what things are made of. Then ask them to change.",
   "first_level": "lake",
   "old_level": "iron_01",
+  "materials": ["iron", "oxygen", "silicon"],
   "test_rooms": [
     {
       "level": "movement_room",

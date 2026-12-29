@@ -58,8 +58,8 @@ A small game that proves one idea: understanding a material is what gives you po
 | Carbon's powers | Decided 27 December 2026: Burn leaves charcoal. Bubble ignites it directly without external heat (revised 28 December). Mark leaves a trail you can jump back to, and holds one spot, on solid ground. Press makes one very hard point that cracks stone |
 | Sodium's powers | Decided 27 December 2026: Pebble is thrown. It fizzles on dry ground and bursts in water, and Bubble sets it off at once, even on dry ground (revised 28 December). Lamp lights the dark, with a cheap and a better version depending on the phone. Heat transfer is aimed, and needs no metal: you pull heat out of one thing and push it into something colder, such as cooling a hot gate to heat an enemy |
 | What the nine powers do | You approved what each does in a fight and what it gets you past, 27 December 2026. Conduct and Heat transfer stay separate: copper conducts heat better in place, while liquid sodium carries it by flowing, as a reactor coolant does |
-| Where the new levels are | Decided 27 December 2026: all three open from the oasis at once, in different directions and in any order. Sodium is a cold salt mine underground, copper is a mine or a power plant, and carbon is a volcano. All are roomy. A new level can need a power from another new material. Proposed, so any order still works: only side areas do, and the way to the end never does |
-| Enemies in the new levels | Decided 27 December 2026: each has its own, and none are reused. Copper has a lightning bug with copper wings, carbon a fire thrower, and sodium a water sprayer that sets off the sodium around you |
+| Where the new levels are | The bell yard opens the winding house, volcanic kiln and salt mine together. Each main path needs only the nine earlier powers and the lessons taught on that trip. Powers learned on either other trip can reveal side areas. |
+| Enemies in the new levels | Sparkwing dives in the winding house, the pitcher throws embers in the kiln, and Brineback sprays a marked lane in the salt mine. Its water lets a Pebble burst. |
 | The fire creature | Decided 27 December 2026: it's the Clinker once its armour has rusted off. Later it also appears in the dungeons drafted by a generator |
 | Two powers called Dash | Decided 27 December 2026: keep the name, and show which element each belongs to |
 | How powers fit on a phone | Decided 27 December 2026: up to five in the row, plus All. Look again after playing |
@@ -150,6 +150,7 @@ data/map.json              the places, where they are, and which one you start a
 data/people.json           who can speak, and their pictures
 data/levels/speech_room.json     a room for the box everyone's words go in
 data/levels/sodium_room.json     a room for the powers that sodium gives
+data/levels/mine.json            the dry shelf and the brine works
 data/levels/movement_room.json   a room for trying jumps, swimming and camera angles
 data/levels/power_room.json      a room with every power from the start
 data/levels/element_room.json    a room for the oxygen and silicon moves
@@ -400,11 +401,21 @@ What the code can't do yet, checked on 27 December 2026:
 
 ## Volcanic kiln playtest
 
-The bell yard opens the winding house and the volcanic kiln independently. The receiving rim teaches Mark and Press. The firing floor teaches Burn. These use the existing approved lessons. The glove's Bubble power lights cold charcoal in the game. It also bursts a Pebble on contact, including the last dry throw for four seconds. A direct throw into water still bursts. A real fire needs heat.
+The bell yard opens the winding house, volcanic kiln and salt mine independently. The receiving rim teaches Mark and Press. The firing floor teaches Burn. These use the existing approved lessons. The glove's Bubble power lights cold charcoal in the game. It also bursts a Pebble on contact, including the last dry throw for four seconds. A direct throw into water still bursts. A real fire needs heat.
 
 The kiln's story preview starts with the nine earlier powers. The practice preview and direct firing floor link each have all eighteen powers and their own save. The campaign carries discoveries, the fitted filter and the cup back to the bell yard. Fitting and pouring are separate saved actions. One hand pour leaves the pump idle. Keep the later powered start and answer separate.
 
 On 28 December 2026 the owner asked for the kiln to be merged once it was shown to be part of the story. `tests/story.test.mjs` checks that every place opens from the lake, and that Mina knows which trips you've made.
+
+## Salt mine playtest
+
+The cage joins two floors under the lake. On the dry shelf, rock salt teaches Lamp. Pale studs stay visible without it. Pairs point back along a walkable route around the pits. The melting cell teaches Heat transfer. Send the heat of the gate into the trough to reach the cage. Wire reaches a stack of refused night crossings. Taking the forms opens the stair back.
+
+The oil jar in the brine works teaches Pebble. The lamp rack bears the same wheel mark as the forms. Brineback's first spray lands wide and cannot hurt you. Later the tank swells and the striped fan follows you. Two square stops show that it has locked. Walk aside. Lure Brineback across the water and throw twice, swing when the valve opens, or walk past. Touch gives longer to move, a longer opening and longer-lived puddles. A raised Block intercepts the spray.
+
+Throw a Pebble into the permanent pool at the salt wall, or aim at a Bubble on the dry mark. Contact gives one burst. The pilot fire supplies heat to open the ice door. Confirm taking the sealed housing, then ride the hoist to the entrance. It is a discovery and takes no bag space. A full bag and an early win both leave the main route open.
+
+Use `?level=mine_story` for the nine starting powers and `?level=mine_trial` for all eighteen and the floor selector in Help. They retain separate saves, including after the hoist. The campaign uses the same floors. Version 4 saves with the yard finished gain the mine when the map opens.
 
 ## Story so far
 
@@ -413,8 +424,8 @@ Provisional wording from 28 December 2026, for the owner to change:
 - The dungeon doors broke open, and monsters took the road across the lake. That's why nobody crosses, and why Nura's crew can't come home.
 - The foundry sends guards for the ore, but not for the crew. The foundry isn't the old ironworks, which nobody works in.
 - Nura could leave with you. She stays because the rest of the crew can't.
-- The pump needs a drum from the winding house, a filter from the kiln, and power. The first two can be done in either order. Red grit in the pump points to the kiln.
+- The pump needs a drum from the winding house, a filter from the kiln, and power. The mine supplies a sealed housing. Bring the three parts back in any order. Red grit in the pump points to the kiln.
 - Nura can't tap back without her spanner, and finding it is optional. The later scene where she answers has to allow for that.
-- The story stops at the dark socket.
+- Mina wraps the housing in her bell cloth. The smith keeps it on his bench. They recognise loose and fitted parts separately. The story stops at the dark socket. There is no working battery yet.
 
 Provisional combat timings are in the pitcher section of the metrics file. During tracking the ring follows the player. A click and four teeth mark the last target. The ember lands once. During recovery the exposed diamond accepts Press or a sword. The two valve flags guard a quiet route. The player can leave the pitcher alive.

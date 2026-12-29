@@ -11,7 +11,7 @@ npm run level -- map my_place     # draws it with rulers, names, and the ground 
 npm run level -- play my_place    # plays a draft that isn't registered. Save the file and refresh the page
 npm start                 # play at http://127.0.0.1:8080/ (Node 22 or newer, nothing to install)
 npm test                  # rules, content and the build, about two seconds
-npm run same              # plays the rules from before the split beside the ones in src/, and names the first thing that differs. About two minutes
+npm run same              # checks every old recording against the pre-split rules and the new mine recordings against the mine baseline
 npm run playthrough       # plays the whole game in a real browser: desktop, phone upright, phone sideways, and with a made-up second material. Then the test rooms in the same three layouts, then npm run screens
 npm run screens           # opens every screen at 15 sizes and checks that buttons and words fit, then tries double taps and damaged saves. Give the script a folder to keep the pictures
 npm run secrets           # looks for keys and passwords in the whole history
@@ -58,6 +58,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `src/render/` | Drawing functions share `stage`. Ground, barriers, studies, actors, effects, camera and signs. `enemies/` holds enemy drawings |
 | `src/scenery.js` | Props, underwater study objects and moving water. Only for show |
 | `src/storeys.js` | Floor selection, landings and the parts of a save that stay on each floor |
+| `src/mine.js` | Studs, mine fittings, the dispatch window and the sealed case |
 | `src/works.js` | Moving machinery, lifts, shop fittings and the winding house exterior |
 | `src/currents.js` | Rails, coils, motors, doors, hooks, and the study objects that go with them. Only for show |
 | `src/roof.js` | The roof over a level with a `ceiling`. Only for show |
@@ -176,3 +177,11 @@ Use `data/levels/kiln.json` as a two-floor example. Run `node tools/level-review
 - `seen:` checks a local scene or a building discovery. `found:` checks a discovery carried from another building. A dialogue line can have `variants`, a list of objects with `seen` and `text`. The first matching line wins. Share a cutaway's `place` across consecutive beats to reuse its camera and renderer.
 - `prefer` lists the working powers to put first on a crowded row. The player's own order still wins. Preview links must have distinct save keys.
 - A lava rectangle uses a centre, width and depth in tiles. Keep the edges aligned with pit cells. A pitcher needs a bare enemy and a firing zone enclosing it. Put timings in the metrics file. Give players a safe approach and a solution that still works after the enemy is gone.
+
+## Checking the salt mine
+
+- Run `npm run level -- check mine` for both floors. Run `node tests/mine.mjs --dist` after a build to try the touch slots, both cage rides, reloading the housing choice and the hoist. Set `SHOTS` to a local folder for pictures. Run one browser playthrough at a time.
+- The story and all-powers previews are `?level=mine_story` and `?level=mine_trial`. A preview with `keep` retains completion until Start over. A finishing floor can set `hoist` with a destination floor and landing, and `end.hoist` for its button. Save the arrival on winning. The persistent done flag also applies to return visits, so it cannot trigger travel on its own.
+- The yard reads carried scene ids with `found:`. An installed part can be present before its level is finished. For a scene with `leave_after`, step away from the speaker before another scene with the same trigger. Keep rewards on the last choice of a scene that cannot be skipped.
+- Brineback uses the normal enemy and drawing registries. The zone is an inclusive rectangle. The striped warning, stops, hits and wet tiles all come from the same clipped fan. Never store its fan or temporary water in a save. Always leave a permanent solution.
+- `tests/mine-story.test.mjs` walks all six building orders with a full bag. `npm run same` needs full Git history. The original 306 runs keep their names and seeds and must cover all original events against `b0c7b40`. The old reader cannot load Brineback. Only mine runs use `667cc75`, the first reviewed mine rules including the blocked-spawn fix. Both groups run the same per-step checks and fail on a missing baseline or a difference. Keep that commit reachable. Use `npm run same -- --only mine` for a focused run.

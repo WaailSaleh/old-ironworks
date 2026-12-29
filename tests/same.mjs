@@ -16,7 +16,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { secondMaterial, written } from "./data.mjs";
 import { SCRIPTS } from "./same-runs.mjs";
 
-const BASE = "80e4316"; // the last commit before the rules were split
+const BASE = "b0c7b40"; // the last commit before the rules were split
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const given = (name) => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? null : process.argv[at + 1]; };
 

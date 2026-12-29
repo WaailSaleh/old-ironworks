@@ -1,13 +1,27 @@
 // Real phone controls, the return hoist and two independent previews.
 import assert from "node:assert/strict";
 import { openGame } from "../tools/browser.mjs";
+import { createGame } from "../src/rules.js";
+import { newJourney, keepPlace } from "../src/journey.js";
+import { read } from "./data.mjs";
+
+const shots = process.env.SHOTS ?? (process.argv[2]?.startsWith("-") ? null : process.argv[2]);
+function oldTrip() {
+  const map = read("map"), trip = newJourney(map.start);
+  trip.known = map.places.map(p => p.id).filter(id => id !== "mine");
+  trip.here = "yard";
+  const g = createGame({ levelData: read("levels/bell_yard"), metrics: read("metrics"), materials: read("game").materials,
+    carried: { unlocked: read("levels/mine").brings, seen: ["oasis.reveal", "bell_yard.gift", "bell_yard.mina", "bell_yard.rope", "bell_yard.pump", "bell_yard.promise"], inventory: { iron: 20 } } });
+  g.state.mode = "won";
+  return keepPlace(trip, g.toSave());
+}
 
 for (const [width, height] of [[390, 780], [568, 320]]) {
   const { page, load, tick, close, problems } = await openGame({ width, height, phone: true, level: "mine_story", dist: process.argv.includes("--dist") });
   page.setDefaultTimeout(15000);
   const tap = async selector => { await page.locator(selector).tap(); await tick(6, true); };
   const shot = async name => {
-    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/" + name + "-" + width + ".png", scale: "css" });
+    if (shots) await page.screenshot({ path: shots + "/" + name + "-" + width + ".png", scale: "css" });
   };
   const walk = async (...points) => {
     await page.evaluate(points => {
@@ -90,6 +104,26 @@ for (const [width, height] of [[390, 780], [568, 320]]) {
     await tap("#play"); await page.evaluate(() => { game.act.skip(); window.dispatchEvent(new Event("pagehide")); }); await tick(40,true);
     await tap(".all"); assert.equal(await page.locator(".sheet .cell").count(),18); await tap(".all");
     assert.deepEqual(await page.evaluate(() => ["game","mine_story","mine_trial"].map(k => JSON.parse(localStorage.getItem("save/"+k))?.unlocked.length ?? 0)),[0,12,18]);
+    // An older, finished yard gains a seventh pin. The story and practice saves must stay separate.
+    await page.evaluate(trip => localStorage.setItem("save/game", JSON.stringify(trip)), oldTrip());
+    await page.goto(new URL("/", trial).href);
+    await page.waitForFunction(() => window.game); await page.evaluate(() => game.pause());
+    await tap("#play");
+    await page.locator('.map-screen [data-place="mine"]').tap();
+    const pins = page.locator(".map-screen .pin");
+    assert.equal(await pins.count(), 7);
+    assert.ok(await pins.evaluateAll(nodes => {
+      const rects = nodes.map(el => el.getBoundingClientRect());
+      return rects.every((a,i) => rects.slice(i+1).every(b => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+    }));
+    await shot("map");
+    await page.locator(".map-screen .main").tap();
+    await page.waitForFunction(() => window.game?.level.id === "mine");
+    await floor(0);
+    assert.equal(await page.evaluate(() => game.state.inventory.iron), 20);
+    assert.equal(await page.evaluate(() => game.state.unlocked.length), 9);
+    assert.equal(await page.evaluate(() => game.state.seen.includes("mine.housing")), false);
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("save/mine_story")).done), true);
     assert.deepEqual(problems,[]);
     console.log("PASSED: mine, both rides, hoist, separate saves, muted", width, height);
   } catch (error) {

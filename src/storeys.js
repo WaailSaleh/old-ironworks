@@ -15,7 +15,7 @@ export function storey(source, save, preview, id) {
     level.powers = preview.powers ?? source.brings;
   }
   if (source.upper) {
-    level.building = { floor: index, focus: level.lesson, practice: level.practice, names: levels.map(f => f.deck), visits: levels.flatMap(f => f.scenes.filter(s => s.find).map(s => [s.id, s.find])), express: !!preview?.express };
+    level.building = { floor: index, focus: level.lesson, prefer: level.prefer, practice: level.practice, names: levels.map(f => f.deck), visits: levels.flatMap(f => f.scenes.filter(s => s.find).map(s => [s.id, s.find])), express: !!preview?.express };
   }
   return level;
 }

@@ -1,5 +1,6 @@
 // Moving machinery for the three landings. Batch the fixed timber and metalwork
 // by finish so discovering a large room doesn't cost a draw call for every bolt.
+import { kilnWorks } from "./kiln.js";
 import * as THREE from "../vendor/three/three.min.js";
 
 const ink = "#292438", steel = "#475169", plate = "#829299", rivet = "#ffd483", oak = "#905139", board = "#cb7840", deep = "#472c37", red = "#c44332", paint = "#287477", light = "#ffcd69";
@@ -62,6 +63,7 @@ export function workshop({scene, level, yOf, cellAt, moving, seen}) {
     for(let i=0;i<5;i++) beam(g,x+.1+i*.15,y+.85-i*.04,z,.16,.63-i*.078,.07,i===1?rivet:c);
   }
   const kinds = {
+    ...kilnWorks({scene, level, yOf, moving, seen, beam, wheel, group, cellAt}),
     headframe(g,p) {
       for(const s of [-1,1]) {
         girder(g,s*4.6,0,0,1.25,9.1);

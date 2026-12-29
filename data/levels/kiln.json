@@ -1,0 +1,440 @@
+{
+  "schema_version": 1,
+  "id": "kiln",
+  "title": "The volcanic kiln",
+  "intro": "Ash falls on an empty time board. Follow the cold channel down.",
+  "material": "carbon",
+  "glove": true,
+  "holds": ["iron"],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "P": "player",
+    "X": "exit",
+    "E": "enemy",
+    "h": "hollow",
+    "s": "plug",
+    "t": "timber",
+    "o": "pit",
+    "|": "shutter",
+    "v": "graphite vein",
+    "d": "rough diamond",
+    "l": "charred log"
+  },
+  "deck": "1 · Receiving rim",
+  "practice": [
+    "Brass ring · Leave a Mark before dropping down to the diamond.",
+    "Hollow · Find the lost token at the south end. Check it in at the time board.",
+    "East cage · Follow the blue channel. The short way needs the token."
+  ],
+  "lesson": "mark",
+  "brings": ["bubble","stream","drift","root","dash","burst","block","shape","break"],
+  "height_unit": 0.7,
+  "look": "kiln",
+  "enemy_armour": false,
+  "props": [
+    {"kind":"lava","x":4,"z":2.5,"w":6,"d":3},
+    {"kind":"lava","x":4,"z":16,"w":6,"d":4},
+    {"kind":"lava","x":24.5,"z":3.5,"w":3,"d":5},
+    {"kind":"lava","x":24.5,"z":15.5,"w":3,"d":5},
+    {"kind":"lava","x":31.5,"z":16,"w":5,"d":4},
+    {"kind":"kilnEngine","x":4.5,"z":4.7},
+    {"kind":"worksLamp","x":2,"z":7.3},
+    {"kind":"worksLamp","x":8.6,"z":6.5},
+    {"kind":"dockFlag","x":9.1,"z":11.6},
+    {"kind":"anchorRing","x":8.95,"z":9.5},
+    {"kind":"anchorRing","x":14.5,"z":12.45,"token":true,"taken":"kiln.token"},
+    {"kind":"worksBench","x":12.2,"z":2},
+    {"kind":"cargo","x":16,"z":16},
+    {"kind":"manifold","x":20.2,"z":2},
+    {"kind":"timeBoard","x":24.65,"z":7},
+    {"kind":"kilnEngine","x":31,"z":2.4},
+    {"kind":"cage","x":31.5,"z":9.5,"up":false},
+    {"kind":"worksLamp","x":30.4,"z":12.5},
+    {"kind":"kettle","x":21,"z":15},
+    {"kind":"swingSign","x":26.6,"z":5.7},
+    {"kind":"rill","x":23.9,"z":11.7,"plug":[22,9]},
+    {"kind":"hooks","x":12.2,"z":1.36},
+    {"kind":"hooks","x":21,"z":14.35},
+    {"kind":"orders","x":6.68,"z":5.12}
+  ],
+  "scenes": [
+    {
+      "id": "kiln.ash",
+      "when": "arrive",
+      "lines": [
+        {"text":"Three strokes of the ram. A pause. Ash settles on a row of empty coat hooks."},
+        {"text":"A work order flaps on the rail. “Bell yard. One sealed filter. Hold for the last cage.”"},
+        {"text":"The brass ring marks the drop. A return ticket lies somewhere below it."}
+      ],
+      "camera": {"x":5.9,"y":5.85,"z":7.8,"far":16,"tilt":32,"upright":{"far":20.8}}
+    },
+    {
+      "id": "kiln.token",
+      "when": "by:14.5,12.45,1.5",
+      "lines": [
+        {"text":"A brass disc sits in the dust. A thumb has rubbed the number away."},
+        {"text":"One square hole. The same shape as the empty hook on the time board beyond the plug."}
+      ],
+      "find": "1 · Last shift token",
+      "needs": []
+    },
+    {
+      "id": "kiln.board",
+      "when": "by:24.65,7,1.5",
+      "lines": [
+        {"text":"The last peg is bare. A short chain runs from it to the cage shutter.","who":null,"choices":["Hang up the brass disc."]},
+        {"text":"One last worker home. The shutter lifts and the short passage opens.","cue":"woodKnock"}
+      ],
+      "find": "1 · Clocked out",
+      "needs": ["seen:kiln.token"],
+      "opens": [[27,9],[27,10]]
+    },
+    {
+      "id": "kiln.stamp",
+      "when": "by:12.2,2,1.5",
+      "lines": [
+        {"text":"The last line on the punch reads “Passengers”. Someone has filed the letters flat."},
+        {"text":"The cuttings have been swept into a little paper boat."}
+      ],
+      "find": "1 · The missing name",
+      "needs": []
+    },
+    {
+      "id": "kiln.hook",
+      "when": "by:21,15,1.5",
+      "lines": [
+        {"text":"Three hooks, two bowls. The third hook comes free with a twist."},
+        {"text":"A paper label says “Return to the cook when the road opens.”"}
+      ],
+      "find": "1 · Spare lunch hook",
+      "needs": []
+    },
+    {
+      "id": "kiln.cold",
+      "when": "plug",
+      "lines": [{"text":"Cold water threads the newly opened channel. The cage brake lets go."}],
+      "camera": {"x":24,"y":5.35,"z":10,"far":14,"tilt":32,"upright":{"far":18.2}}
+    }
+  ],
+  "patches": [
+    {"id":"turnings","name":"Ram filings","area":[4,11,5,12],"stock":{"iron":5}},
+    {"id":"dust","name":"Black seam","area":[12,15,13,16],"stock":{"carbon":6}}
+  ],
+  "lifts": [{"to":1,"up":false,"forward":true,"label":"Descend to firing floor","by":[31.5,9.5,1.5],"land":[31.5,9.5]}],
+  "exit_needs": "plug",
+  "goals": [
+    {"until":"power:mark","text":"Study the graphite vein by the ram.","mark":[5,8]},
+    {"until":"marked","text":"Leave a Mark on the rim near the brass ring, then drop east.","mark":[8,9],"past":["power:press"]},
+    {"until":"power:press","text":"Find the rough diamond at the bottom. There’s a token to its south.","mark":[14,8]},
+    {"until":"!marked","text":"Use Mark again to return to the rim.","mark":[14,8],"needs":["in:10,4,17,13"]},
+    {"until":"plug","text":"Go round the hollow. Press the stone blocking the cold channel.","mark":[22,9]},
+    {"until":"exit","text":"The cage is east. Go round the north end or hang your token at the board.","mark":[31,9]}
+  ],
+  "ground": [
+    "###################################",
+    "#oooooo#...........#..#ooo........#",
+    "#oooooo#...........#..#ooo........#",
+    "#oooooo#...........#..#ooo........#",
+    "#......#..hhhhhhhh.#..#ooo........#",
+    "#......#..hhhhhhhh.#..#ooo.#......#",
+    "#.........hhhhhhhh.#..#....#......#",
+    "#.........hhhhhhhh....#....#......#",
+    "#....v....hhhhdhhh....s....#......#",
+    "#..P......hhhhhhhh....s....|...X..#",
+    "#.........hhhhhhhh....s....|......#",
+    "#.........hhhhhhhh....#....#......#",
+    "#......#..hhhhhhhh.#..#....#......#",
+    "#......#..hhhhhhhh.#..#ooo.#......#",
+    "#oooooo#...........#..#ooo.#.ooooo#",
+    "#oooooo#...........#..#ooo.#.ooooo#",
+    "#oooooo#...........#..#ooo.#.ooooo#",
+    "#oooooo#...........#..#ooo.#.ooooo#",
+    "###################################"
+  ],
+  "height": [
+    "88888888888888888888888888888888888",
+    "88888888888888888888888888888888888",
+    "88888888888888888888888888888888888",
+    "88888888888888888888888888888888888",
+    "88888888881111111188888888888888888",
+    "88888888881111111188888888888888888",
+    "88888888881111111188888888888888888",
+    "88888888881111111188888888888888888",
+    "88888888881111111188888888888888888",
+    "88888888881111111188888888888888888",
+    "88888888881111111188888888888888888",
+    "88888888881111111188888888888888888",
+    "88888888881111111188888888888888888",
+    "88888888881111111188888888888888888",
+    "88888888888888888888888888888888888",
+    "88888888888888888888888888888888888",
+    "88888888888888888888888888888888888",
+    "88888888888888888888888888888888888",
+    "88888888888888888888888888888888888"
+  ],
+  "gathering": {
+    "labels": {"carbon":"Carbon"},
+    "hint": "The glove separates the flecks from the ash.",
+    "bag": "Bag",
+    "back": "Back",
+    "take": "Take",
+    "fits": "fits",
+    "gone": "Taken",
+    "full": "Bag full",
+    "choose": "Choose a material",
+    "refill": "Leave the kiln and come back for more.",
+    "swap": "Switch to",
+    "action": "Gather",
+    "blade": "Swing",
+    "tool": "Glove",
+    "weapon": "Sword",
+    "keys": "Move with the stick or WASD. All shows your powers. Use the prompt or E at a lift. Open Help for the floor log."
+  },
+  "lines": {
+    "wake": "Cinder pitcher. Move when the teeth lock. Press or swing when the mask opens.",
+    "enemy_down": "The pitcher goes quiet. A brass stamp rolls out.",
+    "empty": "Look for flecks in the floor by the bins.",
+    "glove": "Gather from a flecked patch.",
+    "sword": "Sword ready. Swing when you are close.",
+    "taken": "Took {count} {name}. Bag space left: {left}.",
+    "full": "Your bag is full. Nothing was taken.",
+    "rescued": "Back on solid ground.",
+    "closed": "Take the sealed filter to the east landing first.",
+    "clang": "Wait for the mask to lift. Strike the bright diamond.",
+    "hollow": "There's no way up from there. Leave a mark first.",
+    "back": "Back where you left your mark.",
+    "split": "The plug splits. Water runs down the blue groove.",
+    "uncover": "The mask jams open. Swing now.",
+    "glow": "The ember leaves a glow. Bubble can light even cold charcoal.",
+    "kindle": "Bubble lights the charcoal, even on cold stone.",
+    "burned": "The charred timber is gone.",
+    "brace": "It bounced right off you.",
+    "toodark": "A kettle in the dark. Come back with Lamp to see the bunk.",
+    "dimmed": "Your lamp fades as you leave the bunk.",
+    "lost": "The red kerb marks the edge of the lava.",
+    "dud": "Quick, send a bubble to the Pebble."
+  },
+  "end": {
+    "title": "The star in the cup",
+    "label": "At the oasis",
+    "proved": "The filter is fitted. One scoop came through by hand. The pump still needs power."
+  },
+  "upper": [
+    {
+      "deck": "2 · Firing floor",
+      "lesson": "burn",
+      "brings": ["bubble","stream","drift","root","dash","burst","block","shape","break","mark","press"],
+      "height_unit": 0.45,
+      "practice": [
+        "Dry bench · Use Burn on stone near the boards, then Bubble on the charcoal.",
+        "North and south · Close both vents for a sheltered approach.",
+        "Beyond the boards · Bring a Lamp to the bunk in the southeast."
+      ],
+      "pitcher": {"zone":[14,6,22,14]},
+      "props": [
+        {"kind":"lava","x":4,"z":4,"w":6,"d":6},
+        {"kind":"lava","x":4,"z":17,"w":6,"d":6},
+        {"kind":"lava","x":13,"z":8,"w":4,"d":2},
+        {"kind":"lava","x":13,"z":14,"w":4,"d":2},
+        {"kind":"lava","x":18.5,"z":2,"w":13,"d":2},
+        {"kind":"lava","x":18.5,"z":19,"w":13,"d":2},
+        {"kind":"lava","x":31,"z":2,"w":10,"d":2},
+        {"kind":"cage","x":3.5,"z":10.5,"up":true},
+        {"kind":"worksLamp","x":6,"z":7.7},
+        {"kind":"worksBench","x":8.55,"z":6.8},
+        {"kind":"dockFlag","x":9,"z":12.6},
+        {"kind":"valve","x":12.4,"z":4.7,"closed":"kiln.north"},
+        {"kind":"valve","x":12.4,"z":16.5,"closed":"kiln.south"},
+        {"kind":"kilnEngine","x":21.4,"z":3.8},
+        {"kind":"manifold","x":21,"z":16.45},
+        {"kind":"worksLamp","x":24,"z":7.2},
+        {"kind":"worksLamp","x":26.7,"z":12.75},
+        {"kind":"kilnEngine","x":32.4,"z":3.75},
+        {"kind":"filterKit","x":30.5,"z":9.45,"taken":"kiln.take"},
+        {"kind":"cargo","x":33.8,"z":7.5},
+        {"kind":"kettle","x":33.7,"z":18.1},
+        {"kind":"bunk","x":31.65,"z":18.15},
+        {"kind":"swingSign","x":34.5,"z":11.75},
+        {"kind":"hooks","x":31.5,"z":14.1},
+        {"kind":"orders","x":29.1,"z":7.43}
+      ],
+      "lifts": [{"to":0,"up":true,"forward":false,"label":"Rise to the rim","by":[3.5,10.5,1.5],"land":[3.5,10.5]}],
+      "patches": [
+        {"id":"fuel","name":"Coal bin","area":[8,14,9,15],"stock":{"carbon":8}},
+        {"id":"spares","name":"Spare parts","area":[27,5,28,6],"stock":{"iron":5}}
+      ],
+      "dark_areas": [[27,16,35,19]],
+      "scenes": [
+        {
+          "id": "kiln.below",
+          "when": "arrive",
+          "lines": [
+            {"text":"The log is cold. An old glove has left two diagrams in the soot. A heap of charcoal, then a bubble."},
+            {"text":"Two red valve flags stand up beyond the bench. A sketch shows a covered lane between them."}
+          ],
+          "camera": {"x":7,"y":2.35,"z":9,"far":16,"tilt":32,"upright":{"far":20.8}}
+        },
+        {
+          "id": "kiln.north",
+          "when": "by:12.4,4.7,1.5",
+          "lines": [
+            {"text":"A rag is tied round the hot wheel. The north flag shudders.","who":null,"choices":["Close the valve."]},
+            {"text":"The flag drops. The pipe stops shaking.","cue":"woodKnock"}
+          ],
+          "find": "2 · North vent",
+          "needs": []
+        },
+        {
+          "id": "kiln.south",
+          "when": "by:12.4,16.5,1.5",
+          "lines": [
+            {"text":"A rag is tied round the hot wheel. The south flag shudders.","who":null,"choices":["Close the valve."]},
+            {"text":"The flag drops. The pipe stops shaking.","cue":"woodKnock"}
+          ],
+          "find": "2 · South vent",
+          "needs": []
+        },
+        {
+          "id": "kiln.shelter",
+          "when": "seen:kiln.north",
+          "lines": [{"text":"The last hiss dies away. The shutter rises on a sheltered firing lane to the north."}],
+          "find": "2 · Covered lane",
+          "needs": ["seen:kiln.south","seen:kiln.north"],
+          "opens": [[18,4],[18,5]],
+          "pin": [18.5,4.8]
+        },
+        {
+          "id": "kiln.seal",
+          "when": "by:19.5,10.5,1.5",
+          "lines": [
+            {"text":"A little stamp has dropped out of the mask. It leaves a sunburst in the ash."},
+            {"text":"The same mark is pressed into the filter’s seal."},
+            {"text":"You press the stamp onto your glove. The mark will pick out your cup in the yard."}
+          ],
+          "find": "2 · Pitcher’s stamp",
+          "needs": ["enemy"]
+        },
+        {
+          "id": "kiln.bunk",
+          "when": "by:31.7,18,1.5",
+          "lines": [
+            {"text":"Two handprints on the bunk. One broad and scarred, the other just as wide, with much shorter fingers."},
+            {"text":"You roll up the paper stencil for the smith."}
+          ],
+          "find": "2 · Smith’s stencil",
+          "needs": ["power:lamp"]
+        },
+        {
+          "id": "kiln.take",
+          "when": "by:30.5,9.5,1.8",
+          "lines": [
+            {"text":"A spare filter sits in a cloth sleeve. The seal is whole.","who":null,"choices":["Lift the filter by its frame."]},
+            {"text":"It locks onto the outside of the glove. A chalk arrow points to the east landing."}
+          ]
+        },
+        {
+          "id": "kiln.fit",
+          "when": "by:34.5,10.5,1.6",
+          "lines": [
+            {"text":"I kept the grit. See these little red stones? They came all the way from the kiln.","who":"mina"},
+            {"text":"Mina holds the bracket still.","who":null,"choices":["Fit the new filter."]},
+            {"text":"The catch closes. Mina sets a dented cup beneath it.","cue":"woodKnock"}
+          ],
+          "needs": ["seen:kiln.take"],
+          "place": "filter_star"
+        },
+        {
+          "id": "kiln.pour",
+          "when": "seen:kiln.fit",
+          "lines": [
+            {
+              "text": "Just one scoop of that cloudy water. I want to see if it’s still there.",
+              "who": "mina",
+              "choices": ["Pour one scoop by hand."]
+            }
+          ],
+          "place": "filter_star"
+        },
+        {
+          "id": "kiln.return",
+          "when": "seen:kiln.pour",
+          "lines": [
+            {"text":"A thin stream runs clear, then stops. A brass star shines at the bottom of the cup."},
+            {"text":"Mum punched that out of an old ticket. I thought I’d lost it.","who":"mina"},
+            {"text":"We’ll leave the cup here. She’ll know it’s mine.","who":"mina"},
+            {
+              "text": "The drum brackets are empty and the socket is dark. Nura still has the spare drum.",
+              "variants": [{"seen":"winding_house.return","text":"The drum is in place. With the filter fitted, only the dark socket keeps the pump still."}]
+            }
+          ],
+          "place": "filter_star"
+        }
+      ],
+      "exit_needs": "seen:kiln.return",
+      "goals": [
+        {"until":"power:burn","text":"Study the charred log behind the stone baffle.","mark":[7,9]},
+        {
+          "until": "timber",
+          "text": "Dodge when the ring locks. Bait an ember onto charcoal or Press the open mask.",
+          "mark": [19,10],
+          "past": ["column:23","enemy","seen:kiln.shelter"]
+        },
+        {"until":"timber","text":"Use Burn beside the boards, then Bubble on the cold charcoal.","mark":[25,10]},
+        {"until":"seen:kiln.take","text":"Take the sealed filter from the bench.","mark":[30,9]},
+        {"until":"seen:kiln.return","text":"Take the east landing back to Mina.","mark":[34,10]},
+        {"until":"exit","text":"Walk into the light.","mark":[34,10]}
+      ],
+      "ground": [
+        "#####################################",
+        "#oooooo#....ooooooooooooo#oooooooooo#",
+        "#oooooo#....ooooooooooooo#oooooooooo#",
+        "#oooooo#..........#......#...#......#",
+        "#oooooo#..........|......#...#......#",
+        "#oooooo#..........|......#...#......#",
+        "#oooooo#..#.......#......#...#......#",
+        "#.........#oooo..........#...#......#",
+        "#.........#oooo..........#..........#",
+        "#......l..#..............t..........#",
+        "#..P...............E.....t........X.#",
+        "#........................t..........#",
+        "#.........#..............#..........#",
+        "#......#..#oooo..........###..#######",
+        "#oooooo#..#oooo..........#..........#",
+        "#oooooo#..#.......#......#..........#",
+        "#oooooo#..........#......##.........#",
+        "#oooooo#..........#......##.........#",
+        "#oooooo#....ooooooooooooo##.........#",
+        "#oooooo#....ooooooooooooo##.........#",
+        "#####################################"
+      ],
+      "height": [
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444444444444444",
+        "4444444444444444444444444445555555554",
+        "4444444444444444444444444446666666664",
+        "4444444444444444444444444446666666664",
+        "4444444444444444444444444446666666664",
+        "4444444444444444444444444444444444444"
+      ],
+      "marked_lessons": [],
+      "prefer": ["press","burn","bubble","lamp"]
+    }
+  ],
+  "marked_lessons": ["press"],
+  "prefer": ["press","mark","bubble"]
+}

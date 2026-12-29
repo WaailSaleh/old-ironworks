@@ -62,6 +62,9 @@
     {"kind":"trough","x":21.25,"z":4.5},
     {"kind":"pump","x":24.7,"z":4.5},
     {"kind":"flywheel","x":24.0,"z":5.2,"appears":"winding_house.return","still":true},
+    {"kind":"filterKit","x":22.85,"z":5.2,"appears":"kiln.fit","fitted":true},
+    {"kind":"starCup","stamp":"kiln.seal","x":22.400000000000002,"z":5.720000000000001,"appears":"kiln.pour"},
+    {"kind":"handPrint","x":23.270000000000003,"z":5.57,"appears":"kiln.bunk"},
     {"kind":"signpost","x":28.95,"z":5.15},
     {"kind":"reeds","x":18,"z":2.55,"size":5},
     {"kind":"reeds","x":24,"z":2.5,"size":6},
@@ -81,6 +84,8 @@
     {"until":"exit","text":"Head east to the signpost.","mark":[29,6]}
   ],
   "scenes": [
+    {"id":"bell_yard.star","when":"by:14.6,5.05,2.05","needs":["done:kiln"],"lines":[{"who":"mina","text":"You can still see the star. Mum’s got a spare drum at the winding house.","variants":[{"seen":"winding_house.return","text":"The drum and filter are both here. I’m saving the cup for Mum."}]}]},
+    {"id":"bell_yard.print","when":"by:4.5,4.65,2.15","needs":["found:kiln.bunk"],"lines":[{"text":"You lay the stencil over the smith’s palm. The shorter fingers fit."},{"who":"smith","text":"My first shift. Dad traced both our hands so they’d give me gloves that fit."}]},
     {"id":"bell_yard.gift","when":"by:4.5,4.65,2.15","camera":{"x":4.6,"y":2.55,"z":5,"far":13,"tilt":27,"upright":{"far":18.46}},"lines":[{"who":"smith","text":"You shaped the iron at the old works. I thought I’d never see another alchemist."},{"text":"The smith takes a worn glove out of his apron. He tightens the strap twice."},{"who":"smith","text":"Made it for bigger hands. Try the dark sand by the ditch. There’s iron in it."},{"who":"smith","text":"That little bell you hear every evening? Go and ask Mina who she’s calling."}]},
     {"id":"bell_yard.mina","when":"by:14.6,5.05,2.05","needs":["seen:bell_yard.gift"],"camera":{"x":15.5,"y":2.55,"z":5.15,"far":14,"tilt":27,"upright":{"far":19.88}},"lines":[{"text":"A girl stands on a crate. She has wrapped a strip of cloth round the handle of a little brass bell."},{"text":"Two small rings. Across the lake, nothing.","cue":"littleBell"},{"who":"mina","text":"Mum used to tap her spanner on the rail. Twice, so I knew she’d heard me."},{"who":"mina","text":"She fixes the wagons. The guards bring the ore through, but they leave Mum and her crew over there."},{"who":"mina","text":"I think mine’s too quiet. Can you reach the big rope?"}]},
     {"id":"bell_yard.rope","when":"by:17.85,4.8,1.95","needs":["seen:bell_yard.mina"],"camera":{"x":17.35,"y":2.55,"z":4.85,"far":12,"tilt":27,"upright":{"far":17.04}},"lines":[{"text":"The rope is stiff with sand.","choices":["Pull the rope."]},{"text":"One wooden knock. The brass bell hangs still.","cue":"woodKnock"},{"who":"mina","text":"The water used to turn that wheel. Where’s it all gone?"}]},
@@ -89,5 +94,5 @@
   ],
   "lines": {"wake":"Switch to the sword, step aside and swing.","enemy_down":"The path is clear. Explore or walk into the light.","empty":"Try the dark sand by the ditch.","glove":"Gather iron from the dark sand.","sword":"Sword ready. Swing when you are close.","taken":"Took {count} {name}. Bag space left: {left}.","full":"Your bag is full. Nothing was taken.","closed":"Mina is waiting by the bell."},
   "gathering": {"labels":{"silicon":"Sand"},"hint":"The glove separates silicon from sand.","bag":"Bag","back":"Back","take":"Take","fits":"fits","gone":"Taken","full":"Bag full","choose":"Choose a material","refill":"Leave the yard and come back for more.","swap":"Switch to","action":"Gather","blade":"Swing","tool":"Glove","weapon":"Sword","keys":"Move with the stick or WASD. Swap beside Swing or press X. Gather with V or tap a patch. Use powers from their buttons."},
-  "end": {"title":"The second knock","label":"Mina’s lead","proved":"Find Nura at the winding house. The pump needs a drum, a clean filter and power."}
+  "end": {"title":"The second knock","label":"Mina’s lead","proved":"The cable leads to Nura’s winding house. Follow the ash to the kiln for a spare filter."}
 }

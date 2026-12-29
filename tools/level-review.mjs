@@ -59,6 +59,32 @@ export function review(source, setup = read("game")) {
       const level = parseLevel(data, material), result = checkLevel(level, metrics);
       if (!result.ok) error("route failed " + JSON.stringify(result));
       const lessons = level.studies.map(s => s.layer.power);
+      for (const lesson of data.marked_lessons ?? []) {
+        if (!lessons.includes(lesson)) error("marked lesson missing: " + lesson);
+      }
+      if (data.pitcher) {
+        const zone = data.pitcher.zone;
+        const home = level.enemies[0];
+        if (!point(zone,4) || !inside(level,zone) || !inside(level,zone.slice(2)) ||
+            home.x < zone[0] || home.x >= zone[2]+1 || home.z < zone[1] || home.z >= zone[3]+1) {
+          error("pitcher outside its firing zone");
+        }
+      }
+      for (const s of level.scenes.filter(s => s.find)) {
+        const pin = s.pin ?? (s.when.startsWith("by:") && s.when.slice(3).split(",").map(Number).slice(0,2));
+        if (!point(pin,2) || !inside(level,pin)) error("missing or invalid discovery pin for " + s.id);
+      }
+      for (const p of level.props.filter(p => p.kind === "lava")) {
+        const x = p.x-p.w/2, z = p.z-p.d/2;
+        if (![x,z,p.w,p.d].every(Number.isInteger) || p.w<1 || p.d<1 ||
+            !inside(level,[x,z]) || !inside(level,[x+p.w-1,z+p.d-1])) {
+          error("invalid lava rectangle at " + [p.x,p.z]);
+          continue;
+        }
+        for(let a=x;a<x+p.w;a++) for(let b=z;b<z+p.d;b++) {
+          if(cell(level,[a,b]).kind !== "pit") error("lava covers walkable terrain or a wall at " + [a,b]);
+        }
+      }
       if (data.lesson && !lessons.includes(data.lesson)) error("missing lesson " + data.lesson);
       summary.push({ floor: prefix, size: level.cols + "x" + level.rows, learn: result.order.join(" / "),
         lifts: level.lifts.map(l => l.to + 1).join(", "), finds: level.scenes.filter(s => s.find).length });
@@ -72,9 +98,9 @@ export function review(source, setup = read("game")) {
       const powers = new Set([...level.given, ...level.brings, ...result.order]);
       const seen = visit(level, metrics, powers, cell(level, [level.start.x, level.start.z]));
       const stops = new Set();
-      for (const [index, { to, land, by, up }] of level.lifts.entries()) {
-        // The runtime treats "up" as a forward, gated trip, even on a descent.
-        if (!!up !== (to > i)) error("wrong lift direction to floor " + (to + 1));
+      for (const [index, { to, land, by, up, forward }] of level.lifts.entries()) {
+        // A descent can be a gated forward trip. Older buildings infer this from up.
+        if (!!(forward ?? up) !== (to > i)) error("wrong lift direction to floor " + (to + 1));
         if (!Number.isInteger(to) || !floors[to] || to === i || stops.has(to)) error("invalid or ambiguous lift target " + to);
         else if (!floors[to].lifts?.some(l => l.to === i)) error("missing return lift on floor " + (to + 1));
         stops.add(to);

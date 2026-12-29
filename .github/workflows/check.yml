@@ -71,6 +71,7 @@ jobs:
           - { name: second material, args: "--second-material" }
           - { name: desktop build, args: "--dist" }
           - { name: winding house, script: tests/winding.mjs }
+          - { name: volcanic kiln, script: tests/kiln.mjs }
           - { name: bell yard, script: tests/yard.mjs }
           - { name: glove room, script: tests/glove.mjs }
           - { name: movement room, args: "--level movement_room" }

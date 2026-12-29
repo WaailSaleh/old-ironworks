@@ -165,6 +165,8 @@ function floorGuide(game, act) {
   const square=(x,z,c,w=1)=>{g.fillStyle=c;g.fillRect(x*unit,z*unit,w*unit,w*unit)};
   for(const c of level.cells) {
     square(c.c,c.r,c.wet?"#397590":c.metal?"#f49250":c.kind==="pit"||c.kind==="gap"&&!c.bridge?"#130f1b":c.kind==="wall"?"#503239":game.solid(c)?"#774946":"#bf9260");
+    if (level.look==="kiln" && c.kind==="pit") square(c.c,c.r,"#e65322");
+    if (c.hazard==="hollow") square(c.c,c.r,"#59393b");
     if (c.kind==="motor"||c.kind==="coil") square(c.x-.28,c.z-.28,c.broken?"#91e4ca":"#ffec93",.56);
   }
   function pin(x,z,label,colour) {
@@ -172,7 +174,7 @@ function floorGuide(game, act) {
     g.fillStyle=colour;g.textAlign="center";g.font="bold 23px sans-serif";g.fillText(label,x*unit,z*unit+8);
   }
   for (const s of level.scenes.filter(s=>s.find)){
-    const [x,z]=s.when.slice(3).split(",").map(Number);
+    const [x,z]=s.pin ?? s.when.slice(3).split(",").map(Number);
     pin(x,z,seen(s.id)?"✓":"?",seen(s.id)?"#7ed9c6":"#fdd588");
   }
   for (const l of level.lifts) pin(l.by[0],l.by[1],l.up?"↑":"↓","#ffedbb");

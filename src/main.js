@@ -76,7 +76,11 @@ function run(content, { save, carried }, where) {
     const place = !onTitle() && state.talk?.scene.place; if (away?.place === place || (!away && !place)) return;
     away?.view?.dispose(); away?.canvas.remove(); away = null; fade(); if (!place) return;
     const canvas = document.createElement("canvas"); canvas.className = "elsewhere"; canvas.setAttribute("aria-hidden", "true"); picture.insertBefore(canvas, veil); away = { place, canvas, view: null };
-    try { away.view = createView(canvas, createGame({ levelData: places[place], metrics }), sprites, 0, looks, people); away.view.setQuality(...QUALITY[Math.min(quality, 3)]); away.view.setCalm(calm.matches); } catch (e) { console.error(e); } // without a picture, the words still work
+    try {
+      const pictureGame = createGame({ levelData: places[place], metrics });
+      // A cutaway only draws. Follow the main game’s discoveries without opening a new WebGL context per line.
+      pictureGame.state.seen = state.seen;
+      away.view = createView(canvas, pictureGame, sprites, 0, looks, people); away.view.setQuality(...QUALITY[Math.min(quality, 3)]); away.view.setCalm(calm.matches); } catch (e) { console.error(e); } // without a picture, the words still work
   }
   let quality = layout.touch ? 3 : 4; view.setQuality(...QUALITY[quality]);
   let eaten = false;

@@ -1,3 +1,4 @@
+import { makePitcher } from "./kiln.js";
 import { makeWing } from "./works.js";
 // Draws the game state in 3D. Reads the state, never changes it.
 import * as THREE from "../vendor/three/three.min.js";
@@ -413,6 +414,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   const dropMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (Math.hypot(x - 7.5, y - 7.5) < 8) g.fillRect(x, y, 1, 1); }, false), ringMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 8 && d > 5.6) g.fillRect(x, y, 1, 1); } }, false);
   const landing = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.6), new THREE.MeshBasicMaterial({ map: dropMap, transparent: true, depthWrite: false, toneMapped: false })); landing.rotation.x = -Math.PI / 2; landing.renderOrder = 5; landing.visible = false; scene.add(landing); // where you'd come down
   const cast = level.people.map((o) => { const a = actor(people[o.who].sprite), y = yOf(cellAt(Math.floor(o.x), Math.floor(o.z)).height) + (o.lift ?? 0); a.show(people[o.who].sprite, "0", o.flip); a.mesh.position.set(o.x, y, o.z); a.blob.position.set(o.x, y + 0.03, o.z); return a; });
+  const pitcher = level.pitcher && makePitcher(scene, yOf, game.metrics.pitcher.radius);
   const wing = level.wing && makeWing(scene,level.wing);
   const hero = actor("player"), lying = art.sprites.washed && level.scenes.some((s) => s.pose === "washed") ? actor("washed") : null, foes = state.enemies.map(() => actor("enemy_armoured"));
   const laneMap = texture(4, 64, (g) => { const f = g.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, "rgba(255,70,40,0)"); f.addColorStop(1, "rgba(255,70,40,.75)"); g.fillStyle = f; g.fillRect(0, 0, 4, 64); }, false), reach = game.metrics.enemy.charge_speed * game.metrics.enemy.charge_time;
@@ -545,10 +547,10 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   const bubble = new THREE.Group(); { const shell = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 2), airy(0.2)), shine = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.03, 4, 28), airy(0.85)), glint = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.24), airy(0.95)); glint.position.set(-0.45, 0.5, 0.35); bubble.add(shell, shine, glint); for (const m of bubble.children) m.renderOrder = 7; bubble.visible = false; scene.add(bubble); }
   const pockets = Array.from({ length: game.metrics.powers.pocket.most }, () => { const g = bubble.clone(); g.visible = false; scene.add(g); return g; });
   const pebbles = Array.from({ length: game.powers.includes("pebble") ? 3 : 0 }, () => { const g = new THREE.Group(), silver = lambert("#c9d3da", { emissive: "#39424a" }), crust = lambert("#f3efe8"); for (const [r, x, y, z, m] of [[0.17, 0, 0, 0, silver], [0.1, 0.1, 0.05, 0.08, crust], [0.09, -0.1, -0.05, 0.07, crust]]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), m); o.position.set(x, y, z); g.add(o); } g.visible = false; scene.add(g); return g; });
-  function drawPebbles(time) { // the first is the one waiting in a pocket, and the rest are in the air
+  function drawPebbles(time) { // the first is the one resting on dry ground, and the rest are in the air
     pebbles.forEach((g, i) => {
-      const k = i ? null : state.pockets.includes(state.kept) && state.kept, b = i ? state.pebbles[i - 1] : null; g.visible = !!(k || b); if (!g.visible) return;
-      if (k) { g.position.set(k.x, yOf(k.y) + (calm ? 0 : Math.sin(time * 4) * 0.05), k.z); g.rotation.set(0, time, 0); return; }
+      const k = i ? null : state.loose, b = i ? state.pebbles[i - 1] : null; g.visible = !!(k || b); if (!g.visible) return;
+      if (k) { g.position.set(k.x, yOf(k.y) + 0.15, k.z); g.rotation.set(0, time, 0); return; }
       const s = clamp(b.t / b.time, 0, 1); g.position.set(b.from.x + (b.to.x - b.from.x) * s, yOf(b.from.y + (b.to.y - b.from.y) * s) + Math.sin(s * Math.PI) * 0.7, b.from.z + (b.to.z - b.from.z) * s); g.rotation.set(time * 11, time * 7, 0);
     });
   }
@@ -636,6 +638,9 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (e.type === "lowered") { const m = made.get("block" + cells[0].i); if (m) { m.gone = true; burst(e.x, yOf(cells[0].height), e.z, FX.dust); } }
     if (e.type === "bridge") { const near = [...cells].sort((a, b) => Math.abs(a.x - state.player.x) + Math.abs(a.z - state.player.z) - Math.abs(b.x - state.player.x) - Math.abs(b.z - state.player.z)); near.forEach((c, i) => makeBridge(c, false, i * 0.9)); for (const c of cells) burst(c.x, yOf(c.height), c.z, { ...FX.spark, n: 10 }); shake = 0.1; }
     if (e.type === "spike") spikes(e.x, y(e.x, e.z), e.z);
+    if (e.type === "impact") {
+      burst(e.x,yOf(e.y)+.22,e.z,{...FX.ember,n:32,spread:.8,up:4}); shake=.18;
+    }
     if (e.type === "swing") sweep(state.player.x, yOf(game.feet(state.player)), state.player.z, e.dir, e.element);
     if (e.type === "clang") { burst(e.x, y(e.x, e.z) + 0.9, e.z, FX.spark); shake = 0.08; }
     if (e.type === "strip") { burst(e.x, y(e.x, e.z) + 0.8, e.z, FX.rust); shake = 0.18; }
@@ -665,7 +670,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (e.type === "lamp") burst(e.x, feet + 0.8, e.z, { ...FX.spark, n: 14, speed: 1.6, up: 1.5, colours: ["#ffe27a", "#ffc83a", "#fff6cf"] });
     heatFx(e, y, cells);
     if (e.type === "splosh") drawSplosh(e.x, yOf(e.y), e.z);
-    if (e.type === "kept" || e.type === "prick") burst(e.x, y(e.x, e.z) + 0.6, e.z, FX.air);
+    if (e.type === "paired") burst(e.x, y(e.x, e.z) + 0.6, e.z, FX.air);
     if (e.type === "dud") burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.dust, n: 7, up: 1.1, size: 0.09, colours: ["#f3efe8", "#d8d2cc"] });
     if (["bubble", "drift", "stream", "pop", "stale"].includes(e.type)) burst(e.x, feet + 0.4, e.z, FX.air);
     if (["root", "anchor", "dash", "loose"].includes(e.type)) burst(e.x, y(e.x, e.z) + 0.1, e.z, { ...FX.sand, n: e.type === "loose" ? 8 : 18, up: 2 });
@@ -748,10 +753,10 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       const a = foes[i], E = game.enemyStats, health = game.healthOf(e), there = e.alive && !game.hiding(e); a.mesh.visible = a.blob.visible = there; // someone in the dark, out of your light, isn't drawn at all
       a.lane.visible = there && e.phase === "windup" && e.t < E.commit + 0.1;
       a.pips.forEach((m, n) => { m.visible = there && !e.armoured && n < health; m.material.color.set(n < e.hp ? "#ff8a2b" : "#4a2c33"); m.scale.y = tall(); const along = (n - (health - 1) / 2) * 0.21; m.rotation.y = yaw; m.position.set(e.x + right.x * along + near.x * 0.02, yOf(e.ground) + 1.95, e.z + right.z * along + near.z * 0.02); });
-      if (wing) {
+      if (wing || pitcher) {
         a.mesh.visible = a.lane.visible = false;
         a.blob.position.set(e.x, yOf(e.ground)+.04, e.z);
-        wing(e,time,yOf(e.ground),yaw,calm);
+        (wing || pitcher)(e,time,yOf(e.ground),yaw,calm);
         return;
       }
       if (shells[i]) shells[i].visible = there && e.armoured;

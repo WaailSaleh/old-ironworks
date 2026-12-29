@@ -10,14 +10,14 @@ const FLOWS = { stale: "bubble", current: "stream", undertow: "drift" };
 // Ground that won't let you by, and the power that beats each kind. A gust throws you back unless you hold on, and quicksand swallows you unless you're too quick for it.
 const HAZARDS = { gust: "root", quicksand: "dash", hollow: "mark" }; // a hollow has no way up, so you can only go down with a mark to jump back to
 const RAIL = "rail"; // floor with a strip of metal in it
-const STRUCTURE = new Set(["coil", "motor", "door", "wall", "gap", "gate", "pit", "water", "fire", "vine", "crack", "plug", "timber", ...Object.keys(FLOWS)]); // a gap stops you at its edge. You can fall into a pit, and swim in water
+const STRUCTURE = new Set(["shutter", "coil", "motor", "door", "wall", "gap", "gate", "pit", "water", "fire", "vine", "crack", "plug", "timber", ...Object.keys(FLOWS)]); // a gap stops you at its edge. You can fall into a pit, and swim in water
 const clampTo = (v) => Math.min(1, Math.max(0, v));
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const HALF_BLOCK = 0.5;
 // Powers that move bodies about instead of making things. A level can hand these out without anything teaching them.
 const MOVES = new Set(["bubble", "stream", "drift", "root", "dash", "burst", "mark", "press", "burn"]);
 MOVES.add("lamp"); // light to walk by
-MOVES.add("pebble"); STRUCTURE.add("brittle"); // a thrown pebble that bursts in water, and the cracked wall it brings down
+MOVES.add("pebble"); STRUCTURE.add("brittle"); // a thrown pebble that bursts in water or a pocket, and the cracked wall it brings down
 const GLOOM = "lamp"; // some stretches are too dark to set foot in without this power
 MOVES.add("transfer"); STRUCTURE.add("scald"); STRUCTURE.add("frozen"); // heat moved from one thing to another, a gate too hot to touch, and a door frozen shut
 // Powers that work with sparks, heat and wire. Like the moves above, a level can hand these out.
@@ -37,6 +37,8 @@ export function parseLevel(data, from) {
   level.building = data.building;
   level.lifts = data.lifts ?? [];
   level.wing = data.sparkwing;
+  level.pitcher = data.pitcher;
+  if (level.pitcher && (level.armour || level.wing || level.fire || level.pitcher.zone?.length !== 4)) throw new Error("a pitcher needs its own bare firing zone");
   level.glove = !!data.glove;
   level.gloveAfter = data.glove_after;
   level.gathering = data.gathering;
@@ -60,7 +62,7 @@ export function parseLevel(data, from) {
         const layer = layers.get(name);
         if (!layer) throw new Error(`"${name}" isn't a study object of ${material.id}`);
         cell.kind = "study";
-        level.studies.push({ name, layer, cell, ...at });
+        level.studies.push({ name, layer, cell, ...at, marked: data.marked_lessons?.includes(layer.power) });
       }
       cell.wet = cell.kind === "water" || (cell.kind === "vine" && below); // a hedge can grow under water, and once it's cut you can swim there
       if (name === "player") level.start = at;
@@ -69,6 +71,12 @@ export function parseLevel(data, from) {
       level.cells.push(cell);
     }
   }
+  for (const scene of level.scenes) for (const [x,z] of scene.opens ?? []) {
+    const cell = level.cells[z * cols + x];
+    if (cell?.kind !== "shutter" || cell.latch) throw new Error(scene.id + " needs a free shutter");
+    cell.latch = scene.id;
+  }
+  for (const cell of level.cells) if (cell.kind === "shutter" && !cell.latch) throw new Error("shutter has no latch");
   // hooks: { at: [column, row], height }: something overhead to hang a wire from.
   level.hooks = (data.hooks ?? []).map(({ at: [c, r], height }) => ({ x: c + 0.5, z: r + 0.5, height }));
   for (const c of level.cells) if (c.kind === "door" && !motorsOf(level, c).length) throw new Error(`row ${c.r}, column ${c.c}: a door needs a motor beside it, or nothing can open it`);
@@ -93,10 +101,10 @@ export function parseLevel(data, from) {
   level.gloomy = level.cells.filter((c) => c.gloom && c.kind !== "wall"); level.plain = !!data.enemy_plain; if (level.plain) level.armour = false;
   // puddles: [column, row, column, row]. Too shallow to swim in, and it doesn't slow anyone down, but it's water.
   level.puddles = data.puddles ?? []; for (const a of level.puddles) for (const c of level.cells) if (within(a.join(), c.x, c.z)) { if (c.kind !== "floor" || c.hazard) throw new Error(`row ${c.r}, column ${c.c}: a puddle needs plain floor under it`); c.puddle = true; }
-  for (const cell of level.cells) if (cell.kind === "brittle" && !clump(level, cell).some((c) => around(level, c).some((n) => n.puddle || n.wet))) throw new Error(`row ${cell.r}, column ${cell.c}: a brittle wall needs water at its foot, or nothing can bring it down`);
   // Both ends have to be there for good, or a door could stay shut: a fire by anything frozen, and water by anything too hot to touch. enemy_tanks: [column, row] of each enemy that carries a frozen tank.
   for (const cell of level.cells) if (["frozen", "scald"].includes(cell.kind) && !clump(level, cell).some((c) => level.cells.some((o) => (cell.kind === "frozen" ? o.kind === "fire" : o.puddle || o.wet) && Math.hypot(o.x - c.x, o.z - c.z) < 3))) throw new Error(`row ${cell.r}, column ${cell.c}: ${cell.kind === "frozen" ? "a frozen door needs a fire" : "a hot gate needs water"} within 3, or nothing can open it`);
   level.tanks = data.enemy_tanks ?? []; for (const [c, r] of level.tanks) if (!level.enemies.some((e) => Math.floor(e.x) === c && Math.floor(e.z) === r)) throw new Error(`row ${r}, column ${c}: there's no enemy here to carry a tank`);
+  if (level.pitcher && level.enemies.length !== 1) throw new Error("a firing zone needs one pitcher");
   if (level.start && cellIn(level, level.start.x, level.start.z).gloom) throw new Error("you can't start in the dark: nobody could take a step");
   if (!level.start || !level.exit) throw new Error("a level needs a player and an exit");
   for (const p of level.given) if (!MOVES.has(p) && !CHARGED.has(p) && !["block", "shape", "break"].includes(p) && !layerFor(material, p)) throw new Error(`the level gives "${p}", but ${material.id} has no such power`);
@@ -108,7 +116,6 @@ export function parseLevel(data, from) {
     for (const n of around(level, cell)) if (n.kind === "pit" || (n.kind === "floor" && n.height < level.water)) throw new Error(`${where}: the water would run out at row ${n.r}, column ${n.c}`);
   }
   for (const cell of level.cells) if (cell.kind === "crack" && !clump(level, cell).some((c) => level.cells.some((f) => f.kind === "fire" && Math.hypot(f.x - c.x, f.z - c.z) < 1.5))) throw new Error(`row ${cell.r}, column ${cell.c}: a cracked wall needs a flame beside it, or nothing can bring it down`);
-  for (const cell of level.cells) if (cell.kind === "timber" && !clump(level, cell).some((c) => level.cells.some((f) => f.kind === "fire" && Math.hypot(f.x - c.x, f.z - c.z) < 1.5))) throw new Error(`row ${cell.r}, column ${cell.c}: charred timber needs a flame beside it, or nothing can set it alight`);
   return level;
 }
 function clump(level, cell) { const all = new Set([cell]); for (const c of all) for (const n of around(level, c)) if (n.kind === cell.kind) all.add(n); return [...all]; } // this cell and every one like it that it touches
@@ -152,13 +159,14 @@ function lobs(from, to, level, reach, over) { // from the middle of one cell to 
   return true;
 }
 // Could an ordinary player bring this wall down from here, the way the hints teach it?
-function setsOff(level, metrics, wall, from) {
+function setsOff(level, metrics, wall, from, has) {
   if (wall.broken) return true;
   const { pocket, bubble, burn, pebble } = metrics.powers, all = clump(level, wall), stand = [...strolls(level, metrics, from).keys()].filter((c) => !c.wet), lands = (to, reach) => stand.some((c) => lobs(c, to, level, reach, pocket.over)), flush = (a, b, off = 0) => Math.abs(a.height - b.height + off) < 1.3;
-  if (wall.kind === "brittle") return all.some((b) => around(level, b).some((w) => (w.puddle || w.wet) && lands(w, pebble.reach)));
+  if (wall.kind === "brittle") return all.some((b) => around(level, b).some((w) => lands(w, pebble.reach) &&
+    (w.puddle || w.wet || (has.has("bubble") && w.kind === "floor" && lands(w, bubble.reach)))));
   const fires = level.cells.filter((c) => c.kind === "fire");
   if (wall.kind === "crack") return fires.some((f) => around(level, f).some((c) => AIRY.has(c.kind) && flush(c, f) && lands(c, bubble.reach) && all.some((b) => flush(c, b) && besideBy({ x: (c.x + f.x) / 2, z: (c.z + f.z) / 2 }, b) < pocket.blast - 0.5))); // the pocket stops against the flame
-  return level.cells.some((c) => c.kind === "floor" && !c.hazard && fires.some((f) => flush(f, c, 0.3) && Math.hypot(f.x - c.x, f.z - c.z) < burn.catch) && all.some((b) => flush(b, c, 0.3) && besideBy(c, b) < burn.scorch) && lands(c, burn.reach)); // solid ground for the charcoal, by the flame and by the timber
+  return level.cells.some((c) => c.kind === "floor" && !c.hazard && lands(c, bubble.reach) && all.some((b) => flush(b, c, 0.3) && besideBy(c, b) < burn.scorch) && lands(c, burn.reach)); // solid ground for the charcoal, beside the timber
 }
 
 // Swinging from a hook: up off the ground, through under the hook, and down as far beyond it as you started. at: x, z and y, the height of your feet.
@@ -222,7 +230,7 @@ export function waysFrom(level, metrics, from, has = new Set(), best = false, in
   const canBuild = (power) => has.has(power) && supplied(level, metrics.powers[power], power, from, inventory, reserve);
   const J = jumpOn(level, metrics), W = metrics.swim, speed = metrics.player.walk_speed, out = new Set();
   const shut = (c) => c.gloom && !has.has(GLOOM); // you turn back at the edge of the dark, on foot or in the air
-  const tall = metrics.player.tall, open = (c) => !shut(c) && c.height + tall <= c.roof && canPass(c), sets = (c) => best || setsOff(level, metrics, c, from), canPass = (c) => (c.kind === "floor" && (!c.hazard || has.has(HAZARDS[c.hazard]))) || (c.kind === "water" && (!c.flow || c.flow === "undertow" || has.has(FLOWS[c.flow]))) || (c.kind === "gap" && canBuild("shape") && !!bridgeRun(level, c, metrics.powers.shape.span)) || (c.kind === "gate" && has.has("break")) || c.kind === "vine" || (c.kind === "crack" && has.has("bubble") && sets(c)) || (c.kind === "plug" && has.has("press")) || (c.kind === "timber" && has.has("burn") && has.has("bubble") && sets(c)) || (c.kind === "brittle" && has.has("pebble") && sets(c)) || (["scald", "frozen"].includes(c.kind) && has.has("transfer")) || (c.kind === "door" && doorOpens(level, metrics, c, from, has, best)); // the sword cuts plants, and everyone has that from the start
+  const tall = metrics.player.tall, open = (c) => !shut(c) && c.height + tall <= c.roof && canPass(c), sets = (c) => best || setsOff(level, metrics, c, from, has), canPass = (c) => (c.kind === "floor" && (!c.hazard || has.has(HAZARDS[c.hazard]))) || (c.kind === "water" && (!c.flow || c.flow === "undertow" || has.has(FLOWS[c.flow]))) || (c.kind === "gap" && canBuild("shape") && !!bridgeRun(level, c, metrics.powers.shape.span)) || (c.kind === "gate" && has.has("break")) || c.kind === "vine" || (c.kind === "crack" && has.has("bubble") && sets(c)) || (c.kind === "plug" && has.has("press")) || (c.kind === "timber" && has.has("burn") && has.has("bubble") && sets(c)) || (c.kind === "brittle" && has.has("pebble") && sets(c)) || (["scald", "frozen"].includes(c.kind) && has.has("transfer")) || (c.kind === "door" && doorOpens(level, metrics, c, from, has, best)); // the sword cuts plants, and everyone has that from the start
   const wet = (c) => c.wet, sunk = (c) => c.flow === "undertow" && !has.has("drift"), stand = (c) => (wet(c) && !sunk(c) ? Math.max(c.height, level.water - W.deep) : c.height); // in water you can be at the surface, unless something holds you at the bottom
   const base = stand(from), lift = canBuild("block") && !wet(from) ? HALF_BLOCK : 0;
   for (const to of around(level, from)) if (open(to) && (sunk(from) ? to.height - base <= metrics.world.climb + 1e-6 : stand(to) - base <= (wet(from) ? W.deep + W.reach : metrics.world.climb + lift) + 1e-6)) out.add(to);
@@ -265,7 +273,8 @@ export function solveLevel(level, metrics, without = null, best = false) {
   const has = new Set([...level.given, ...level.brings]), order = []; // given: powers you have from the start
   for (;;) {
     const seen = reachable(level, metrics, has, best);
-    const found = level.studies.find((s) => !has.has(s.layer.power) && s.layer.power !== without && around(level, s.cell).some((c) => seen.has(c)));
+    const found = level.studies.find((s) => !has.has(s.layer.power) && s.layer.power !== without &&
+      around(level, s.cell).some(c => seen.has(c) && (!s.marked || (has.has("mark") && c.hazard === "hollow" && Math.abs(c.height - s.cell.height) <= metrics.world.climb))));
     if (!found) return { exit: seen.has(cellIn(level, level.exit.x, level.exit.z)) && canHappen(level, level.exitNeeds, seen), order };
     has.add(found.layer.power); order.push(found.layer.power);
   }
@@ -343,7 +352,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   const cellAt = (x, z) => cellIn(level, x, z);
   const top = (cell) => (cell.kind === "pit" ? cell.height - M.world.pit_depth : cell.height + (cell.block ? HALF_BLOCK : 0));
   const feet = (body) => body.ground + (body.lift ?? 0); // ground is whatever is straight below you, and lift is how far above it you are
-  const solid = (cell) => !cell || cell.kind === "wall" || (cell.kind === "study" && !cell.broken) || (cell.kind === "gap" && !cell.bridge) || cell.kind === "fire" || (POWERED.has(cell.kind) && !(cell.kind === "door" && cell.broken)) || (["gate", "vine", "crack", "plug", "timber", "brittle", "scald", "frozen"].includes(cell.kind) && !cell.broken);
+  const solid = (cell) => !cell || cell.kind === "wall" || (cell.kind === "study" && !cell.broken) || (cell.kind === "gap" && !cell.bridge) || cell.kind === "fire" || (POWERED.has(cell.kind) && !(cell.kind === "door" && cell.broken)) || (["shutter", "gate", "vine", "crack", "plug", "timber", "brittle", "scald", "frozen"].includes(cell.kind) && !cell.broken);
   const layerOf = (id) => material.layers.find((l) => l.id === id);
   let events = [], enemyStats = M.enemy; // the numbers in force for enemies: normal, or lighter on touch screens
   const emit = (type, data = {}) => events.push({ type, ...data });
@@ -362,7 +371,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   };
   state.lit = false; // your lamp
   state.link = null; // the hot thing you've picked to take heat from, and for how much longer
-  state.pebbles = []; state.kept = null; // the ones in the air, and the pocket that has one inside, if any. Like pockets, they aren't saved
+  state.pebbles = []; state.loose = null; // the last dry throw stays briefly within reach of a pocket
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
   if (save && isWhole(save)) restore(save); // a damaged one is left out: you start this place again, with what you carry
   function arriveWith(c) {
@@ -390,44 +399,55 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (state.unlocked.includes(GLOOM)) state.lit = true; else { state.checkpoint = { ...level.start }; Object.assign(p, level.start, { ground: top(cellAt(level.start.x, level.start.z)), firm: { ...level.start } }); }
   }
 
-  // ----- the pebble: thrown. It fizzles on dry ground and bursts in water. A pocket of air keeps it dry until you pop it -----
+  // ----- the pebble: thrown. It fizzles on dry ground and bursts in water. A pocket sets it off, even on dry stone -----
 
   function moist(c) { return !!c && (c.wet || (!!c.puddle && !c.block) || (c.kind === "gap" && !c.bridge)); }
-  const pocketBy = (at) => state.pockets.find((k) => gap2(k, at) < 0.9 && Math.abs(k.y - feet(state.player) - 0.7) < 1.3);
+  const pocketBy = (at) => state.pockets.find((k) => gap2(k, at) < 0.9 && Math.abs(k.y - (at.y ?? surface(cellAt(at.x, at.z))) - 0.7) < 1.3);
   function flightTo(point) { // it goes over water, and stops against anything solid or too high
     const p = state.player, P = M.powers.pebble, d = gap2(p, point) || 1e-6, far = Math.min(d, P.reach), at = { x: p.x, z: p.z };
     for (let s = 0; s <= far + 1e-6; s += 0.05) { const x = p.x + ((point.x - p.x) / d) * s, z = p.z + ((point.z - p.z) / d) * s, c = cellAt(x, z); if (!c || (c.kind !== "gap" && solid(c)) || top(c) > feet(p) + P.over) break; Object.assign(at, { x, z }); }
     return at;
   }
   function aimPebble(point, here, no) {
-    const k = state.kept; if (state.pockets.includes(k)) return here("prick", { cells: [cellAt(k.x, k.z)], at: { x: k.x, z: k.z } }); // wherever you point, it's the one you left
     if (state.player.swim) return no("wet");
     const at = flightTo(point), pocket = pocketBy(at), cell = cellAt(at.x, at.z);
     if (pocket) return here("toss", { cells: [cellAt(pocket.x, pocket.z)], at: { x: pocket.x, z: pocket.z } });
-    return moist(cell) ? here("toss", { cells: [cell], at }) : { ...no("dry"), cells: [cell], at };
+    return moist(cell) || (cell.kind === "floor" && !cell.block && state.unlocked.includes("bubble")) ? here("toss", { cells: [cell], at }) : { ...no("dry"), cells: [cell], at };
   }
-  // For a thumb: pop the one you left, then a pocket over water, whoever is by the water, and a wall with water at its foot.
+  // For a thumb: a pocket, whoever is by the water, and a wall with water at its foot.
   function pebbleAim() {
     const p = state.player, P = M.powers.pebble, up = (e) => !["sleep", "return"].includes(e.phase), lands = (at) => { const to = flightTo(at); return gap2(to, at) < 0.3; };
     const wet = level.cells.filter((c) => moist(c) && gap2(c, p) <= P.reach && lands(c)), nearest = (o, most) => wet.filter((c) => gap2(c, o) < most).sort((a, b) => gap2(a, o) - gap2(b, o))[0];
-    const pocket = state.pockets.find((k) => moist(cellAt(k.x, k.z)) && gap2(k, p) <= P.reach && lands(k)), foes = state.enemies.filter((e) => e.alive && !hiding(e)).sort((a, b) => up(b) - up(a) || gap2(a, p) - gap2(b, p));
+    const pocket = state.pockets.find((k) => gap2(k, p) <= P.reach && lands(k)), foes = state.enemies.filter((e) => e.alive && !hiding(e)).sort((a, b) => up(b) - up(a) || gap2(a, p) - gap2(b, p));
     const by = foes.map((e) => (moist(cellAt(e.x, e.z)) && gap2(e, p) <= P.reach && lands(e) ? e : nearest(e, P.blast - 0.5))).find(Boolean), wall = level.cells.filter((c) => c.kind === "brittle" && !c.broken).map((c) => nearest(c, 1.1)).find(Boolean);
-    const at = state.pockets.includes(state.kept) ? state.kept : pocket ?? by ?? wall ?? { x: p.x + p.look.x * 2, z: p.z + p.look.z * 2 }; return { x: at.x, z: at.z };
+    const at = pocket ?? by ?? wall ?? { x: p.x + p.look.x * 2, z: p.z + p.look.z * 2 }; return { x: at.x, z: at.z };
   }
-  function pocketSpot() { // for a thumb with a pebble to keep dry: the puddle you're looking at
-    const p = state.player, ahead = { x: p.x + p.look.x * 3, z: p.z + p.look.z * 3 }, c = state.unlocked.includes("pebble") && !state.kept && level.cells.filter((o) => o.puddle && !o.block && gap2(o, p) <= M.powers.bubble.reach && gap2(o, ahead) < 2).sort((a, b) => gap2(a, ahead) - gap2(b, ahead))[0]; return c ? { x: c.x, z: c.z } : null;
+  function pocketSpot() { // for a thumb: the puddle you're looking at
+    const p = state.player, ahead = { x: p.x + p.look.x * 3, z: p.z + p.look.z * 3 }, c = state.unlocked.includes("pebble") && level.cells.filter((o) => o.puddle && !o.block && gap2(o, p) <= M.powers.bubble.reach && gap2(o, ahead) < 2).sort((a, b) => gap2(a, ahead) - gap2(b, ahead))[0]; return c ? { x: c.x, z: c.z } : null;
   }
   function toss(to) { const p = state.player, cell = cellAt(to.x, to.z); state.pebbles.push({ from: { x: p.x, z: p.z, y: feet(p) + 1 }, to: { ...to, y: surface(cell) }, t: 0, time: 0.16 + gap2(p, to) * 0.05 }); }
   function surface(c) { return c.wet ? level.water : c.kind === "gap" && !c.bridge ? c.height - 0.5 : c.kind === "pit" ? c.height - 1 : top(c); }
   function movePebbles(dt) {
     for (const b of [...state.pebbles]) if ((b.t += dt) >= b.time) { state.pebbles.splice(state.pebbles.indexOf(b), 1); landPebble(b.to); }
-    if (state.kept && !state.pockets.includes(state.kept)) { const k = state.kept; state.kept = null; wetOrDry(k); } // popped, faded or burnt: whatever became of the pocket, the pebble drops
+    const at = state.loose;
+    if (at && (pair(at) || (at.left -= dt) <= 0)) state.loose = null;
+  }
+  function pair(at) {
+    const k = pocketBy(at);
+    if (!k) return false;
+    state.pockets.splice(state.pockets.indexOf(k), 1);
+    didUse("paired"); emit("paired", at); splosh(at.x, at.z, at.y);
+    return true;
   }
   function landPebble(at) {
-    const k = !state.kept && pocketBy(at); if (!k) return wetOrDry(at);
-    state.kept = k; k.t = Math.max(k.t, M.powers.pebble.keep); didUse("kept"); emit("kept", { x: k.x, z: k.z });
+    if (pair(at)) return;
+    const cell = cellAt(at.x, at.z);
+    if (moist(cell)) splosh(at.x, at.z, surface(cell));
+    else {
+      if (cell.kind === "floor") state.loose = { ...at, left: M.powers.pebble.rest };
+      emit("dud", { x: at.x, z: at.z });
+    }
   }
-  function wetOrDry(at) { const cell = cellAt(at.x, at.z); if (moist(cell)) splosh(at.x, at.z, surface(cell)); else emit("dud", { x: at.x, z: at.z }); }
   function splosh(x, z, y) {
     const P = M.powers.pebble, p = state.player, at = { x, z, y: y + 0.5 }; didUse("splosh"); emit("splosh", at);
     for (const e of state.enemies) if (e.alive && near3({ ...e, y: e.ground + 0.7 }, at, P.blast)) { strike(e, P.damage, true); if (e.alive && !e.armoured) stun(e, P.stun); }
@@ -616,7 +636,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   // The wind comes and goes by the clock: calm for a while, then a gust.
   const gusty = level.cells.filter((c) => c.hazard === "gust"), G = M.world.gust;
   const wind = () => { if (!gusty.length) return { blowing: false, soon: 0 }; const t = state.time % (G.calm + G.blow); return { blowing: t >= G.calm, soon: clampTo((t - G.calm + G.warn) / G.warn) }; };
-  const stun = (e, t) => { wake(e); e.t = Math.max(t, e.phase === "stagger" ? e.t : 0); e.phase = "stagger"; };
+  const stun = (e, t) => { if (level.pitcher && !["recover","stagger"].includes(e.phase)) return; wake(e); e.t = Math.max(t, e.phase === "stagger" ? e.t : 0); e.phase = "stagger"; };
   function dashAlong(p, d, along, r) { // graze a wall and you slide on at full speed. Straight into one stops you
     const x = p.x, z = p.z; if (slide(p, d.x * along, d.z * along, r, d.wet ? climbNow(p) : M.world.climb)) return;
     const movedX = Math.abs(p.x - x) > 1e-6, axis = movedX ? "x" : "z", other = movedX ? "z" : "x";
@@ -687,7 +707,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (t.does === "lamp") { state.lit = true; return; }
     if (["pull", "push", "letgo"].includes(t.does)) return moveHeat(t);
     if (t.does === "toss") return toss(t.at);
-    if (t.does === "prick") { state.pockets.splice(state.pockets.indexOf(state.kept), 1); didUse("popped"); return; }
     const p = state.player, spec = M.powers; if (t.does !== "root" && t.does !== "anchor") p.rooted = 0;
     const clearFor = (s) => { p.safe = Math.max(p.safe, s); };
     if (t.does === "bubble") { p.bubble = spec.bubble.time; p.breath = 1; }
@@ -728,16 +747,20 @@ export function createGame({ levelData, material: studied, materials = [], metri
     const reach = M.powers.press.reach; let block = null;
     for (let s = 0.1; s <= Math.min(d, reach) + 0.3 && !block; s += 0.1) { const c = cellAt(p.x + dir.x * s, p.z + dir.z * s); if (solid(c)) block = c; }
     if (block?.kind === "plug") return here("split", { cells: clump(level, block).filter((c) => !c.broken) });
+    if (level.pitcher && foe && foe.d < 1.15 && gap2(foe.e, p) <= reach + 0.6 && clearTo(foe.e)) {
+      return foe.e.phase === "recover" ? here("uncover", { cells: [cellAt(foe.e.x, foe.e.z)], foe: foe.e }) : no("mask");
+    }
     if (foe && foe.d < 1.15 && gap2(foe.e, p) <= reach + 0.6 && clearTo(foe.e)) return stony(foe.e) ? here("uncover", { cells: [cellAt(foe.e.x, foe.e.z)], foe: foe.e }) : no(foe.e.armoured ? "metal" : "bare");
     return no({ gate: "metal", crack: "rubble" }[block?.kind] ?? "other");
   }
   function uncover(e) { // armour or stone, it comes off the same way: staggered for a moment, with the health of a bare one
+    if (level.pitcher) { stun(e, M.pitcher.jam); strike(e, M.pitcher.damage); return; }
     e.armoured = false; wake(e); e.phase = "stagger"; e.t = (level.fire ? enemyStats.fire : enemyStats).stripped; e.hp = Math.max(e.hp, healthOf(e));
   }
 
   // ----- burn: a heap of charcoal. In plain air a flame only makes it glow. A pocket going up beside it makes it blaze, and that burns charred timber -----
 
-  const coalAt = (k) => ({ x: k.x, z: k.z, y: top(cellAt(k.x, k.z)) + 0.4 }), embers = () => state.coals.filter((k) => k.glow > 0 || k.hot > 0).map(coalAt);
+  const coalAt = (k) => ({ x: k.x, z: k.z, y: top(cellAt(k.x, k.z)) + 0.4 });
   function aimBurn(p, dir, on, d, here, no) {
     const S = M.powers.burn, to = on ?? { x: p.x + dir.x * Math.min(d, S.reach), z: p.z + dir.z * Math.min(d, S.reach) }, long = gap2(p, to) || 1e-6, spot = { x: p.x, z: p.z };
     for (let s = 0; s <= long; s += 0.05) { const x = p.x + ((to.x - p.x) / long) * s, z = p.z + ((to.z - p.z) / long) * s, c = cellAt(x, z); if (solid(c) || top(c) > feet(p) + M.powers.pocket.over) break; Object.assign(spot, { x, z }); }
@@ -745,7 +768,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     return cell.kind === "pit" || cell.hazard || cell.kind === "gap" ? no("soft") : here("burn", { cells: [cell], at: spot });
   }
   function layCoal({ x, z }) { state.coals.push({ x, z, t: M.powers.burn.time, glow: 0, hot: 0, beat: 0 }); if (state.coals.length > M.powers.burn.most) emit("ash", coalAt(state.coals.shift())); }
-  function feedCoals(k) { // a pocket went up here: any charcoal close by gets the air and the flame at once
+  function feedCoals(k) { // Bubble ignites cold charcoal directly
     const S = M.powers.burn; for (const c of state.coals) if (near3(coalAt(c), k, S.feed)) { if (!c.hot) c.beat = S.beat; c.hot = S.hot; emit("kindle", coalAt(c)); }
   }
   function tendCoals(dt) {
@@ -782,7 +805,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
       if (!state.pockets.includes(k)) continue;
       k.age += dt; k.t -= dt; k.lit -= dt; if (k.wet) k.y = Math.min(level.water, k.y + S.rise * dt);
       if (k.age < S.set) continue;
-      if (k.lit <= 0 || [...flames(), ...embers()].some((f) => near3(f, k, S.touch))) { flare(k); continue; }
+      if (k.lit <= 0 || [...flames(), ...state.coals.map(coalAt)].some((f) => near3(f, k, S.touch))) { flare(k); continue; }
       if (k.wet && p.swim && !p.bubble && !p.lost && near3({ ...p, y: feet(p) + 0.5 }, k, 0.8)) { state.pockets.splice(state.pockets.indexOf(k), 1); p.bubble = M.powers.bubble.time; p.breath = 1; didUse("bubble"); emit("bubble", { x: p.x, z: p.z }); continue; }
       for (const c of level.cells) if (c.kind === "vine" && !c.broken && c.wilt === undefined && beside(k, c) < 0.35 && Math.abs(c.height + 0.7 - k.y) < 1.3) { for (const n of clump(level, c)) n.wilt ??= S.wilt + S.spread * gap2(n, c); k.t = Math.max(k.t, S.wilt); emit("wilt", { cells: [c.i], x: c.x, z: c.z }); }
       if (k.t <= 0) { state.pockets.splice(state.pockets.indexOf(k), 1); fade(k); }
@@ -791,7 +814,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
       c.broken = true; emit("withered", { cells: [c.i], x: c.x, z: c.z });
     }
   }
-  function flare(k) { // the flame does the burning. The pocket only feeds it, all at once
+  function flare(k) { // a flame or a heap of charcoal sets the pocket off
     const S = M.powers.pocket, p = state.player, body = { ...p, y: feet(p) + 0.7 }; state.pockets.splice(state.pockets.indexOf(k), 1);
     emit("flare", { x: k.x, z: k.z, y: k.y }); feedCoals(k);
     for (const o of state.pockets) if (near3(o, k, S.blast)) o.lit = Math.min(o.lit, 0.12);
@@ -818,7 +841,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   const atLift = () => {
     const p = state.player;
     if (!level.building || state.mode !== "play" || !grounded(p) || p.lost || p.leap || p.dash) return null;
-    return level.lifts.find(l => nearby(l.by.join(), p.x, p.z) && (!l.up || !closed())) ?? null;
+    return level.lifts.find(l => nearby(l.by.join(), p.x, p.z) && (!(l.forward ?? l.up) || !closed())) ?? null;
   };
   const closed = () => !!level.exitNeeds && !isMet({ until: level.exitNeeds });
   function step(dt, move = { x: 0, z: 0 }) {
@@ -872,7 +895,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
       } else if (swims && p.swim && !cellAt(p.x, p.z).flow && touching(p.x, p.z, r).every((c) => c && !solid(c))) p.firm = { x: p.x, z: p.z };
       if (!p.air || p.swim) state.furthest = Math.max(state.furthest, Math.floor(p.x));
     }
-    state.near = level.studies.filter((s) => !s.cell.broken).map((s) => ({ s, d: gap2(s, p) })).filter((o) => o.d <= M.study_reach).sort((a, b) => a.d - b.d)[0]?.s ?? null;
+    state.near = level.studies.filter((s) => !s.cell.broken && canStudy(s)).map((s) => ({ s, d: gap2(s, p) })).filter((o) => o.d <= M.study_reach).sort((a, b) => a.d - b.d)[0]?.s ?? null;
     for (const e of state.enemies) if (e.alive) moveEnemy(e, dt);
     movePockets(dt);
     tendCoals(dt);
@@ -885,7 +908,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     state.due = scene && scene === state.next ? state.due + dt : scene ? dt : 0; state.next = scene || null;
     if (scene && state.due >= (scene.after ?? 0)) { state.due = 0; state.mode = "talk"; state.talk = { scene, line: 0, picked: [] }; emit("talk", { scene: scene.id }); return; }
     const shut = cellAt(p.x, p.z).exit && closed(); if (shut && !p.shut) emit("closed", { x: p.x, z: p.z }); p.shut = shut;
-    if (state.mode === "play" && cellAt(p.x, p.z).exit && !p.air && !shut && !level.lifts.some(l => l.up)) { state.mode = "won"; state.stats.marks.exit = Math.round(state.stats.time); emit("won"); }
+    if (state.mode === "play" && cellAt(p.x, p.z).exit && !p.air && !shut && !level.lifts.some(l => l.forward ?? l.up)) { state.mode = "won"; state.stats.marks.exit = Math.round(state.stats.time); emit("won"); }
   }
 
   // ----- the enemy -----
@@ -929,7 +952,38 @@ export function createGame({ levelData, material: studied, materials = [], metri
     e.dir = { x: e.x > (lane.from+lane.to)/2 ? -1 : 1, z:0 }; e.flip = e.dir.x < 0;
     e.phase = "windup"; e.t = spec.warning; emit("wings",{x:e.x,z:e.z});
   }
+  // Track until the click. Once thrown, the ember cannot steer or hit twice.
+  function pitch(e, dt) {
+    const p = state.player, spec = M.pitcher, pace = enemyStats === M.enemy ? spec : spec.light;
+    e.t -= dt; e.flash = Math.max(0, e.flash - dt); e.rooted = Math.max(0, e.rooted - dt);
+    if (e.phase === "flight") {
+      if (e.t > 0) return;
+      const hit = e.target;
+      emit("impact", hit);
+      for (const c of state.coals) if (!c.hot && near3(coalAt(c), hit, M.powers.burn.catch)) {
+        c.glow = M.powers.burn.glow; emit("glow", coalAt(c));
+      }
+      if (gap2(p, hit) < spec.radius + M.player.radius && Math.abs(feet(p) - hit.y) <= spec.radius) hurt(e.dir, "heat");
+      e.phase = "recover"; e.t = pace.recover; e.target = null;
+      return;
+    }
+    if (["recover","stagger"].includes(e.phase) && e.t > 0) return;
+    if (p.lost || !within(level.pitcher.zone.join(), p.x, p.z) || !clearTo(e)) {
+      e.phase = "sleep"; e.target = null; return;
+    }
+    if (e.phase !== "track") {
+      if (e.phase === "sleep") wake(e);
+      e.phase = "track"; e.t = pace.track;
+    }
+    e.target = { x: p.x, z: p.z, y: top(cellAt(p.x,p.z)) };
+    const d = gap2(p, e) || 1;
+    e.dir = { x: (p.x - e.x) / d, z: (p.z - e.z) / d };
+    if (e.t > 0) return;
+    e.phase = "flight"; e.t = e.duration = pace.flight;
+    emit("lock", e.target);
+  }
   function moveEnemy(e, dt) {
+    if (level.pitcher) return pitch(e, dt);
     if (level.wing) return dive(e,dt);
     const p = state.player, d = gap2(e, p), E = enemyStats;
     const go = (phase, t) => { e.phase = phase; e.t = t; }, stride = (v, speed) => slide(e, v.x * speed * dt, v.z * speed * dt, E.radius, E.climb, E.climb);
@@ -1033,6 +1087,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     const at = { x: e.x, z: e.z }, glow = plain ? null : state.player.glow; if (glow) zap(e, glow.element, M.powers.afterglow);
     if (!e.alive) return;
     wake(e);
+    if (level.pitcher && !["recover","stagger"].includes(e.phase)) { emit("clang", at); return; }
     if (e.armoured || (level.wing && !plain && !glow && ["windup","charge"].includes(e.phase))) { emit("clang", at); return; }
     e.hp -= amount; e.flash = 0.2; emit("hit", at);
     const fiery = level.fire; // with fire to show, the sword only makes it flinch in the middle of steering. Powers that stun or hold it still stop it at any time
@@ -1078,7 +1133,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     p.x = l.from.x + (l.to.x - l.from.x) * s; p.z = l.from.z + (l.to.z - l.from.z) * s; p.ground = top(cellAt(p.x, p.z)); p.lift = Math.max(0, swingHeight(M.powers.wire, l.from.y, l.to.y, l.lift, k) - p.ground); p.air = true; p.vy = 0;
     if (k === 1) { p.leap = null; p.away = Infinity; }
   }
-  const canSee = (cell) => { const p = state.player, d = gap2(cell, p); for (let s = 0.1; s < d; s += 0.1) { const c = cellAt(p.x + ((cell.x - p.x) / d) * s, p.z + ((cell.z - p.z) / d) * s); if (!c || ["wall", "gate", "crack", "door", "motor"].includes(c.kind) && !c.broken) return false; } return true; };
+  const canSee = (cell) => { const p = state.player, d = gap2(cell, p); for (let s = 0.1; s < d; s += 0.1) { const c = cellAt(p.x + ((cell.x - p.x) / d) * s, p.z + ((cell.z - p.z) / d) * s); if (!c || ["wall", "shutter", "gate", "crack", "door", "motor"].includes(c.kind) && !c.broken) return false; } return true; };
   function aimCharged(power, point, { p, dir }) {
     const no = (why) => ({ ok: false, does: "nothing", cells: [], dir, why }), spec = M.powers[power], by = (at) => (a, b) => gap2(a, at) - gap2(b, at);
     if (power === "conduct") {
@@ -1156,7 +1211,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   // ----- the sword: it's in your hands from the start, uses no alchemy, and has a pause of its own -----
 
-  const STOPS = new Set(["wall", "gate", "study", "vine", "crack", "plug", "timber", "brittle", "scald", "frozen", "door", "coil", "motor"]); // what a blade can't pass through. Water and gaps are open air
+  const STOPS = new Set(["wall", "shutter", "gate", "study", "vine", "crack", "plug", "timber", "brittle", "scald", "frozen", "door", "coil", "motor"]); // what a blade can't pass through. Water and gaps are open air
   const clearTo = (to, but) => { const p = state.player, d = gap2(p, to); for (let s = 0.1; s < d; s += 0.1) { const c = cellAt(p.x + ((to.x - p.x) / d) * s, p.z + ((to.z - p.z) / d) * s); if (!c || (c !== but && ((STOPS.has(c.kind) && !c.broken) || top(c) - feet(p) > M.sword.height))) return false; } return true; };
   const nearest = (c) => { const p = state.player; return { x: Math.min(c.x + 0.5, Math.max(c.x - 0.5, p.x)), z: Math.min(c.z + 0.5, Math.max(c.z - 0.5, p.z)) }; }; // the closest point of a cell
   const besideWeeds = (c) => c.wet && state.player.swim; // weeds under water reach all the way up
@@ -1224,10 +1279,10 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (power === "press") for (const c of level.cells) if (c.kind === "plug" && !c.broken) out.push(thing(c, c.height, 1.5, 0.5));
     return out;
   }
-  // The best place for charcoal by hand: at an enemy that's after you, or between a flame and the timber it could burn.
+  // The best place for charcoal by hand: at an enemy that's after you, or beside the timber it could burn.
   function coalSpot(near) {
-    const p = state.player; if (near && !["sleep", "return"].includes(near.phase)) return near;
-    return level.cells.filter((c) => markable(c) && gap2(c, p) <= M.powers.burn.reach && level.cells.some((o) => o.kind === "timber" && !o.broken && o.char === undefined && beside(c, o) < 0.6) && level.cells.some((f) => f.kind === "fire" && gap2(f, c) < M.powers.burn.catch) && !state.coals.some((k) => gap2(k, c) < 0.6)).sort((a, b) => gap2(a, p) - gap2(b, p))[0];
+    const p = state.player; if (near && !level.pitcher && !["sleep", "return"].includes(near.phase)) return near;
+    return level.cells.filter((c) => markable(c) && gap2(c, p) <= M.powers.burn.reach && level.cells.some((o) => o.kind === "timber" && !o.broken && o.char === undefined && beside(c, o) < 0.6) && lobs({ ...p, height: feet(p) }, c, level, M.powers.burn.reach / EASY, M.powers.pocket.over) && !state.coals.some((k) => gap2(k, c) < 0.6)).sort((a, b) => gap2(a, p) - gap2(b, p))[0];
   }
   // For a thumb or the F key: use a power on whatever it makes most sense to use it on.
   function autoAim(power) {
@@ -1237,7 +1292,10 @@ export function createGame({ levelData, material: studied, materials = [], metri
     const near = state.enemies.filter((e) => e.alive && !hiding(e) && (e.phase !== "sleep" || state.unlocked.includes(level.wakesOn)) && reach(e)).sort((a, b) => gap2(a, p) - gap2(b, p))[0];
     if (power === "bubble") { // in water, yourself. Otherwise a flame with something to blow up, a plant, or an enemy that's alight
       const awake = near && burning(near) && !["sleep", "return"].includes(near.phase) ? near : null; // whoever is after you comes first
-      const use = p.swim ? null : awake ?? [...(near && burning(near) ? [near] : []), ...[...level.cells.filter((c) => (c.kind === "vine" && !c.broken && c.wilt === undefined) || (c.kind === "fire" && level.cells.some((o) => o.kind === "crack" && !o.broken && gap2(o, c) < 1.5))), ...state.coals.filter((k) => k.glow > 0 && !k.hot)].filter((c) => gap2(c, p) <= M.powers.bubble.reach + 0.3)].sort((a, b) => gap2(a, p) - gap2(b, p))[0];
+      const fuel = state.coals.filter(k => !k.hot && gap2(k, p) <= M.powers.bubble.reach)
+        .sort((a, b) => gap2(a, p) - gap2(b, p))[0];
+      const fresh = state.loose && gap2(p, state.loose) <= M.powers.bubble.reach ? state.loose : null;
+      const use = p.swim ? null : fresh ?? fuel ?? awake ?? [...(near && burning(near) ? [near] : []), ...[...level.cells.filter((c) => (c.kind === "vine" && !c.broken && c.wilt === undefined) || (c.kind === "fire" && level.cells.some((o) => o.kind === "crack" && !o.broken && gap2(o, c) < 1.5)))].filter((c) => gap2(c, p) <= M.powers.bubble.reach + 0.3)].sort((a, b) => gap2(a, p) - gap2(b, p))[0];
       return p.swim ? { x: p.x, z: p.z } : use ? { x: use.x, z: use.z } : pocketSpot() ?? { x: p.x + p.look.x * 2, z: p.z + p.look.z * 2 };
     }
     const aim = power === "press" ? [...(near ? [near] : []), ...level.cells.filter((c) => c.kind === "plug" && !c.broken && reach(c))].sort((a, b) => gap2(a, p) - gap2(b, p)).find((o) => target(power, o).ok) : power === "burn" ? coalSpot(near) : null; if (aim) return { x: aim.x, z: aim.z };
@@ -1257,7 +1315,11 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   // ----- talking: one line at a time, and some lines ask you to pick an answer. Each scene plays once -----
 
-  const lineNow = () => state.talk?.scene.lines[state.talk.line] ?? null;
+  function lineNow() {
+    const line = state.talk?.scene.lines[state.talk.line] ?? null;
+    const change = line?.variants?.find(v => state.seen.includes(v.seen));
+    return change ? { ...line, text: change.text } : line;
+  }
   function talkOn(pick = null) {
     const line = lineNow(); if (!line || (line.choices ? !Number.isInteger(pick) || !line.choices[pick] : pick !== null)) return false;
     if (pick !== null) { state.talk.picked.push(pick); if (state.talk.scene.counts) count(pick); }
@@ -1271,12 +1333,21 @@ export function createGame({ levelData, material: studied, materials = [], metri
   }
   const last = level.scenes.find((s) => s.finale), READ = last && `${last.id}.read`, storyEnds = () => !!last && state.mode === "play" && state.seen.includes(last.id) && !state.seen.includes(READ), storyRead = () => { if (storyEnds()) state.seen.push(READ); }; // the closing panel
   const skipTalk = () => (state.talk?.scene.skip ? (endTalk(), true) : false);
-  function endTalk() { const { scene, picked } = state.talk; for (const id of [scene.id, ...(scene.also ?? [])]) if (!state.seen.includes(id)) state.seen.push(id); /* also: talks this one makes pointless */ state.talk = null; state.mode = "play"; state.cool = state.swung = 0.25; state.player.safe = 0.7; emit("talked", { scene: scene.id, picked }); }
+  function releaseShutters() {
+    for (const cell of level.cells) if (cell.latch) cell.broken = state.seen.includes(cell.latch);
+  }
+  releaseShutters();
+  function endTalk() { const { scene, picked } = state.talk; for (const id of [scene.id, ...(scene.also ?? [])]) if (!state.seen.includes(id)) state.seen.push(id); releaseShutters(); state.talk = null; state.mode = "play"; state.cool = state.swung = 0.25; state.player.safe = 0.7; emit("talked", { scene: scene.id, picked }); }
 
   // ----- study and quiz -----
 
+  function canStudy(s) {
+    const p = state.player;
+    return !s.marked || (state.mark && grounded(p) && !p.lost && cellAt(p.x,p.z).hazard === "hollow"
+      && Math.abs(feet(p)-s.cell.height) <= M.world.climb && gap2(s,p) <= M.study_reach);
+  }
   function openStudy(s = state.near) {
-    if (!s || state.mode !== "play") return false;
+    if (!s || state.mode !== "play" || !canStudy(s)) return false;
     state.mode = "study";
     state.study = { name: s.name, layer: s.layer, x: s.x, z: s.z, phase: state.unlocked.includes(s.layer.power) ? "review" : "tests", queue: [], asked: {}, question: null };
     emit("study", { x: s.x, z: s.z });
@@ -1374,6 +1445,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   // ----- progress -----
 
   const met = {
+    marked: () => !!state.mark, found: id => state.seen.includes(id),
     hand: (v) => state.hand === v, carry: (v) => amount(v) > 0,
     power: (v) => state.unlocked.includes(v), height: (v) => state.highest >= Number(v), column: (v) => state.furthest >= Number(v) || `column:${v}` in state.stats.marks,
     used: (v) => !!state.stats.used?.includes(v),
@@ -1439,7 +1511,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   // The test lift can skip a locked gate. Returning to that landing would
   // strand the player on the far side, so use the floor entrance until it opens.
   if (level.building?.express && closed() && level.lifts.some(l =>
-    l.up && nearby(l.by.join(), state.checkpoint.x, state.checkpoint.z))) {
+    (l.forward ?? l.up) && nearby(l.by.join(), state.checkpoint.x, state.checkpoint.z))) {
     state.checkpoint = { ...level.start };
     Object.assign(state.player, level.start, { ground: top(cellAt(level.start.x, level.start.z)), firm: { ...level.start } });
   }

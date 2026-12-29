@@ -64,3 +64,15 @@ test("a new glove room needs hand labels before the HUD opens", () => {
   room.gathering = read("levels/glove_room").gathering;
   assert.deepEqual(review(room).errors, []);
 });
+
+test("the kiln plan rejects a misleading lava edge, untethered find, missing lesson or misplaced foe", () => {
+  const source = read("levels/kiln"), [floor] = source.upper;
+  source.props.find(p => p.kind==="lava").x++;
+  source.marked_lessons.push("typo");
+  floor.pitcher.zone = [1,1,4,4];
+  delete floor.scenes.find(s=>s.id==="kiln.shelter").pin;
+  const problems = review(source).errors.join(" ");
+  for (const text of ["lava covers","marked lesson missing","pitcher outside","invalid discovery pin"]) {
+    assert.ok(problems.includes(text),problems);
+  }
+});

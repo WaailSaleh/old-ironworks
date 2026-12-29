@@ -173,8 +173,8 @@ function downTheMine(game, memo) {
   if (!state.lit && game.ready("lamp") && p.x < level.gloomy[0].x) return use("lamp", { x: p.x + 1, z: p.z }); // it went out on the way back
   if (kind === "column") return travel(game, mark, memo);
   if (value === "splosh") return from(18.5, () => use("pebble", mark)); // into the puddle, from where it can't reach you
-  const wet = { x: 27.5, z: 3.5 }; if (value === "kept") return from(24.5, () => (state.pebbles.length || state.pockets.some((k) => k.age < 0.4) ? { wait: true } : use(state.pockets.length ? "pebble" : "bubble", wet)));
-  if (kind === "brittle") return from(24.5, () => (state.pebbles.length ? { wait: true } : use("pebble", wet))); // pops the one that's waiting
+  const wet = { x: 27.5, z: 3.5 }; if (value === "paired") return from(24.5, () => (state.pebbles.length || state.pockets.some((k) => k.age < 0.4) ? { wait: true } : use(state.pockets.length ? "pebble" : "bubble", wet)));
+  if (kind === "brittle") return from(24.5, () => (state.pebbles.length ? { wait: true } : use("pebble", wet))); // a fresh throw at the wall
   if (kind === "scald") return from(30.5, () => use("transfer", { x: 32.5, z: 3.5 }));
   if (kind === "frozen") return from(35.5, () => use("transfer", state.link ? { x: 38.5, z: 3.5 } : { x: 37.5, z: 2.5 }));
   return travel(game, level.exit, memo);

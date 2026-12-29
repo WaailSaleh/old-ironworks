@@ -1,5 +1,6 @@
 // Turns a level file into cells, and refuses one that couldn't work. Runs in the browser and in Node.
 // It reads the plain form. authoring.js turns names and drawings into that first.
+import { cellIn, around, clump, motorsOf, within } from "./cells.js";
 import { TERRAIN, FLOWS, HAZARDS, MOVES, CHARGED, BUILDS } from "./terrain.js";
 
 export const NO_MATERIAL = { id: null, name: "", layers: [] }; // for a level with nothing to study
@@ -94,18 +95,5 @@ export function parseLevel(data, from) {
   for (const cell of level.cells) if (cell.kind === "crack" && !clump(level, cell).some((c) => level.cells.some((f) => f.kind === "fire" && Math.hypot(f.x - c.x, f.z - c.z) < 1.5))) throw new Error(`row ${cell.r}, column ${cell.c}: a cracked wall needs a flame beside it, or nothing can bring it down`);
   return level;
 }
-export function clump(level, cell) { const all = new Set([cell]); for (const c of all) for (const n of around(level, c)) if (n.kind === cell.kind) all.add(n); return [...all]; } // this cell and every one like it that it touches
 
-export const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export const layerFor = (material, power) => material.layers.find((l) => l.power === power);
-export const cellIn = (level, x, z) => {
-  const c = Math.floor(x), r = Math.floor(z);
-  return r < 0 || c < 0 || r >= level.rows || c >= level.cols ? null : level.cells[r * level.cols + c];
-};
-export const around = (level, cell) => SIDES.map(([dc, dr]) => cellIn(level, cell.x + dc, cell.z + dr)).filter(Boolean);
-export const beside4 = (level, cells, kind) => [...new Set(cells.flatMap((c) => around(level, c)))].filter((n) => n.kind === kind);
-export const motorsOf = (level, door) => beside4(level, clump(level, door), "motor");
-export const doorsOf = (level, motor) => beside4(level, clump(level, motor), "door").flatMap((d) => clump(level, d));
-// Is this spot in an area, or near a point? As written in a level: "column,row,column,row" and "x,z,reach".
-export const within = (v, x, z) => { const [c0, r0, c1, r1] = v.split(",").map(Number); return x >= c0 && x < c1 + 1 && z >= r0 && z < r1 + 1; };
-export const nearby = (v, x, z) => { const [px, pz, d] = v.split(",").map(Number); return Math.hypot(px - x, pz - z) < d; };

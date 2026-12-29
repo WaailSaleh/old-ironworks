@@ -46,6 +46,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `data/sprites.json` | Pixel art as text. Generated: edit `tools/sprites/`, never this file |
 | `src/rules.js` | The whole game with no graphics. Runs in Node |
 | `src/terrain.js` | One table of every kind of ground: what it is, which power beats it, what stops you |
+| `src/cells.js` | Small helpers for the grid: the cell at a spot, its neighbours, and everything it touches that's like it |
 | `src/level.js` | Reads a level file into cells, enemies and things to study |
 | `src/routes.js` | `waysFrom`, `solveLevel` and `checkLevel`: where you can go, and proof a level can be finished |
 | `src/authoring.js` | Turns the short way of writing a level (names, shots, heights) into plain numbers |

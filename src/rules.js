@@ -6,7 +6,8 @@ export const SAVE_VERSION = 4; // 2: powers carry between places, and a lesson o
 export { NO_MATERIAL, parseLevel } from "./level.js";
 export { circuit, swingPath, bridgeRun, jumpOn, waysFrom, solveLevel, checkLevel } from "./routes.js";
 import { SHUT, SOLID, STOPS, HIDES, MOVES, CHARGED, BUILDS, GIVES, GLOOM } from "./terrain.js";
-import { NO_MATERIAL, parseLevel, layerFor, cellIn, around, clump, doorsOf, within, nearby } from "./level.js";
+import { cellIn, around, clump, doorsOf, within, nearby } from "./cells.js";
+import { NO_MATERIAL, parseLevel, layerFor } from "./level.js";
 import { circuit, swingPath, bridgeRun, jumpOn, waysFrom, supplied, lobs, easeOf, swingHeight, EASY, HALF_BLOCK } from "./routes.js";
 
 const clampTo = (v) => Math.min(1, Math.max(0, v));

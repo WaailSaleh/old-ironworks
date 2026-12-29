@@ -17,7 +17,7 @@ import { secondMaterial, written } from "./data.mjs";
 import { SCRIPTS } from "./same-runs.mjs";
 
 const BASE = "b0c7b40"; // the last commit before the rules were split
-const MINE_BASE = "86e6477"; // first rules that understand the mine, including Brineback
+const MINE_BASE = "667cc75"; // reviewed mine rules, including the opening shot and blocked-home fixes
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const given = (name) => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? null : process.argv[at + 1]; };
 

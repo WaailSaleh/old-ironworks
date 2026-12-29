@@ -68,7 +68,11 @@ for (const first of choices) for (const second of choices.filter(x => x !== firs
       assert.ok(trip.places[id].done);
       assert.equal(trip.carried.inventory.iron, metrics.carry);
       const g = yardGame(trip), speech = visit(g);
-      assert.ok(speech.some(([scene]) => scene === replies[parts]), JSON.stringify(speech));
+      assert.deepEqual(speech.map(([scene]) => scene), [...(id === "mine" ? ["case", "case"] : []), ...(parts === 1 ? ["turn"] : []), replies[parts]]);
+      if (parts === 1) {
+        assert.match(speech[0][1], /wheel/);
+        assert.match(speech[1][1], /filter/);
+      }
       if (id === "mine") assert.equal(speech[0][0], "case");
       assert.equal(visit(g).length, 0);
       trip = keepPlace(trip, g.toSave(), map);

@@ -72,6 +72,7 @@ jobs:
           - { name: desktop build, args: "--dist" }
           - { name: winding house, script: tests/winding.mjs }
           - { name: volcanic kiln, script: tests/kiln.mjs }
+          - { name: salt mine, script: tests/mine.mjs }
           - { name: bell yard, script: tests/yard.mjs }
           - { name: glove room, script: tests/glove.mjs }
           - { name: movement room, args: "--level movement_room" }

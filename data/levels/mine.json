@@ -202,7 +202,7 @@
       },
       "goals": [
         { "until": "power:pebble", "text": "Study the oil jar beside the opening.", "mark": "jar" },
-        { "until": "used:splosh", "text": "Step out of the stripes. Lure Brineback into its spray and throw a Pebble.", "mark": "spray_floor", "past": ["column:20", "enemy", "brittle"] },
+        { "until": "used:splosh", "text": "Step out of the stripes. Lure Brineback into its spray and throw a Pebble.", "past": ["column:20", "enemy", "brittle"] },
         { "until": "brittle", "text": "Throw a Pebble into the pool against the salt face, or cast Bubble on the dry mark and throw into it.", "mark": "pool" },
         { "until": "frozen", "text": "Use Heat transfer on the pilot fire, then on the ice door.", "mark": "pilot" },
         { "until": "seen:mine.housing", "text": "Take the sealed battery housing from the sling.", "mark": "sling" },

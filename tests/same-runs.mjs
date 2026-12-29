@@ -256,7 +256,7 @@ const ODD = [
   ...[[0, 1, 2], [0, 0, 1, 2], null].map((order) => (s) => { if (s.study?.question) s.study.question.order = order; }), (s) => { if (s.study?.question) s.study.question.id = "nothing"; }, (s) => { if (s.study) s.study.question = null; },
 ];
 function* damaged(k, random, note, at, { touch }) {
-  let g = open(k, at, { random, touch }), opened = 0; const saves = [], keep = () => saves.push(g.toSave()); yield g;
+  let g = open(k, at, { random, touch }), opened = 0; const saves = [], keep = () => saves.push(at.floor === undefined ? g.toSave() : k.packFloor(g.level, null, g.toSave())); yield g;
   if (g.state.talk) { keep(); while (g.state.talk) { g.talkOn(g.lineNow().choices ? 0 : null); yield g; } } yield* wait(g, 40); while (g.state.talk) { g.skipTalk() || g.talkOn(g.lineNow().choices ? 0 : null); yield g; }
   const { level, state } = g, floor = level.cells.filter((c) => c.kind === "floor" && !c.hazard && !c.gloom && !(c.roof < c.height + 3) && !c.exit);
   for (const c of [level.gloomy[0], level.cells.find((o) => o.kind === "pit"), level.cells.find((o) => o.wet), level.cells.find((o) => o.hazard)]) if (c) { keep(); const s = saves.at(-1); Object.assign(s.player, { x: c.x, z: c.z }); s.checkpoint = { x: c.x, z: c.z }; } // caught in the dark, over a hole, in the water, or on bad ground
@@ -274,7 +274,7 @@ function* damaged(k, random, note, at, { touch }) {
   return `${opened} opened`;
 }
 
-// ---------- the two buildings, floor by floor ----------
+// ---------- buildings, floor by floor ----------
 
 export function* tour(k, random, note, at, { touch, route, finish }) {
   let g = open(k, at, { random, touch }), left = null; yield g;
@@ -288,7 +288,7 @@ export function* tour(k, random, note, at, { touch, route, finish }) {
       left = stored(k, left); g = open(k, at, { save: left, random, touch }); yield g; yield* wait(g, 4);
     }
   }
-  finish?.(g, left);
+  if (finish) { finish(g, left, k, note); yield g; }
   return g.state.mode === "won" ? "won" : "went all the way";
 }
 const KILN = [["wait", 32], ["chat", "ash"], ["walk", 5.5, 9.5], ["study", "mark"], ["reload"], ["walk", 8.9, 9.5], ["cast", "mark"], ["walk", 14.5, 9.5], ["study", "press"], ["walk", 14.5, 12.4], ["chat", "token"], ["cast", "mark"], ["wait", 50], ["walk", 9.2, 3.72], ["walk", 18.5, 3.72], ["walk", 18.5, 9.5], ["walk", 20.5, 9.5], ["cast", "press"], ["chat", "cold"], ["walk", 24.65, 9.5], ["walk", 24.65, 7], ["chat", "board"], ["walk", 24.65, 9.5], ["walk", 31.5, 9.5],
@@ -364,11 +364,15 @@ export function SCRIPTS(k, seeds) {
     const by = touch ? "touch" : "desktop";
     const at = plan => ({ source: "mine", level: plan.level, plan });
     const story = mine.find(r => r.level === "mine_story"), trial = mine.find(r => r.level === "mine_trial");
-    add("mine toured, " + by, tour, at(story), { touch, route: MINE, finish(g) {
+    add("mine toured, " + by, tour, at(story), { touch, route: MINE, finish(g, before, kit, record) {
       if (g.state.mode !== "won" || !g.state.seen.includes("mine.housing")) throw new Error("missed the hoist");
+      const source = kit.data("levels/mine"), level = kit.storey(source, { floor: 1 }, story, story.level);
+      const home = record(kit.departure(source, level, before, g.toSave(), true));
+      if (home.floor !== 0 || home.player.x !== 3.5 || home.player.z !== 17.5) throw new Error("wrong hoist landing");
     } });
     add("mine Brineback, " + by, spray, { ...at(trial), floor: 1 }, { touch });
     add("mine_trial from damaged saves, " + by, damaged, at(trial), { touch });
+    for (const floor of [0, 1]) add("mine_story floor " + floor + " from damaged saves, " + by, damaged, { ...at(story), floor }, { touch });
     for (const plan of mine) for (const floor of [0, 1]) for (let n = 1; n <= seeds; n++)
       add(plan.level + " floor " + floor + " at random " + n + ", " + by, anything, { ...at(plan), floor }, { touch });
   }

@@ -161,7 +161,7 @@ data/powers.json           power names and instructions
 data/metrics.json          speeds, reaches, timings, how much you can carry, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
 data/shared.json           words every level with a glove uses
-src/                       rules.js is the game without graphics, terrain.js lists the kinds of ground, level.js reads levels, routes.js proves them, authoring.js expands the short way of writing one, render.js draws it, journey.js carries progress between places, and CLAUDE.md lists the rest
+src/                       rules.js joins rules/, enemies/, powers/ and items/ without graphics, terrain.js lists the kinds of ground, level.js reads levels, routes.js proves them, authoring.js expands the short way of writing one, render.js draws it with render/, journey.js carries progress between places, and CLAUDE.md lists the rest
 tests/                     checks, scripted player, local server
 tools/                     the build, the live check, screenshots, blind playtests, sprite drawing
 CLAUDE.md                  commands, rules and traps for a new thread
@@ -352,7 +352,7 @@ One thread each, in order.
 3. **Repo and CI.** The workflow runs `npm test`, the build and the playthrough on every pull request, then deploys `main` to Jidka. `main` is protected by the job called `check`, and the site is live. *Done when* a broken test blocks a merge, and a good merge gives you a build.
 4. **Tools and skills.** Finish vetting the held tools and choose the skills set. *Done when* you've said yes or no to each.
 5. **Fight and pacing.** Tune `data/metrics.json` from your playtest, on desktop and on a phone. No real phone has run it yet, only a browser pretending to be one. *Done when* you say it feels right and the tests pass.
-6. **Second material.** Data only, plus models for its study objects in `src/render.js`. *Done when* you can play it to the end.
+6. **Second material.** Data only, plus models for its study objects in `src/render/studies.js`. *Done when* you can play it to the end.
 
 **Now:** the main game, in four milestones, described in `briefs/main-game.md`. The owner keeps that file outside the repo. It's newer than this one, and wins where they disagree. In order: the frame (the new look, map, menus and saves that carry between places), the lake, the oasis, then the ironworks and home.
 

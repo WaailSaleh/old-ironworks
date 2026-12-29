@@ -1,5 +1,5 @@
 // The whole trip in one save: what you know, who you chose, and how you left each place.
-// A place's own save (see toSave in rules.js) is split in two: what you carry goes with you, and the rest stays there.
+// A place's own save (see toSave in rules/save.js) is split in two: what you carry goes with you, and the rest stays there.
 import { SAVE_VERSION, readSave } from "./rules.js";
 
 const CARRIED = ["unlocked", "learned", "selected", "uses", "seen", "inventory"];

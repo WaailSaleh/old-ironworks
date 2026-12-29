@@ -1,4 +1,4 @@
-// The whole game with no graphics: level, movement, powers, study, quiz, enemy, save.
+// Builds the game, orders each step and exposes the public API. The files in rules/, enemies/, powers/ and items/ share w.
 // Runs in the browser and in Node, so tests can play it without a screen.
 // It never names a material. Everything about one lives in data/.
 

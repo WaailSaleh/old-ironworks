@@ -1,5 +1,5 @@
 // Everything a level can be made of, in one table. The level reader, the route check, movement, the sword and goals all look here.
-// To add an obstacle: give it a row, say which powers open it, then teach rules.js what using that power on it does.
+// To add an obstacle: give it a row, say which powers open it, then update the power in powers/ or the shared reactions in rules/reactions.js.
 //
 // is       the kind of cell it becomes. Left out: its own name
 // flow     water with a will of its own. needs: the power that beats it

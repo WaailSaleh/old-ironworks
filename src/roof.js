@@ -1,4 +1,4 @@
-// The roof over a level with a ceiling: a solid one, cut open on the side you look in from, with the ends of its beams showing. Only for show: src/rules.js does the bump on the head.
+// The roof over a level with a ceiling: a solid one, cut open on the side you look in from, with the ends of its beams showing. Only for show: src/rules/player.js does the bump on the head.
 import * as THREE from "../vendor/three/three.min.js";
 
 const AWAY = [[0, -1], [-1, 0], [0, 1], [1, 0]]; // one cell away from the camera, for each quarter turn

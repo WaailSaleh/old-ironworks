@@ -219,9 +219,10 @@ export function createGame({ levelData, material: studied, materials = [], metri
   }
 
   const { sword, glove } = w.items;
+  // Gathering has its own picker. With the glove on, swingAim still previews the sword and swing refuses to strike.
+  const heldWeapon = () => state.hand === "glove" ? sword : w.items[state.hand];
   return {
-    handAim: () => w.items[state.hand].pick?.() ?? null, useHand: (at) => w.items[state.hand].use(at),
-    atLift, swapHand, swing: sword.use, swingAim: sword.pick, hasGlove: glove.has, patchAt: glove.use, choices: glove.choices, gather: glove.gather, leavePatches: glove.leavePatches,
+    atLift, swapHand, swing: (at) => heldWeapon().use(at), swingAim: () => heldWeapon().pick?.() ?? null, hasGlove: glove.has, patchAt: glove.use, choices: glove.choices, gather: glove.gather, leavePatches: glove.leavePatches,
     level, state, material, materials: kinds, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, collect, spend, goal, goalNow, toSave, cellAt, top, solid, feet, shadow, wind, closed, held: () => held(state.player), get dark() { return darkNow(); },
     ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked.filter((p) => p !== "burst" && familyOf(p) !== "charged")), false, state.inventory, carried?.reserve), // a burst isn't a jump, and nor is a wire, so whoever asks plans those themselves
     people: () => level.choosing?.peoples.find((o) => o.id === state.people)?.name ?? "",

@@ -12,8 +12,8 @@ test("a third main-hand item can be aimed and used through the same controls", (
     const game = createGame({ levelData: read("levels/movement_room"), metrics: read("metrics") });
     assert.ok(game.swapHand()); assert.equal(game.state.hand, example.id);
     assert.deepEqual(game.aimable(example.id), [point]); assert.deepEqual(uses, []);
-    game.useHand(game.handAim()); assert.deepEqual(uses, [point]);
+    game.swing(game.swingAim()); assert.deepEqual(uses, [point]);
     assert.ok(game.swapHand()); assert.equal(game.state.hand, "sword");
-    assert.deepEqual(game.handAim(), game.swingAim()); assert.deepEqual(uses, [point]);
+    assert.notDeepEqual(game.swingAim(), point); assert.deepEqual(uses, [point]);
   } finally { ITEMS.pop(); }
 });

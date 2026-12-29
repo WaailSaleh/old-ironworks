@@ -99,7 +99,7 @@ function run(content, { save, carried }, where) {
     },
     gather: (at) => {
       if (!playing() || state.hand !== "glove") return;
-      const patch = game.useHand(at);
+      const patch = game.patchAt(at);
       if (!patch) return ui.hud.answer(game.level.lines.empty);
       letGo(); thumb.rest(); keys.clear(); put("gather"); ui.drawGather(patch);
     },
@@ -235,7 +235,7 @@ function run(content, { save, carried }, where) {
     const armed = playing() && state.selected;
     if (wantedPower !== state.selected) wanted = 0; // choosing another power isn't asking for it
     if (wanted > 0) { if (armed && state.cool <= 0 && game.usePower(state.selected, aimWith === "closest" ? game.autoAim(state.selected) : aimPoint())) { lastUsed = state.selected; wanted = 0; } else wanted -= dt; } // refused in the middle of a dash or a knock: keep trying until it runs out
-    if (slash > 0) { if (playing() && game.useHand(slashWith === "closest" ? game.handAim() : aimPoint(state.hand))) slash = 0; else slash -= dt; }
+    if (slash > 0) { if (playing() && game.swing(slashWith === "closest" ? game.swingAim() : aimPoint(state.hand))) slash = 0; else slash -= dt; }
     aim = armed && state.hand !== "glove" ? game.target(state.selected, layout.touch ? game.autoAim(state.selected) : aimPoint()) : null;
     let save = false;
     for (const e of game.takeEvents()) {

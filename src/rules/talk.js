@@ -26,11 +26,15 @@ export function makeTalk(w) {
   }
   // A speaker can ask for a fresh approach before starting another conversation.
   let leave = null;
+  function resumeTalks() {
+    const last = level.scenes.find(s => s.leave_after && state.seen.includes(s.id) && w.isMet({ until: s.when }));
+    leave = last?.when ?? null;
+  }
   function waitingForSpace() {
     if (leave && !w.isMet({ until: leave })) leave = null;
     return leave;
   }
   function endTalk() { const { scene, picked } = state.talk; if (scene.leave_after) leave = scene.when; for (const id of [scene.id, ...(scene.also ?? [])]) if (!state.seen.includes(id)) state.seen.push(id); releaseShutters(); state.talk = null; state.mode = "play"; state.cool = state.swung = 0.25; state.player.safe = 0.7; emit("talked", { scene: scene.id, picked }); }
 
-  return { waitingForSpace, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters };
+  return { resumeTalks, waitingForSpace, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters };
 }

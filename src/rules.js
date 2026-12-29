@@ -208,7 +208,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   // What's left here that those files call.
   Object.assign(w, { newEnemy, amount, thing, foeThings, roomFor, collect });
 
-  if (save && isWhole(save)) restore(save); // a damaged one is left out: you start this place again, with what you carry
+  if (save && isWhole(save)) { restore(save); w.resumeTalks(); } // a damaged one is left out: you start this place again, with what you carry
   releaseShutters();
 
   // The test lift can skip a locked gate. Returning to that landing would

@@ -61,7 +61,7 @@
       "id": "bell_yard.case", "when": "by:mina,2.05",
       "needs": ["seen:bell_yard.promise","found:mine.housing"],
       "lines": [
-        {"text":"Mina folds the cloth she wrapped round your fingers and tucks it under the case."},
+        {"text":"Mina wraps the case in the cloth she put round your fingers."},
         {"who":"mina","text":"Here. The brass won’t rub through this."}
       ]
     },

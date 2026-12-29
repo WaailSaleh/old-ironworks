@@ -113,7 +113,7 @@ export function makeBrineback(stage) {
   const [x0, z0, x1, z1] = level.foe.setup.zone;
   const arena = [x0, x1 + 1].flatMap(x => [z0, z1 + 1].map(z => ({ x, z })));
   return (e, time, y, yaw, calm, actor) => {
-    const active = e.alive && state.mode !== "dead", points = active && e.fan;
+    const active = e.alive && state.mode !== "dead", points = active && ["track", "lock", "spray"].includes(e.phase) && e.fan;
     showWater(active ? e.wet : []);
     showFan(e, y, points, calm);
     stage.overview = e.demo && points?.length ? (calm ? arena : [state.player, e, ...points]) : null;

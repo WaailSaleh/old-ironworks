@@ -11,13 +11,15 @@ const map = read("map"), setup = read("game"), metrics = read("metrics"), yard =
 const before = ["gift", "mina", "rope", "pump", "promise"].map(s => "bell_yard." + s);
 const start = () => {
   const trip = newJourney(map.start);
-  trip.places.bell_yard = { done: true };
   trip.carried.seen = [...before];
   trip.carried.unlocked = read("levels/mine").brings;
   trip.carried.inventory = { iron: metrics.carry };
   // Simulate a save from before the mine was on the map.
   trip.known.push("yard", "winding", "kiln");
-  return showPlaces(readJourney(JSON.stringify(trip), map.start, map.places.map(p => p.id)), map);
+  const g = yardGame(trip);
+  g.state.mode = "won";
+  const old = keepPlace(trip, g.toSave());
+  return showPlaces(readJourney(JSON.stringify(old), map.start, map.places.map(p => p.id)), map);
 };
 const yardGame = trip => rules.createGame({ levelData: yard, materials: setup.materials, metrics, ...openPlace(trip, yard.id) });
 function visit(g, x = 14.6) {
@@ -70,6 +72,7 @@ for (const first of choices) for (const second of choices.filter(x => x !== firs
       if (id === "mine") assert.equal(speech[0][0], "case");
       assert.equal(visit(g).length, 0);
       trip = keepPlace(trip, g.toSave(), map);
+      assert.ok(trip.places.bell_yard.done);
       trip = readJourney(JSON.stringify(trip), map.start, map.places.map(p => p.id));
     }
     assert.equal(new Set(trip.carried.unlocked).size, 18);
@@ -82,6 +85,8 @@ test("loose parts, a dry cup and the smith's second conversation", () => {
   trip.carried.seen.push("kiln.take", "winding_house.handover", "mine.housing", "kiln.bunk");
   const g = yardGame(trip);
   assert.deepEqual(visit(g, 4.5).map(([id]) => id), ["seal"]);
+  const sameSpot = yardGame(keepPlace(trip, g.toSave()));
+  assert.deepEqual(visit(sameSpot, 4.5), []);
   const mina = visit(g);
   assert.deepEqual(mina.map(([id]) => id), ["case", "case", "drumLoose", "filterLoose"]);
   assert.deepEqual(visit(g, 4.5).map(([id]) => id), ["print", "print"]);

@@ -217,6 +217,23 @@ function* rare(k, random, note, at, { touch }) {
     place(g, 18.1, 10.5); use(g, "press", foe); yield* wait(g, 20); note(g.swing(plain(foe))); yield* until(g, () => foe.phase === "flight"); yield* until(g, () => foe.phase === "recover"); yield* wait(g, 60); if (p.hearts === 4) throw new Error("the ember never landed");
     use(g, "burn", { x: 16.5, z: 10.5 }); place(g, 16.5, 10.5); yield* until(g, () => foe.phase === "flight"); place(g, 16.5, 8.55); yield* wait(g, 90);
   }
+  for (const id of ["sodium_room", "iron_01", "oasis"]) { // a splash throws you back, unless the ground runs out behind you. So stand near every kind of edge
+    const g = start(id), p = g.state.player; yield g; yield* hush(g); const plain = (c) => c.kind === "floor" && !c.hazard && !c.gloom, edge = g.level.cells.filter((c) => plain(c) && !c.exit && g.level.cells.some((o) => o !== c && gap(o, c) < 1.5 && (!plain(o) || Math.abs(g.top(o) - g.top(c)) > 0.6)));
+    for (let n = 0; n < 60; n++) {
+      const c = pick(random, edge), a = random() * 6.28, d = 0.5 + random() * 0.8, at = { x: c.x + random() * 0.6 - 0.3, z: c.z + random() * 0.6 - 0.3 }, to = { x: at.x + Math.cos(a) * d, z: at.z + Math.sin(a) * d }, there = g.cellAt(to.x, to.z); if (!there || g.solid(there)) continue;
+      place(g, at.x, at.z, { hearts: 4 }); const y = g.top(there); g.state.pockets = [{ ...to, y: y + 0.7, wet: false, age: 1, t: 5, lit: Infinity }]; g.state.pebbles.push({ from: { ...at, y: y + 1 }, to: { ...to, y }, t: 0, time: DT }); yield* wait(g, 14);
+      yield* hush(g); if (g.state.mode === "dead") yield* until(g, () => g.state.mode === "play");
+    }
+  }
+  { // across live metal in the middle of a dash
+    const g = start("copper_room"), rails = g.level.cells.filter((c) => c.metal && !g.solid(c)); yield g; yield* hush(g);
+    for (const dashing of [true, false]) { const c = rails[0]; place(g, c.x, c.z, { hearts: 4, safe: 0 }); g.state.live.push({ cells: rails, element: "spark", t: 0.3, hit: [] }); if (dashing) g.state.player.dash = { x: 1, z: 0, t: 0.1, hit: [] }; yield* wait(g, 60); }
+  }
+  for (const hearts of [2, 1]) { // up into a ceiling, with a heart to spare and with only one left
+    const g = start("iron_01"), p = g.state.player, c = g.level.cells.find((c) => c.kind === "floor" && !c.low && Number.isFinite(c.roof) && gap(c, g.state.enemies[0]) > 6); yield g; yield* hush(g);
+    yield* hush(g); place(g, c.x, c.z, { hearts: 4 }); if (!use(g, "burst", { x: c.x + p.look.x, z: c.z + p.look.z })?.ok) throw new Error("no burst");
+    p.hearts = hearts; yield* wait(g, 60);
+  }
   return "all of them";
 }
 
@@ -298,6 +315,7 @@ export function SCRIPTS(k, seeds) {
     add(`a second material, ${by}`, scripted, { second: true, level: "testglass_01" }, { touch, missFirst: 2 });
     for (const plan of plans) if (plan.level.endsWith("_story")) add(`${plan.source} toured, ${by}`, tour, { source: plan.source, level: plan.level, plan }, { touch, route: plan.source === "kiln" ? KILN : WINDING });
     for (const id of ["lake", "oasis", "iron_01", "sodium_room", "carbon_room", "glove_room"]) add(`${id} from damaged saves, ${by}`, damaged, one(id, bring(id === "iron_01" || id === "oasis" ? ["block"] : ALL, { inventory: { iron: 3 } })), { touch });
+    for (const plan of plans) if (plan.powers) add(`${plan.level} from damaged saves, ${by}`, damaged, { source: plan.source, level: plan.level, plan }, { touch }); // their lifts and shutters are put right after a save is
     add(`rare things, ${by}`, rare, null, { touch });
     for (let n = 1; n <= seeds; n++) {
       for (const bare of [false, true]) for (const id of ["iron_01", "power_room", "element_room", "carbon_room", "sodium_room", "copper_room"]) add(`${id} duel${bare ? ", no armour" : ""} ${n}, ${by}`, duel, one(id, bring(ALL, { inventory: { iron: 3 } })), { touch, bare });

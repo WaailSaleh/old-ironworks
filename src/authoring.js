@@ -7,24 +7,25 @@
 // heights  the height of each kind of ground, with "*" for the rest. Leave out the height grid if these say it all.
 // shots    camera settings to use again: { on: "mina", shot: "close" }.
 // shared   words every level with a glove needs, from data/shared.json. A level's own words win.
+import { ENEMIES } from "./enemies/index.js";
 import { TERRAIN } from "./terrain.js";
 
 const REACH = 1.5; // how close is close, if a level doesn't say
 const tidy = (n) => Math.round(n * 1e4) / 1e4;
 const some = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
 
-export function expandLevel(source, shared = {}) {
-  const { upper, ...ground } = source, first = expandFloor(ground, {}, source.id);
+export function expandLevel(source, shared = {}, enemies = ENEMIES) {
+  const { upper, ...ground } = source, first = expandFloor(ground, {}, source.id, enemies);
   if (source.glove) {
     const words = upper ? [shared.glove, shared.building] : [shared.glove];
     first.lines = Object.assign({}, ...words.map((w) => w?.lines), first.lines);
     first.gathering = Object.assign({}, ...words.map((w) => w?.gathering), first.gathering);
   }
-  return upper ? { ...first, upper: upper.map((floor, i) => expandFloor(floor, source, `${source.id}, floor ${i + 2}`)) } : first;
+  return upper ? { ...first, upper: upper.map((floor, i) => expandFloor(floor, source, `${source.id}, floor ${i + 2}`, enemies)) } : first;
 }
 
 // base: the ground floor, which lends its legend, heights and shots to the floors above.
-function expandFloor(floor, base, where) {
+function expandFloor(floor, base, where, enemies) {
   const wrong = (what) => { throw new Error(`${where}: ${what}`); };
   const { spots: named, shots: ownShots, heights: ownHeights, ...out } = floor, shots = { ...base.shots, ...ownShots };
   const legend = floor.legend ?? base.legend ?? {}, entry = (mark) => (typeof legend[mark] === "string" ? { is: legend[mark] } : legend[mark]);
@@ -60,7 +61,8 @@ function expandFloor(floor, base, where) {
   each("lifts", (l) => ({ ...l, by: near(l.by), land: point(l.land ?? (typeof l.by === "string" ? l.by : l.by[0])) }));
   each("patches", (p) => ({ ...p, area: area(p.area) })); each("roofs", (o) => ({ ...o, area: area(o.area) })); each("hooks", (o) => ({ ...o, at: cell(o.at) }));
   each("puddles", area); each("dark_areas", area); each("enemy_tanks", cell);
-  one("exit_needs", when); one("back_at", point); one("camera", camera); one("pitcher", (p) => ({ ...p, zone: area(p.zone) })); one("choosing", (o) => ({ ...o, area: near(o.area) }));
+  one("exit_needs", when); one("back_at", point); one("camera", camera); one("choosing", (o) => ({ ...o, area: near(o.area) }));
+  for (const kind of enemies) one(kind.id, (setup) => ({ ...setup, ...Object.fromEntries(Object.entries(kind.places ?? {}).map(([key, how]) => [key, { point, cell, area }[how](setup[key])])) })); // the settings each kind says are places
   return out;
 }
 

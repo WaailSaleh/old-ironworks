@@ -25,24 +25,20 @@ export function makeReactions(w) {
     const S = M.powers.burn; for (const c of state.coals) if (near3(coalAt(c), k, S.feed)) { if (!c.hot) c.beat = S.beat; c.hot = S.hot; emit("kindle", coalAt(c)); }
   }
 
-  function burning(e) { return e.alive && !e.armoured && !level.plain && !(e.chill > 0); }
-  const flames = () => [...level.cells.filter((c) => c.kind === "fire" && !(c.chill > 0)).map((c) => ({ x: c.x, z: c.z, y: c.height + 0.7 })), ...state.enemies.filter(burning).map((e) => ({ x: e.x, z: e.z, y: e.ground + 0.7 })), ...state.enemies.flatMap((e) => [...e.gas.filter((g) => g.burn > 0), ...(e.fire ? [e.fire] : [])]).map((f) => ({ x: f.x, z: f.z, y: f.y + 0.5 }))]; // an enemy with its armour off is burning inside, and so is any gas it has lit
+  const alight = (e) => e.alive && !e.armoured && w.kindOf(e).burns(e), burning = (e) => alight(e) && !(e.chill > 0); // moving its heat out puts it out for a while
+  const flames = () => [...level.cells.filter((c) => c.kind === "fire" && !(c.chill > 0)).map((c) => ({ x: c.x, z: c.z, y: c.height + 0.7 })), ...state.enemies.filter(burning).map((e) => ({ x: e.x, z: e.z, y: e.ground + 0.7 })), ...state.enemies.flatMap((e) => w.kindOf(e).flames(e)).map((f) => ({ x: f.x, z: f.z, y: f.y + 0.5 }))];
   const near3 = (a, b, reach) => gap2(a, b) < reach && Math.abs(a.y - b.y) < 1.3;
   const beside = (k, c) => Math.hypot(Math.max(0, Math.abs(k.x - c.x) - 0.5), Math.max(0, Math.abs(k.z - c.z) - 0.5));
   function flare(k) { // a flame or a heap of charcoal sets the pocket off
     const S = M.powers.pocket, p = state.player, body = { ...p, y: feet(p) + 0.7 }; state.pockets.splice(state.pockets.indexOf(k), 1);
     emit("flare", { x: k.x, z: k.z, y: k.y }); feedCoals(k);
     for (const o of state.pockets) if (near3(o, k, S.blast)) o.lit = Math.min(o.lit, 0.12);
-    for (const e of state.enemies) { // it takes the enemy's own gas and flame with it, all in one flash
-      if (e.fire && near3({ ...e.fire, y: e.fire.y + 0.5 }, k, S.blast)) putOut(e);
-      if (e.gas.some((g) => near3({ ...g, y: g.y + 0.5 }, k, S.blast))) { emit("flash", { at: e.gas.map((g) => ({ x: g.x, y: g.y, z: g.z })), x: k.x, z: k.z }); e.gas = []; if (e.phase !== "stagger") w.stun(e, S.stun); }
-    }
-    for (const e of state.enemies) if (e.alive && near3({ ...e, y: e.ground + 0.7 }, k, S.blast)) { w.strike(e, level.fire && !e.armoured ? w.stats.fire.pocket : S.damage, true); if (e.alive && !e.armoured) w.stun(e, S.stun); }
+    for (const e of state.enemies) w.kindOf(e).flare(e, k); // all of them, before anyone is hurt
+    for (const e of state.enemies) if (e.alive && near3({ ...e, y: e.ground + 0.7 }, k, S.blast)) { w.strike(e, w.kindOf(e).pocketHarm(e) ?? S.damage, true); if (e.alive && !e.armoured) w.stun(e, S.stun); }
     for (const c of level.cells) if (["vine", "crack"].includes(c.kind) && !c.broken && beside(k, c) < S.blast - 0.5 && Math.abs(c.height + 0.7 - k.y) < 1.3) { const all = clump(level, c).filter((o) => !o.broken); for (const o of all) o.broken = true; emit(c.kind === "vine" ? "withered" : "breach", { cells: all.map((o) => o.i), x: c.x, z: c.z }); }
     if (near3(body, k, S.shove_range) && !p.rooted && !p.lost && !p.grab && !p.leap && !p.dash && state.mode === "play") { const d = gap2(p, k), away = d < 0.05 ? { x: -p.look.x, z: -p.look.z } : { x: (p.x - k.x) / d, z: (p.z - k.z) / d }; p.push = { x: away.x * S.shove, z: away.z * S.shove, t: 0.18 }; } // it throws you back, but never hurts you
   }
 
-  function putOut(e) { emit("flame_out", { x: e.fire.x, z: e.fire.z, y: e.fire.y }); e.fire = null; }
 
   // ----- sparks and heat: metal that's live, and what you take in -----
 
@@ -74,5 +70,5 @@ export function makeReactions(w) {
 
   function lower(cell) { cell.block = false; state.blocks = state.blocks.filter((i) => i !== cell.i); emit("lowered", { cells: [cell.i], x: cell.x, z: cell.z }); }
 
-  return { moist, surface, splosh, coalAt, burning, flames, near3, beside, flare, putOut, zap, takeIn, fadeGlow, runLive, startMotor, lower };
+  return { moist, surface, splosh, coalAt, alight, burning, flames, near3, beside, flare, zap, takeIn, fadeGlow, runLive, startMotor, lower };
 }

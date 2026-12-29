@@ -2,8 +2,10 @@
 // it breathes out gas and lights that instead.
 import { around } from "../cells.js";
 
-export function makeClinker(w) {
-  const { state, level, M, T, cellAt, top, feet, emit, gap2 } = w;
+export const clinker = { id: "clinker", make };
+
+function make(w) {
+  const { state, level, M, T, cellAt, top, feet, emit, gap2 } = w, bareFire = (e) => level.fire && !e.armoured;
 
   function stalk(e, dt) {
     const p = state.player, d = gap2(e, p), E = w.stats;
@@ -74,17 +76,36 @@ export function makeClinker(w) {
     for (const g of e.gas) { g.age += dt; if (g.burn > 0) { g.burn = Math.max(0, g.burn - dt); if (touches(g, F.spread) && !above(g, F) && w.hurt(e.dir, "heat")) e.burnt = true; } }
     e.gas = e.gas.filter((g) => g.burn !== 0 && (g.burn > 0 || ["swell", "spark", "ignite"].includes(e.phase))); // stop it early and the gas drifts away unlit
     if (!f) return;
-    if (e.phase !== "steer") return w.putOut(e); // hit it and the gas stops, so the flame has nothing left to burn
+    if (e.phase !== "steer") return putOut(e); // hit it and the gas stops, so the flame has nothing left to burn
     if (f.wait > 0) { f.wait -= dt; return; } // it draws the flame together first, which is your moment to move
-    if ((f.t -= dt) <= 0) return w.putOut(e);
+    if ((f.t -= dt) <= 0) return putOut(e);
     const want = Math.atan2(p.z - f.z, p.x - f.x), was = Math.atan2(f.dir.z, f.dir.x), off = Math.atan2(Math.sin(want - was), Math.cos(want - was)), to = f.under ? was : was + Math.max(-F.turn * dt, Math.min(F.turn * dt, off)); // it turns wide, so stepping aside works
     f.dir = { x: Math.cos(to), z: Math.sin(to) }; const x = f.x + f.dir.x * F.flame_speed * dt, z = f.z + f.dir.z * F.flame_speed * dt;
-    if (w.inWay({ ground: f.y }, cellAt(x, z), w.stats.climb, w.stats.climb)) return w.putOut(e);
+    if (w.inWay({ ground: f.y }, cellAt(x, z), w.stats.climb, w.stats.climb)) return putOut(e);
     if (!f.tail.length || gap2(f.tail[0], f) > 0.3) { f.tail.unshift({ x: f.x, z: f.z }); f.tail.length = Math.min(f.tail.length, 5); }
     f.x = x; f.z = z; f.y = top(cellAt(x, z));
     f.under = touches(f, F.flame_radius) && (f.under || above(f, F)); // jump as it reaches you and it runs on straight underneath, whichever way you were going
-    if (touches(f, F.flame_radius) && !f.under && w.hurt(f.dir, "heat")) w.putOut(e);
+    if (touches(f, F.flame_radius) && !f.under && w.hurt(f.dir, "heat")) putOut(e);
   }
 
-  return { stalk };
+  function putOut(e) { emit("flame_out", { x: e.fire.x, z: e.fire.z, y: e.fire.y }); e.fire = null; }
+
+  return {
+    step: stalk,
+    health: (e) => (bareFire(e) ? w.stats.fire : w.stats).health, // breathing fire, it lasts long enough to show it, on a phone too
+    burns: () => !level.plain, // with its armour off it's burning inside
+    flames: (e) => [...e.gas.filter((g) => g.burn > 0), ...(e.fire ? [e.fire] : [])], // and so is any gas it has lit
+    flinches: (e) => (level.fire ? e.phase === "steer" : ["chase", "wake"].includes(e.phase)), // with fire to show, the sword only makes it flinch in the middle of steering. Powers that stun or hold it still stop it at any time
+    opensTo: (e, power) => (!e.armoured ? "bare" : power === "press" ? level.cover || "metal" : !level.cover || "stone"), // Break takes off armour, and Press the stone it hides in
+    uncover(e) { // armour or stone, it comes off the same way: staggered for a moment, with the health of a bare one
+      e.armoured = false; w.wake(e); e.phase = "stagger"; e.t = (level.fire ? w.stats.fire : w.stats).stripped; e.hp = Math.max(e.hp, w.healthOf(e));
+    },
+    flare(e, k) { // a pocket takes its gas and flame with it, all in one flash
+      const S = M.powers.pocket;
+      if (e.fire && w.near3({ ...e.fire, y: e.fire.y + 0.5 }, k, S.blast)) putOut(e);
+      if (e.gas.some((g) => w.near3({ ...g, y: g.y + 0.5 }, k, S.blast))) { emit("flash", { at: e.gas.map((g) => ({ x: g.x, y: g.y, z: g.z })), x: k.x, z: k.z }); e.gas = []; if (e.phase !== "stagger") w.stun(e, S.stun); }
+    },
+    pocketHarm: (e) => (bareFire(e) ? w.stats.fire.pocket : undefined),
+    down(e) { if (e.fire) putOut(e); e.gas = []; },
+  };
 }

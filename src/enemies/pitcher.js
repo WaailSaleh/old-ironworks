@@ -1,12 +1,25 @@
 // The pitcher, in a level with pitcher: { zone }. It stays put and throws embers at whoever is in its zone.
 import { within } from "../cells.js";
 
-export function makePitcher(w) {
-  const { state, level, M, cellAt, top, feet, emit, gap2 } = w;
+export const pitcher = {
+  id: "pitcher",
+  places: { zone: "area" },
+  skips: ["burn"],
+  check(level, { zone }) {
+    if (level.armour || level.fire || zone?.length !== 4) throw new Error("a pitcher needs its own bare firing zone");
+    if (level.enemies.length !== 1) throw new Error("a firing zone needs one pitcher");
+  },
+  make,
+};
+
+const open = (e) => ["recover", "stagger"].includes(e.phase); // its guard is down, right after a throw or while it's jammed
+
+function make(w, { zone }) {
+  const { state, M, cellAt, top, feet, emit, gap2 } = w;
 
   // Track until the click. Once thrown, the ember cannot steer or hit twice.
   function pitch(e, dt) {
-    const p = state.player, spec = M.pitcher, pace = w.stats === M.enemy ? spec : spec.light;
+    const p = state.player, spec = M.pitcher, pace = w.light ? spec.light : spec;
     e.t -= dt; e.flash = Math.max(0, e.flash - dt); e.rooted = Math.max(0, e.rooted - dt);
     if (e.phase === "flight") {
       if (e.t > 0) return;
@@ -19,8 +32,8 @@ export function makePitcher(w) {
       e.phase = "recover"; e.t = pace.recover; e.target = null;
       return;
     }
-    if (["recover","stagger"].includes(e.phase) && e.t > 0) return;
-    if (p.lost || !within(level.pitcher.zone.join(), p.x, p.z) || !w.clearTo(e)) {
+    if (open(e) && e.t > 0) return;
+    if (p.lost || !within(zone.join(), p.x, p.z) || !w.clearTo(e)) {
       e.phase = "sleep"; e.target = null; return;
     }
     if (e.phase !== "track") {
@@ -35,5 +48,12 @@ export function makePitcher(w) {
     emit("lock", e.target);
   }
 
-  return { pitch };
+  return {
+    step: pitch,
+    burns: () => true,
+    steady: (e) => !open(e),
+    guards: (e) => e.armoured || !open(e),
+    opensTo: (e, power) => (power !== "press" ? "bare" : e.phase === "recover" || "mask"),
+    uncover(e) { w.stun(e, M.pitcher.jam); w.strike(e, M.pitcher.damage); },
+  };
 }

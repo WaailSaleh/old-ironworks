@@ -417,8 +417,8 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   const dropMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (Math.hypot(x - 7.5, y - 7.5) < 8) g.fillRect(x, y, 1, 1); }, false), ringMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 8 && d > 5.6) g.fillRect(x, y, 1, 1); } }, false);
   const landing = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.6), new THREE.MeshBasicMaterial({ map: dropMap, transparent: true, depthWrite: false, toneMapped: false })); landing.rotation.x = -Math.PI / 2; landing.renderOrder = 5; landing.visible = false; scene.add(landing); // where you'd come down
   const cast = level.people.map((o) => { const a = actor(people[o.who].sprite), y = yOf(cellAt(Math.floor(o.x), Math.floor(o.z)).height) + (o.lift ?? 0); a.show(people[o.who].sprite, "0", o.flip); a.mesh.position.set(o.x, y, o.z); a.blob.position.set(o.x, y + 0.03, o.z); return a; });
-  const pitcher = level.pitcher && makePitcher(scene, yOf, game.metrics.pitcher.radius);
-  const wing = level.wing && makeWing(scene,level.wing);
+  const pitcher = level.foe.kind.id === "pitcher" && makePitcher(scene, yOf, game.metrics.pitcher.radius);
+  const wing = level.foe.kind.id === "sparkwing" && makeWing(scene, level.foe.setup);
   const hero = actor("player"), lying = art.sprites.washed && level.scenes.some((s) => s.pose === "washed") ? actor("washed") : null, foes = state.enemies.map(() => actor("enemy_armoured"));
   const laneMap = texture(4, 64, (g) => { const f = g.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, "rgba(255,70,40,0)"); f.addColorStop(1, "rgba(255,70,40,.75)"); g.fillStyle = f; g.fillRect(0, 0, 4, 64); }, false), reach = game.metrics.enemy.charge_speed * game.metrics.enemy.charge_time;
   for (const a of foes) {

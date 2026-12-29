@@ -59,11 +59,13 @@ function questions(game) {
   return out;
 }
 
+// Levels used to keep wing and pitcher, and now they keep foe. Both are turned into the same thing here, so the settings still have to match.
+const reshaped = ({ wing, pitcher, foe, ...level }) => ({ ...level, foe: foe ? [foe.kind.id, foe.setup] : pitcher ? ["pitcher", pitcher] : wing ? ["sparkwing", wing] : ["clinker", {}] });
 const ASK_EVERY = 12, ALL_EVERY = 240; // steps between asking every question, and between comparing the whole level and not just its cells
 function compare(was, now, step, fresh, said, count) {
   const met = new Map(), look = (a, b, at) => differ(a, b, at, met);
   const events = [was.takeEvents(), now.takeEvents()]; for (const e of events[0]) count(e.type);
-  const all = fresh || step % ALL_EVERY === 0, first = look(was.state, now.state, "state") ?? look(all ? was.level : was.level.cells, all ? now.level : now.level.cells, all ? "level" : "level.cells") ?? look(...events, "events") ?? look(...said, "what a call returned");
+  const all = fresh || step % ALL_EVERY === 0, first = look(was.state, now.state, "state") ?? look(all ? reshaped(was.level) : was.level.cells, all ? reshaped(now.level) : now.level.cells, all ? "level" : "level.cells") ?? look(...events, "events") ?? look(...said, "what a call returned");
   if (first) return first;
   const saves = [was.toSave(), now.toSave()], texts = saves.map((s) => JSON.stringify(s));
   if (texts[0] !== texts[1]) return differ(...saves, "save", new Map()) ?? "the save has the same things in a different order";
@@ -87,7 +89,7 @@ function race(kits, { name, seed, script }, count) {
     const where = () => `${name}, step ${step}${last ? ` (${last.state.stats.time.toFixed(2)} s in)` : ""}`;
     if (a.threw || b.threw) return { step, wrong: a.threw?.message === b.threw?.message ? `${where()}: the script itself failed. ${a.threw.stack}` : `${where()}: ${a.threw ? `it used to fail with "${a.threw.message}"` : "it used to work"}, and now ${b.threw ? `it fails with ${b.threw.stack}` : "it works"}` };
     if (a.done !== b.done) return { step, wrong: `${where()}: one side finished before the other` };
-    if (a.done) { const wrong = last && differ(last.level, other.level, "level", new Map()); return wrong ? { step, wrong: `${where()}, at the end: ${wrong}` } : { step, ended: a.value }; }
+    if (a.done) { const wrong = last && differ(reshaped(last.level), reshaped(other.level), "level", new Map()); return wrong ? { step, wrong: `${where()}, at the end: ${wrong}` } : { step, ended: a.value }; }
     const wrong = compare(a.value, b.value, step, a.value !== last, said, count); if (wrong) return { step, wrong: `${where()}: ${wrong}` };
     last = a.value; other = b.value; said[0].length = said[1].length = 0;
   }

@@ -1,11 +1,13 @@
 // Turns a level file into cells, and refuses one that couldn't work. Runs in the browser and in Node.
 // It reads the plain form. authoring.js turns names and drawings into that first.
 import { cellIn, around, clump, motorsOf, within } from "./cells.js";
+import { enemyOf } from "./enemies/index.js";
 import { TERRAIN, FLOWS, HAZARDS, MOVES, CHARGED, BUILDS } from "./terrain.js";
 
 export const NO_MATERIAL = { id: null, name: "", layers: [] }; // for a level with nothing to study
 
-export function parseLevel(data, from) {
+// enemies: the kinds of enemy it can have. Only a test passes its own.
+export function parseLevel(data, from, enemies) {
   const material = from ?? NO_MATERIAL, unit = data.height_unit ?? 1; // what one digit of height is worth, in steps
   const layers = new Map(material.layers.map((l) => [l.study_object, l]));
   const rows = data.ground.length, cols = data.ground[0].length;
@@ -13,9 +15,7 @@ export function parseLevel(data, from) {
   const level = { id: data.id, title: data.title, goals: data.goals ?? [], lines: data.lines ?? {}, end: data.end ?? null, finale: data.finale ?? null, scenes: data.scenes ?? [], wakesOn: data.enemy_wakes_on, lowJump: !!data.low_jump, water: data.water_level ?? null, dark: !!data.dark_until_breath, pull: data.current ?? [-1, 0], armour: data.enemy_armour ?? true, cover: !!data.enemy_cover, fire: !!data.enemy_fire, look: data.look ?? null, props: data.props ?? [], people: data.people ?? [], camera: data.camera ?? null, testRoom: !!data.test_room, given: data.powers ?? [], brings: data.brings ?? [], wind: data.wind ?? [-1, 0], exitNeeds: data.exit_needs ?? null, roofs: data.roofs ?? [], ceiling: data.ceiling ?? null, back: data.back_at ? { x: data.back_at[0], z: data.back_at[1] } : null, choosing: data.choosing ?? null, rows, cols, cells: [], studies: [], enemies: [], start: null, exit: null };
   level.building = data.building;
   level.lifts = data.lifts ?? [];
-  level.wing = data.sparkwing;
-  level.pitcher = data.pitcher;
-  if (level.pitcher && (level.armour || level.wing || level.fire || level.pitcher.zone?.length !== 4)) throw new Error("a pitcher needs its own bare firing zone");
+  level.foe = enemyOf(data, enemies);
   level.glove = !!data.glove;
   level.gloveAfter = data.glove_after;
   level.gathering = data.gathering;
@@ -81,7 +81,7 @@ export function parseLevel(data, from) {
   // Both ends have to be there for good, or a door could stay shut: a fire by anything frozen, and water by anything too hot to touch. enemy_tanks: [column, row] of each enemy that carries a frozen tank.
   for (const cell of level.cells) if (["frozen", "scald"].includes(cell.kind) && !clump(level, cell).some((c) => level.cells.some((o) => (cell.kind === "frozen" ? o.kind === "fire" : o.puddle || o.wet) && Math.hypot(o.x - c.x, o.z - c.z) < 3))) throw new Error(`row ${cell.r}, column ${cell.c}: ${cell.kind === "frozen" ? "a frozen door needs a fire" : "a hot gate needs water"} within 3, or nothing can open it`);
   level.tanks = data.enemy_tanks ?? []; for (const [c, r] of level.tanks) if (!level.enemies.some((e) => Math.floor(e.x) === c && Math.floor(e.z) === r)) throw new Error(`row ${r}, column ${c}: there's no enemy here to carry a tank`);
-  if (level.pitcher && level.enemies.length !== 1) throw new Error("a firing zone needs one pitcher");
+  level.foe.kind.check?.(level, level.foe.setup);
   if (level.start && cellIn(level, level.start.x, level.start.z).gloom) throw new Error("you can't start in the dark: nobody could take a step");
   if (!level.start || !level.exit) throw new Error("a level needs a player and an exit");
   for (const p of level.given) if (!MOVES.has(p) && !CHARGED.has(p) && !BUILDS.has(p) && !layerFor(material, p)) throw new Error(`the level gives "${p}", but ${material.id} has no such power`);

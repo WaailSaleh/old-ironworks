@@ -1,12 +1,14 @@
 // Sparkwing, in a level with sparkwing: { from, to, row, gear }. It dives along its rail, and folds its wings at the end.
 
-export function makeSparkwing(w) {
-  const { state, level, M, cellAt, feet, emit, gap2 } = w;
+export const sparkwing = { id: "sparkwing", make };
+
+function make(w, lane) {
+  const { state, M, cellAt, feet, emit, gap2 } = w;
 
   // A rail dive has a fixed line. The bird's landing wakes the spare gear
   // even if the player stepped aside. The live circuit can interrupt a pass.
   function dive(e, dt) {
-    const lane = level.wing, spec = M.sparkwing, p = state.player;
+    const spec = M.sparkwing, p = state.player;
     e.t -= dt; e.flash = Math.max(0,e.flash-dt); e.rooted = Math.max(0,e.rooted-dt);
     const close = Math.abs(p.z - lane.row) <= spec.wake && p.x >= lane.from - spec.wake && p.x <= lane.to + spec.wake;
     if (e.phase === "sleep" && !close) return;
@@ -35,5 +37,9 @@ export function makeSparkwing(w) {
     e.phase = "windup"; e.t = spec.warning; emit("wings",{x:e.x,z:e.z});
   }
 
-  return { dive };
+  return {
+    step: dive,
+    burns: () => true, // it counts as alight, so a pocket of air goes off on it
+    guards: (e, blow) => e.armoured || (!blow.plain && !blow.glow && ["windup", "charge"].includes(e.phase)), // in the air, only Afterglow or something other than your own blow gets through
+  };
 }

@@ -202,7 +202,7 @@ function* rare(k, random, note, at, { touch }) {
     g.state.pockets.push({ ...mid, y, wet: false, age: 1, t: 5, lit: 0 }); yield* wait(g, 90);
   }
   for (const element of [null, "heat", "spark"]) { // Sparkwing: hold on as it dives, then hit it on its perch, with a glow and without
-    const plan = k.data("game").test_rooms.find((r) => r.level === "winding_trial"), g = open(k, { source: "winding_house", level: plan.level, plan }, { random, touch }), foe = g.state.enemies[0], p = g.state.player, lane = g.level.wing; yield g; yield* hush(g);
+    const plan = k.data("game").test_rooms.find((r) => r.level === "winding_trial"), g = open(k, { source: "winding_house", level: plan.level, plan }, { random, touch }), foe = g.state.enemies[0], p = g.state.player, lane = g.level.foe?.setup ?? g.level.wing; yield g; yield* hush(g);
     place(g, 23.5, lane.row); yield* until(g, () => foe.phase === "charge"); p.rooted = 3; yield* until(g, () => foe.phase === "stagger"); yield* until(g, () => foe.phase === "windup");
     place(g, foe.x + foe.dir.x, foe.z); if (element) p.glow = { element, t: 3 }; g.state.swung = 0; note(g.swing(plain(foe))); yield* wait(g, 40);
   }

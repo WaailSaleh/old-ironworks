@@ -24,6 +24,9 @@ for (const [width, height, phone] of [[390, 780, true], [568, 320, true], [1280,
     await tap(".yield:first-child"); await tap(".gather-actions button:first-child"); assert.deepEqual(await bag(), {});
     await hand(); await tap(".yield:first-child");
     if (phone && width < height) {
+      // Chromium cannot resize its window while the game is in fullscreen.
+      await page.evaluate(async () => { if (document.fullscreenElement) await document.exitFullscreen(); });
+      await page.waitForFunction(() => !document.fullscreenElement);
       for (const size of [{ width: height, height: width }, { width, height }]) {
         await page.setViewportSize(size); await tick(4, true);
         assert.match(await page.locator(take).innerText(), /Take 4 /);

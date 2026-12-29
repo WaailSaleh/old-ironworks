@@ -12,6 +12,7 @@ import { circuit, swingPath, bridgeRun, jumpOn, waysFrom, supplied, lobs, EASY, 
 import { makeBodies } from "./rules/bodies.js";
 import { LANDED, makePlayer } from "./rules/player.js";
 import { makeCombat } from "./rules/combat.js";
+import { makeReactions } from "./rules/reactions.js";
 
 // ---------- content ----------
 
@@ -82,8 +83,8 @@ export function createGame({ levelData, material: studied, materials = [], metri
   state.pebbles = []; state.loose = null; // the last dry throw stays briefly within reach of a pocket
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
   // ----- the files in src/rules/ -----
-  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w));
-  const { inWay, settle, touching, clear, slide, over, nextCell, canSee, clearTo, stun, stony, uncover, wake, hurt, respawn, strike, seeAround, held, pace, climbNow, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, spot, shadow, walk } = w;
+  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w));
+  const { inWay, settle, touching, clear, slide, over, nextCell, canSee, clearTo, stun, stony, uncover, wake, hurt, respawn, strike, seeAround, held, pace, climbNow, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, spot, shadow, walk, moist, surface, splosh, coalAt, burning, flames, near3, beside, flare, putOut, takeIn, fadeGlow, runLive, startMotor, lower } = w;
 
   function arriveWith(c) {
     const taught = level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), unlocked = [...new Set([...(c?.unlocked ?? []), ...level.given])];
@@ -101,7 +102,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   // ----- the pebble: thrown. It fizzles on dry ground and bursts in water. A pocket sets it off, even on dry stone -----
 
-  function moist(c) { return !!c && (c.wet || (!!c.puddle && !c.block) || (c.kind === "gap" && !c.bridge)); }
   const pocketBy = (at) => state.pockets.find((k) => gap2(k, at) < 0.9 && Math.abs(k.y - (at.y ?? surface(cellAt(at.x, at.z))) - 0.7) < 1.3);
   function flightTo(point) { // it goes over water, and stops against anything solid or too high
     const p = state.player, P = M.powers.pebble, d = gap2(p, point) || 1e-6, far = Math.min(d, P.reach), at = { x: p.x, z: p.z };
@@ -126,7 +126,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
     const p = state.player, ahead = { x: p.x + p.look.x * 3, z: p.z + p.look.z * 3 }, c = state.unlocked.includes("pebble") && level.cells.filter((o) => o.puddle && !o.block && gap2(o, p) <= M.powers.bubble.reach && gap2(o, ahead) < 2).sort((a, b) => gap2(a, ahead) - gap2(b, ahead))[0]; return c ? { x: c.x, z: c.z } : null;
   }
   function toss(to) { const p = state.player, cell = cellAt(to.x, to.z); state.pebbles.push({ from: { x: p.x, z: p.z, y: feet(p) + 1 }, to: { ...to, y: surface(cell) }, t: 0, time: 0.16 + gap2(p, to) * 0.05 }); }
-  function surface(c) { return c.wet ? level.water : c.kind === "gap" && !c.bridge ? c.height - 0.5 : c.kind === "pit" ? c.height - 1 : top(c); }
   function movePebbles(dt) {
     for (const b of [...state.pebbles]) if ((b.t += dt) >= b.time) { state.pebbles.splice(state.pebbles.indexOf(b), 1); landPebble(b.to); }
     const at = state.loose;
@@ -147,15 +146,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
       if (cell.kind === "floor") state.loose = { ...at, left: M.powers.pebble.rest };
       emit("dud", { x: at.x, z: at.z });
     }
-  }
-  function splosh(x, z, y) {
-    const P = M.powers.pebble, p = state.player, at = { x, z, y: y + 0.5 }; didUse("splosh"); emit("splosh", at);
-    for (const e of state.enemies) if (e.alive && near3({ ...e, y: e.ground + 0.7 }, at, P.blast)) { strike(e, P.damage, true); if (e.alive && !e.armoured) stun(e, P.stun); }
-    for (const c of level.cells) if (c.kind === "brittle" && !c.broken && beside(at, c) < P.crack) { const all = clump(level, c); for (const o of all) o.broken = true; emit("breach", { cells: all.map((o) => o.i), x: c.x, z: c.z }); }
-    const d = gap2(p, at), away = d < 0.05 ? { x: -p.look.x, z: -p.look.z } : { x: (p.x - x) / d, z: (p.z - z) / d }, plain = (c) => !c || solid(c) || (c.kind === "floor" && !c.hazard && !unlit(c) && Math.abs(top(c) - p.ground) <= M.world.climb);
-    if (d >= P.shove_range || !grounded(p) || p.rooted || p.lost || p.grab || p.leap || p.dash || state.mode !== "play") return;
-    for (let s = 0; s <= P.shove * 0.18 + 0.1; s += 0.1) if (!touching(p.x + away.x * s, p.z + away.z * s, M.player.radius).every(plain)) return; // it never throws you off a ledge or into anything
-    p.push = { x: away.x * P.shove, z: away.z * P.shove, t: 0.18 }; // it throws you back, but never hurts you
   }
 
   // ----- moving heat: pick something hot, then something colder. Both change at once, and until you pick the second nothing has moved -----
@@ -290,7 +280,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   // ----- burn: a heap of charcoal. In plain air a flame only makes it glow. A pocket going up beside it makes it blaze, and that burns charred timber -----
 
-  const coalAt = (k) => ({ x: k.x, z: k.z, y: top(cellAt(k.x, k.z)) + 0.4 });
   function aimBurn(p, dir, on, d, here, no) {
     const S = M.powers.burn, to = on ?? { x: p.x + dir.x * Math.min(d, S.reach), z: p.z + dir.z * Math.min(d, S.reach) }, long = gap2(p, to) || 1e-6, spot = { x: p.x, z: p.z };
     for (let s = 0; s <= long; s += 0.05) { const x = p.x + ((to.x - p.x) / long) * s, z = p.z + ((to.z - p.z) / long) * s, c = cellAt(x, z); if (solid(c) || top(c) > feet(p) + M.powers.pocket.over) break; Object.assign(spot, { x, z }); }
@@ -298,9 +287,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
     return cell.kind === "pit" || cell.hazard || cell.kind === "gap" ? no("soft") : here("burn", { cells: [cell], at: spot });
   }
   function layCoal({ x, z }) { state.coals.push({ x, z, t: M.powers.burn.time, glow: 0, hot: 0, beat: 0 }); if (state.coals.length > M.powers.burn.most) emit("ash", coalAt(state.coals.shift())); }
-  function feedCoals(k) { // Bubble ignites cold charcoal directly
-    const S = M.powers.burn; for (const c of state.coals) if (near3(coalAt(c), k, S.feed)) { if (!c.hot) c.beat = S.beat; c.hot = S.hot; emit("kindle", coalAt(c)); }
-  }
   function tendCoals(dt) {
     const S = M.powers.burn, p = state.player, back = { x: 0, z: 0 };
     if (state.coals.length) { const lit = [...flames(), ...state.coals.filter((k) => k.hot > 0).map(coalAt)]; for (const k of state.coals) { const was = k.glow > 0; k.glow = lit.some((f) => near3(f, coalAt(k), S.catch)) ? S.glow : Math.max(0, k.glow - dt); if (!was && k.glow > 0 && !k.hot) emit("glow", coalAt(k)); } }
@@ -323,11 +309,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     state.pockets.push({ x, z, y, wet, age: 0, t: M.powers.pocket.time, lit: Infinity }); if (state.pockets.length > M.powers.pocket.most) fade(state.pockets.shift());
     state.cool = M.powers.pocket.cooldown;
   }
-  function burning(e) { return e.alive && !e.armoured && !level.plain && !(e.chill > 0); }
   const fade = (k) => emit("fade", { x: k.x, z: k.z, y: k.y });
-  const flames = () => [...level.cells.filter((c) => c.kind === "fire" && !(c.chill > 0)).map((c) => ({ x: c.x, z: c.z, y: c.height + 0.7 })), ...state.enemies.filter(burning).map((e) => ({ x: e.x, z: e.z, y: e.ground + 0.7 })), ...state.enemies.flatMap((e) => [...e.gas.filter((g) => g.burn > 0), ...(e.fire ? [e.fire] : [])]).map((f) => ({ x: f.x, z: f.z, y: f.y + 0.5 }))]; // an enemy with its armour off is burning inside, and so is any gas it has lit
-  const near3 = (a, b, reach) => gap2(a, b) < reach && Math.abs(a.y - b.y) < 1.3;
-  const beside = (k, c) => Math.hypot(Math.max(0, Math.abs(k.x - c.x) - 0.5), Math.max(0, Math.abs(k.z - c.z) - 0.5));
   function movePockets(dt) {
     const S = M.powers.pocket, p = state.player;
     for (const k of [...state.pockets]) {
@@ -342,18 +324,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
     for (const c of level.cells) if (c.wilt !== undefined && !c.broken && (c.wilt -= dt) <= 0) { // the rest of the plant goes too, a little later the further off it is
       c.broken = true; emit("withered", { cells: [c.i], x: c.x, z: c.z });
     }
-  }
-  function flare(k) { // a flame or a heap of charcoal sets the pocket off
-    const S = M.powers.pocket, p = state.player, body = { ...p, y: feet(p) + 0.7 }; state.pockets.splice(state.pockets.indexOf(k), 1);
-    emit("flare", { x: k.x, z: k.z, y: k.y }); feedCoals(k);
-    for (const o of state.pockets) if (near3(o, k, S.blast)) o.lit = Math.min(o.lit, 0.12);
-    for (const e of state.enemies) { // it takes the enemy's own gas and flame with it, all in one flash
-      if (e.fire && near3({ ...e.fire, y: e.fire.y + 0.5 }, k, S.blast)) putOut(e);
-      if (e.gas.some((g) => near3({ ...g, y: g.y + 0.5 }, k, S.blast))) { emit("flash", { at: e.gas.map((g) => ({ x: g.x, y: g.y, z: g.z })), x: k.x, z: k.z }); e.gas = []; if (e.phase !== "stagger") stun(e, S.stun); }
-    }
-    for (const e of state.enemies) if (e.alive && near3({ ...e, y: e.ground + 0.7 }, k, S.blast)) { strike(e, level.fire && !e.armoured ? w.stats.fire.pocket : S.damage, true); if (e.alive && !e.armoured) stun(e, S.stun); }
-    for (const c of level.cells) if (["vine", "crack"].includes(c.kind) && !c.broken && beside(k, c) < S.blast - 0.5 && Math.abs(c.height + 0.7 - k.y) < 1.3) { const all = clump(level, c).filter((o) => !o.broken); for (const o of all) o.broken = true; emit(c.kind === "vine" ? "withered" : "breach", { cells: all.map((o) => o.i), x: c.x, z: c.z }); }
-    if (near3(body, k, S.shove_range) && !p.rooted && !p.lost && !p.grab && !p.leap && !p.dash && state.mode === "play") { const d = gap2(p, k), away = d < 0.05 ? { x: -p.look.x, z: -p.look.z } : { x: (p.x - k.x) / d, z: (p.z - k.z) / d }; p.push = { x: away.x * S.shove, z: away.z * S.shove, t: 0.18 }; } // it throws you back, but never hurts you
   }
 
   const atLift = () => {
@@ -520,7 +490,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (d < F.near && !p.rooted && !p.lost && !p.grab && !p.leap && !p.dash) p.push = { x: e.dir.x * F.shove, z: e.dir.z * F.shove, t: 0.2 };
   }
   const touches = (f, reach) => gap2(f, state.player) < reach + M.player.radius && feet(state.player) - f.y > -T, above = (f, F) => feet(state.player) - f.y >= F.flame_height;
-  function putOut(e) { emit("flame_out", { x: e.fire.x, z: e.fire.z, y: e.fire.y }); e.fire = null; }
   function tendFire(e, dt, F) {
     const p = state.player, f = e.fire;
     for (const g of e.gas) { g.age += dt; if (g.burn > 0) { g.burn = Math.max(0, g.burn - dt); if (touches(g, F.spread) && !above(g, F) && hurt(e.dir, "heat")) e.burnt = true; } }
@@ -540,31 +509,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   // ----- sparks and heat: metal that's live, and what you take in -----
 
-  // An element reaches an enemy. A spark runs right through armour, so it stuns without doing harm. Heat only gets to a bare one.
-  function zap(e, element, { damage, stun: held }) {
-    const spark = element === "spark"; wake(e); emit("shock", { x: e.x, z: e.z, element });
-    if (!e.armoured) strike(e, damage, true); if (e.alive && spark) stun(e, held);
-  }
-  // Afterglow: whatever just touched you, or your sword, goes along with your blows for a few seconds.
-  function takeIn(element) {
-    if (!element || !state.unlocked.includes("afterglow") || state.mode !== "play") return false;
-    const p = state.player; p.glow = { element, t: M.powers.afterglow.time }; didUse("afterglow"); emit("afterglow", { x: p.x, z: p.z, element }); return true;
-  }
-  function fadeGlow(dt) { const p = state.player; if (p.glow && (p.glow.t -= dt) <= 0) { p.glow = null; emit("faded", { x: p.x, z: p.z }); } }
-  // Metal stays live for a moment. Whoever is on it, or steps on, feels it once. You too.
-  function runLive(dt) {
-    const p = state.player, on = (l, body) => l.cells.includes(cellAt(body.x, body.z)) && feet(body) - top(cellAt(body.x, body.z)) < 0.05;
-    for (const l of state.live) {
-      l.t -= dt;
-      for (const e of state.enemies) if (e.alive && !l.hit.includes(e) && on(l, e)) { l.hit.push(e); zap(e, l.element, M.powers.conduct); if (e.armoured) emit("clang", { x: e.x, z: e.z }); }
-      if (!l.hit.includes(p) && !p.leap && !p.dash && on(l, p)) { l.hit.push(p); hurt({ x: -p.look.x, z: -p.look.z }, l.element); }
-    }
-    state.live = state.live.filter((l) => l.t > 0);
-  }
-  function startMotor(motor) {
-    const all = clump(level, motor), doors = doorsOf(level, motor); if (motor.broken) return; for (const c of [...all, ...doors]) c.broken = true; // broken: done with, the same as an open gate
-    emit("started", { cells: [...all, ...doors].map((c) => c.i), x: motor.x, z: motor.z });
-  }
   const sourceInReach = () => Object.keys(GIVES).flatMap((k) => thingsInReach(k)).sort((a, b) => gap2(nearest(a), state.player) - gap2(nearest(b), state.player)), motorInReach = () => (state.player.glow?.element === "spark" ? thingsInReach("motor")[0] : undefined);
   function swingThrough(dir) { // the sword passes through a spark or a flame, or brings one to a motor
     const source = sourceInReach().find((c) => infront(nearest(c), dir, 0.3)), motor = motorInReach();
@@ -696,7 +640,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
     emit(t.does, { power, why: t.why, cells: t.cells.map((c) => c.i), x: t.at?.x ?? t.foe?.x ?? t.cells[0]?.x ?? p.x, z: t.at?.z ?? t.foe?.z ?? t.cells[0]?.z ?? p.z, dir: t.dir });
     return t;
   }
-  function lower(cell) { cell.block = false; state.blocks = state.blocks.filter((i) => i !== cell.i); emit("lowered", { cells: [cell.i], x: cell.x, z: cell.z }); }
   function openGate(cell) { cell.broken = true; for (const n of around(level, cell)) if (n.kind === "gate" && !n.broken) openGate(n); }
 
   // Tall things a pointer can be on, for the powers that care which one it is.
@@ -943,7 +886,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   }
 
   // What's left here that those files call.
-  Object.assign(w, { healthOf, takeIn, newEnemy, zap, putOut });
+  Object.assign(w, { healthOf, newEnemy });
 
   if (save && isWhole(save)) restore(save); // a damaged one is left out: you start this place again, with what you carry
   releaseShutters();

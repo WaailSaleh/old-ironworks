@@ -1,10 +1,11 @@
 // Every kind of enemy. A level turns one on with its id as a key, such as "sparkwing": { ... }. If it names none, it gets the Clinker.
 // A browser can't list a folder, so a new enemy needs a line here.
+import { brineback } from "./brineback.js";
 import { clinker } from "./clinker.js";
 import { pitcher } from "./pitcher.js";
 import { sparkwing } from "./sparkwing.js";
 
-export const ENEMIES = [clinker, sparkwing, pitcher];
+export const ENEMIES = [clinker, sparkwing, pitcher, brineback];
 
 // Which kind this level has, and its settings. null turns off one that came with the ground floor.
 export function enemyOf(data, enemies = ENEMIES) {

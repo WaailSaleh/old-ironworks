@@ -5,10 +5,10 @@
 export { SAVE_VERSION, readSave } from "./rules/save.js";
 export { NO_MATERIAL, parseLevel } from "./level.js";
 export { circuit, swingPath, bridgeRun, jumpOn, waysFrom, solveLevel, checkLevel } from "./routes.js";
-import { SHUT, SOLID, MOVES, CHARGED, BUILDS, GIVES } from "./terrain.js";
+import { SHUT, SOLID } from "./terrain.js";
 import { cellIn, clump, nearby } from "./cells.js";
 import { NO_MATERIAL, parseLevel, layerFor } from "./level.js";
-import { circuit, swingPath, bridgeRun, jumpOn, waysFrom, supplied, HALF_BLOCK } from "./routes.js";
+import { jumpOn, waysFrom, supplied, HALF_BLOCK } from "./routes.js";
 import { makeBodies } from "./rules/bodies.js";
 import { LANDED, makePlayer } from "./rules/player.js";
 import { makeCombat } from "./rules/combat.js";
@@ -18,26 +18,16 @@ import { makeStudy } from "./rules/study.js";
 import { makeGoals } from "./rules/goals.js";
 import { fitCounts, makeSave } from "./rules/save.js";
 import { ENEMIES, makeEnemy } from "./enemies/index.js";
-import { makeBubble } from "./powers/bubble.js";
-import { makeBurst } from "./powers/burst.js";
-import { makeMark } from "./powers/mark.js";
-import { makePress } from "./powers/press.js";
-import { makeBurn } from "./powers/burn.js";
-import { makeLamp } from "./powers/lamp.js";
-import { makePebble } from "./powers/pebble.js";
-import { makeTransfer } from "./powers/transfer.js";
-import { makeAfterglow } from "./powers/afterglow.js";
-import { makeBlock } from "./powers/block.js";
-import { makeBreak } from "./powers/break.js";
+import { POWERS, familyOf, isPower, makePowers } from "./powers/index.js";
 
 // ---------- content ----------
 
 export function checkMaterial(material) {
-  const problems = [], ids = new Set(), powers = new Set([...BUILDS, ...MOVES, ...CHARGED]);
+  const problems = [], ids = new Set();
   const id = (x, what) => { if (!x) problems.push(`${what} has no id`); else if (ids.has(x)) problems.push(`${x} is used twice`); ids.add(x); };
   for (const l of material.layers) {
     id(l.id, "a layer");
-    if (!powers.has(l.power)) problems.push(`${l.id}: unknown power "${l.power}"`);
+    if (!isPower(l.power)) problems.push(`${l.id}: unknown power "${l.power}"`);
     if (l.facts.map((f) => f.test).join() !== "strike,heat,look") problems.push(`${l.id}: needs one fact each for strike, heat and look`);
     for (const f of l.facts) {
       id(f.id, "a fact");
@@ -99,67 +89,16 @@ export function createGame({ levelData, material: studied, materials = [], metri
   state.pebbles = []; state.loose = null; // the last dry throw stays briefly within reach of a pocket
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
   // ----- the files in src/rules/ -----
-  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w), makeStudy(w), makeGoals(w), makeSave(w), makeBubble(w), makeBurst(w), makeMark(w), makePress(w), makeBurn(w), makeLamp(w), makePebble(w), makeTransfer(w), makeAfterglow(w), makeBlock(w), makeBreak(w));
+  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w), makeStudy(w), makeGoals(w), makeSave(w));
   const foes = makeEnemy(w, level.foe), kindOf = () => foes; w.kindOf = kindOf; // how an enemy behaves. A level has one kind, so for now they all get the same answer
   w.healthOf = healthOf; state.enemies = level.enemies.map(newEnemy);
-  const { settle, over, canSee, clearTo, stun, respawn, strike, closed, isMet, goalNow, goal, held, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, shadow, walk, burning, fadeGlow, runLive, startMotor, lower, toSave, isWhole, restore, canStudy, openStudy, testsLeft, runTest, startQuiz, answer, next, closeStudy, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters, sourceInReach, swingThrough, swingCharged, footOfLedge, openGate, pocketSpot, makePocket, movePockets, aimBurn, layCoal, tendCoals, coalSpot, landingBy, aimLamp, tendLamp, aimMark, jumpBack, aimPebble, pebbleAim, toss, movePebbles, aimPress, tanked, heatOf, HOT, sameEnd, aimTransfer, transferAim, moveHeat, tendHeat } = w;
+  w.powers = makePowers(w);
+  const { settle, clearTo, respawn, strike, closed, isMet, goalNow, goal, held, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, shadow, walk, toSave, isWhole, restore, canStudy, openStudy, testsLeft, runTest, startQuiz, answer, next, closeStudy, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters } = w;
 
   function arriveWith(c) {
     const taught = level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), unlocked = [...new Set([...(c?.unlocked ?? []), ...level.given])];
     return { unlocked, learned: [...new Set([...(c?.learned ?? []), ...taught])], selected: c?.selected ?? unlocked[0] ?? null, uses: { ...c?.uses }, seen: [...(c?.seen ?? [])], inventory: fitCounts(c?.inventory, kinds, M.carry) };
   }
-
-  // ----- moves: a dash, a leap at someone, being rooted, and breathing underwater -----
-
-  function aimMove(power, { p, dir, foe, d }) {
-    const own = cellAt(p.x, p.z), here = (does, more) => ({ ok: true, does, cells: [own], dir, ...more }), no = (why) => ({ ok: false, does: "nothing", cells: [], dir, why }), at = foe && foe.d < 1.15 && foe.e;
-    if (power === "lamp") return aimLamp(here, no);
-    if (power === "transfer") return aimTransfer({ x: p.x + dir.x * d, z: p.z + dir.z * d }, here, no);
-    if (power === "pebble") return aimPebble({ x: p.x + dir.x * d, z: p.z + dir.z * d }, here, no);
-    const path = (length) => { const cells = []; for (let s = 0; s <= length; s += 0.1) { const c = cellAt(p.x + dir.x * s, p.z + dir.z * s); if (solid(c)) break; if (!cells.includes(c)) cells.push(c); } return cells.slice(1, 5); };
-    if (power === "bubble") {
-      if (p.swim && d < M.powers.bubble.self) return here("bubble");
-      const to = at ? { x: at.x, z: at.z } : { x: p.x + dir.x * Math.min(d, M.powers.bubble.reach), z: p.z + dir.z * Math.min(d, M.powers.bubble.reach) }, long = gap2(p, to) || 1e-6, spot = { x: p.x, z: p.z }; let last = own;
-      for (let s = 0; s <= long; s += 0.05) { const x = p.x + ((to.x - p.x) / long) * s, z = p.z + ((to.z - p.z) / long) * s; last = cellAt(x, z); if (solid(last) || (last !== own && top(last) > feet(p) + M.powers.pocket.over)) break; Object.assign(spot, { x, z }); } // it stops against whatever is in the way
-      return here("pocket", { cells: [!last || last.kind === "wall" || !solid(last) ? cellAt(spot.x, spot.z) : last ?? own], at: spot });
-    }
-    if (power === "mark") return aimMark(p, here, no);
-    if (power === "press") return aimPress(p, dir, d, foe, here, no);
-    if (power === "burn") return aimBurn(p, dir, at ? { x: at.x, z: at.z } : null, d, here, no);
-    if (power === "stream") return p.swim ? here("stream", { cells: path(M.powers.stream.speed * M.powers.stream.time) }) : no("dry");
-    if (power === "drift") return p.air || p.swim ? here("drift") : no("ground");
-    if (power === "root" && at) return here("root", { cells: [cellAt(at.x, at.z)], foe: at });
-    if (!grounded(p)) return no(p.swim ? "wet" : "air"); // the rest push off from the ground, or hold on to it
-    if (power === "root") return here(p.rooted ? "loose" : "anchor");
-    if (power === "dash") return here("dash", { cells: path(M.powers.dash.speed * M.powers.dash.time) });
-    if (own.low) return no("roof"); const land = at && landingBy(at); if (p.hearts <= 1 && (land ? land.hits : own.roof - T - feet(p) < M.powers.burst.height)) return no("last"); return land ? here("pounce", { cells: [cellAt(land.x, land.z)], foe: at, land }) : here("burst");
-  }
-  function doMove(t) {
-    if (t.does === "lamp") { state.lit = true; return; }
-    if (["pull", "push", "letgo"].includes(t.does)) return moveHeat(t);
-    if (t.does === "toss") return toss(t.at);
-    const p = state.player, spec = M.powers; if (t.does !== "root" && t.does !== "anchor") p.rooted = 0;
-    const clearFor = (s) => { p.safe = Math.max(p.safe, s); };
-    if (t.does === "bubble") { p.bubble = spec.bubble.time; p.breath = 1; }
-    else if (t.does === "pocket") makePocket(t.at);
-    else if (t.does === "mark") state.mark = { x: p.x, z: p.z };
-    else if (t.does === "back") jumpBack(p);
-    else if (t.does === "split") for (const c of t.cells) c.broken = true;
-    else if (t.does === "uncover") kindOf(t.foe).uncover(t.foe);
-    else if (t.does === "burn") layCoal(t.at);
-    else if (t.does === "drift") p.drift = spec.drift.time;
-    else if (t.does === "stream") p.dash = { ...t.dir, up: p.holding, wet: true, t: spec.stream.time };
-    else if (t.does === "dash") { p.dash = { ...t.dir, t: spec.dash.time, hit: [] }; clearFor(spec.dash.time + 0.1); }
-    else if (t.does === "root") { stun(t.foe, spec.root.hold); t.foe.rooted = spec.root.hold; }
-    else if (t.does === "anchor") p.rooted = spec.root.self;
-    else if (t.does === "pounce") { p.leap = { from: { x: p.x, z: p.z, y: feet(p) }, to: t.land, t: 0, time: 0.25 + gap2(p, t.land) * 0.07 }; clearFor(p.leap.time + 0.25); }
-    else if (t.does === "burst") {
-      Object.assign(p, { air: true, leaping: true, boost: "burst", vy: Math.sqrt(2 * J.rise_gravity * spec.burst.height), away: Infinity }); clearFor(0.4);
-      for (const e of state.enemies) if (e.alive && gap2(e, p) < spec.burst.shock) stun(e, spec.burst.stun);
-    }
-  }
-
-  // ----- pockets of air: left hanging, they burst on a flame, smother a plant, or give a swimmer a breath -----
 
   const atLift = () => {
     const p = state.player;
@@ -182,83 +121,13 @@ export function createGame({ levelData, material: studied, materials = [], metri
     else walk(p, dt, move);
     state.near = level.studies.filter((s) => !s.cell.broken && canStudy(s)).map((s) => ({ s, d: gap2(s, p) })).filter((o) => o.d <= M.study_reach).sort((a, b) => a.d - b.d)[0]?.s ?? null;
     for (const e of state.enemies) if (e.alive) kindOf(e).step(e, dt);
-    movePockets(dt);
-    tendCoals(dt);
-    movePebbles(dt);
-    tendLamp(dt);
-    tendHeat(dt);
-    runLive(dt); fadeGlow(dt);
+    for (const { id } of POWERS) w.powers[id].tick?.(dt); // whatever they've left behind
     if (state.mode === "play" && level.choosing && state.people === null && gap2({ x: level.choosing.area[0], z: level.choosing.area[1] }, p) > level.choosing.area[2]) state.people = "none"; // you walked off, and nobody says a word about it
     const scene = state.mode === "play" && (!p.air || p.swim) && !p.dash && !p.lost && level.scenes.find((s) => !state.seen.includes(s.id) && (s.when === "arrive" || isMet({ until: s.when })) && !(s.still && p.moving) && (s.needs ?? []).every((w) => isMet({ until: w })));
     state.due = scene && scene === state.next ? state.due + dt : scene ? dt : 0; state.next = scene || null;
     if (scene && state.due >= (scene.after ?? 0)) { state.due = 0; state.mode = "talk"; state.talk = { scene, line: 0, picked: [] }; emit("talk", { scene: scene.id }); return; }
     const shut = cellAt(p.x, p.z).exit && closed(); if (shut && !p.shut) emit("closed", { x: p.x, z: p.z }); p.shut = shut;
     if (state.mode === "play" && cellAt(p.x, p.z).exit && !p.air && !shut && !level.lifts.some(l => l.forward ?? l.up)) { state.mode = "won"; state.stats.marks.exit = Math.round(state.stats.time); emit("won"); }
-  }
-
-  // ----- sparks and heat: metal that's live, and what you take in -----
-
-  function aimCharged(power, point, { p, dir }) {
-    const no = (why) => ({ ok: false, does: "nothing", cells: [], dir, why }), spec = M.powers[power], by = (at) => (a, b) => gap2(a, at) - gap2(b, at);
-    if (power === "conduct") {
-      const rail = level.cells.filter((c) => c.metal && gap2(c, p) <= spec.reach && gap2(c, point) < 1.6 && canSee(c)).sort(by(point))[0]; if (!rail) return no("other");
-      const wire = circuit(level, rail); if (!wire.gives) return no("dead"); if (wire.rails.includes(cellAt(p.x, p.z)) && grounded(p)) return no("on"); // you'd be the first to feel it
-      return { ok: true, does: "conduct", cells: [rail, ...wire.motors.filter((m) => !m.broken)], dir, wire };
-    }
-    if (power === "wire") {
-      if (!grounded(p)) return no(p.swim ? "wet" : "air");
-      const hook = level.hooks.filter((h) => gap2(h, p) <= spec.reach + 3 && (gap2(h, point) < 1.5 || ((h.x - p.x) * dir.x + (h.z - p.z) * dir.z) / (gap2(h, p) || 1) > 0.8)).sort(by(point))[0]; if (!hook) return no("other");
-      const path = swingPath(level, M, { x: p.x, z: p.z, y: feet(p) }, hook, solid, top); return path.why ? no(path.why) : { ok: true, does: "wire", cells: [cellAt(path.to.x, path.to.z)], dir: { x: (hook.x - p.x) / gap2(hook, p), z: (hook.z - p.z) / gap2(hook, p) }, hook, path };
-    }
-    const source = state.swung > 0 ? null : sourceInReach().sort(by(point))[0], at = source && nearest(source), d = at && gap2(at, p); return source ? { ok: true, does: "reach", cells: [source], dir: d > 0.01 ? { x: (at.x - p.x) / d, z: (at.z - p.z) / d } : dir, at } : no("other"); // the rest of it happens by itself
-  }
-  function doCharged(power, t) {
-    const p = state.player;
-    if (power === "conduct") { state.live.push({ cells: t.wire.rails, element: t.wire.gives, t: M.powers.conduct.time, hit: [] }); emit("surge", { cells: t.wire.rails.map((c) => c.i), element: t.wire.gives, x: t.wire.from.x, z: t.wire.from.z }); if (t.wire.gives === "spark") for (const m of t.wire.motors) startMotor(m); didUse(power); }
-    else if (power === "wire") { p.rooted = 0; p.safe = Math.max(p.safe, t.path.time + 0.25); p.leap = { hook: t.hook, from: { x: p.x, z: p.z, y: feet(p) }, to: t.path.to, lift: t.path.lift, t: 0, time: t.path.time }; didUse(power); }
-    else swing(t.at);
-  }
-  function aimableCharged(power, thing) {
-    if (power === "wire") return level.hooks.map((h) => thing(h, h.height - 0.6, 1, 0.5));
-    return level.cells.filter((c) => (power === "conduct" ? ["coil", "motor", "fire"] : Object.keys(GIVES)).includes(c.kind)).map((c) => thing(c, c.height, 1.5, 0.5));
-  }
-  function autoCharged(power) { // the closest thing it would work on. Straight ahead comes first for a wire
-    const p = state.player, ahead = { x: p.x + p.look.x * 1.4, z: p.z + p.look.z * 1.4 }, spec = M.powers[power], facing = (o) => ((o.x - p.x) * p.look.x + (o.z - p.z) * p.look.z) / (gap2(o, p) || 1);
-    const list = power === "conduct" ? level.cells.filter((c) => c.metal && gap2(c, p) <= spec.reach) : power === "wire" ? level.hooks.filter((h) => gap2(h, p) <= spec.reach + 3) : sourceInReach();
-    list.sort(power === "wire" ? (a, b) => facing(b) - facing(a) : (a, b) => gap2(a, p) - gap2(b, p)); const best = list.find((o) => aimCharged(power, o, { p, dir: ahead }).ok) ?? list[0]; return best ? { x: best.x, z: best.z } : ahead;
-  }
-
-  // ----- powers -----
-
-  // What would happen if this power were used at this point? The screen shows it, and usePower does it.
-  function target(power, point) {
-    const p = state.player, spec = M.powers[power];
-    const dx = point.x - p.x, dz = point.z - p.z, d = Math.hypot(dx, dz) || 1e-6, dir = d < 0.01 ? { ...p.look } : { x: dx / d, z: dz / d };
-    const far = Math.min(d, spec.reach), x = p.x + dir.x * far, z = p.z + dir.z * far, cell = cellAt(x, z);
-    const foe = state.enemies.filter((e) => e.alive && !hiding(e)).map((e) => ({ e, d: Math.hypot(e.x - x, e.z - z) })).sort((a, b) => a.d - b.d)[0];
-    const along = (test) => { for (let s = 0.2; s <= far + 0.3; s += 0.1) { const c = cellAt(p.x + dir.x * s, p.z + dir.z * s); if (c && test(c)) return c; } return null; };
-    const aimed = cellAt(point.x, point.z) ?? cell, none = (why) => ({ ok: false, does: "nothing", cells: cell && !solid(cell) ? [cell] : [], dir, why });
-    if (!supplied(level, spec, power, cellAt(p.x, p.z), state.inventory, carried?.reserve)) return none("missing");
-    if (MOVES.has(power)) return aimMove(power, { p, dir, foe, d });
-    if (CHARGED.has(power)) return aimCharged(power, point, { p, dir });
-    if (power === "block") {
-      if (foe && foe.d < 0.85) return { ok: true, does: "spike", cells: [cellAt(foe.e.x, foe.e.z)], foe: foe.e, dir };
-      if (!cell || solid(cell) || cell.exit || cell.hazard) return none({ gap: "water", wall: "wall", study: "wall", gate: "gate" }[(solid(aimed) ? aimed : cell)?.kind] ?? "other");
-      const at = cell.block ? cell : footOfLedge(dir, far) ?? cell;
-      if (at.kind === "floor" && !at.block && at.height + HALF_BLOCK + T > at.roof) return none("wall"); // you'd be stuck between it and the roof
-      return at.kind === "floor" ? { ok: true, does: at.block ? "lower" : "block", cells: [at], dir } : none("other");
-    }
-    if (power === "shape") {
-      const edge = along((c) => c.kind === "gap" && !c.bridge), run = edge && bridgeRun(level, edge, spec.span);
-      return run ? { ok: true, does: "bridge", cells: run, dir } : none("other");
-    }
-    const opens = foe && foe.d < 1.15 && kindOf(foe.e).opensTo(foe.e, "break"); if (opens === true) return { ok: true, does: "strip", cells: [cellAt(foe.e.x, foe.e.z)], foe: foe.e, dir };
-    const gate = along((c) => c.kind === "gate" && !c.broken);
-    if (gate) return { ok: true, does: "gate", cells: [gate], dir };
-    const lesson = along((c) => c.kind === "study" && !c.broken), worn = lesson && level.studies.find((s) => s.cell === lesson).layer.power === "break";
-    if (worn) return { ok: true, does: "crumble", cells: [lesson], dir }; // the thing that taught you how it fails can fail too
-    if (cell?.block) return { ok: true, does: "lower", cells: [cell], dir };
-    return none(opens ? opens : lesson ? "object" : "other");
   }
 
   // ----- the sword: it's in your hands from the start, uses no alchemy, and has a pause of its own -----
@@ -273,7 +142,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     const p = state.player; if (state.hand !== "sword" || state.mode !== "play" || state.swung > 0 || p.lost || p.grab || p.dash || p.leap) return null;
     const dx = point.x - p.x, dz = point.z - p.z, d = Math.hypot(dx, dz), dir = d < 0.01 ? { ...p.look } : { x: dx / d, z: dz / d };
     const foes = foesInReach().filter((e) => infront(e, dir, 0.7)), hedge = thingsInReach("vine").find((c) => infront(nearest(c), dir, 0.3)), bars = !foes.length && !hedge && thingsInReach("gate").some((c) => infront(nearest(c), dir, 0.3));
-    face(dir); p.cast = 0.28; state.swung = M.sword.cooldown; swingThrough(dir);
+    face(dir); p.cast = 0.28; state.swung = M.sword.cooldown; w.powers.afterglow.swingThrough(dir);
     emit("swing", { power: "sword", why: bars ? "gate" : null, element: p.glow?.element, x: p.x, z: p.z, dir });
     for (const e of foes) strike(e, M.sword.damage * (p.swim && !p.bubble ? M.sword.no_air : 1)); // holding your breath, you can't swing as hard
     if (hedge) { const all = clump(level, hedge).filter((c) => !c.broken); for (const c of all) c.broken = true; emit("cut", { cells: all.map((c) => c.i), x: hedge.x, z: hedge.z }); } // one swing brings the whole hedge down
@@ -282,74 +151,62 @@ export function createGame({ levelData, material: studied, materials = [], metri
   // For a thumb: swing at whoever is after you, then a hedge, then someone asleep, then straight ahead.
   function swingAim() {
     const p = state.player, up = (e) => !["sleep", "return"].includes(e.phase), foes = foesInReach(1).filter((e) => !hiding(e)).sort((a, b) => up(b) - up(a) || gap2(a, p) - gap2(b, p)), hedge = thingsInReach("vine")[0];
-    const at = foes.find(up) ?? (hedge && nearest(hedge)) ?? swingCharged() ?? foes[0]; return at && gap2(at, p) > 0.01 ? { x: at.x, z: at.z } : { x: p.x + p.look.x, z: p.z + p.look.z };
+    const at = foes.find(up) ?? (hedge && nearest(hedge)) ?? w.powers.afterglow.swingCharged() ?? foes[0]; return at && gap2(at, p) > 0.01 ? { x: at.x, z: at.z } : { x: p.x + p.look.x, z: p.z + p.look.z };
   }
 
+  // ----- powers -----
+
+  // What would happen if this power were used at this point? The screen shows it, and usePower does it.
+  // Each power's own file answers, and is told:
+  //   p, own     you, and the cell you're in
+  //   dir, d     which way the point is, and how far
+  //   point      where it was aimed, and aimed: the cell there
+  //   far, cell  as much of d as the power reaches, and the cell there
+  //   foe, at    the enemy closest to that, as { e, d }. at is the enemy itself, if it's right there
+  //   along      the first cell on the way that passes a test
+  //   here, no   the two answers: here("bridge", { cells }) or no("other"), which is a reason in data/powers.json
+  function target(power, point) {
+    const p = state.player, spec = M.powers[power], own = cellAt(p.x, p.z);
+    const dx = point.x - p.x, dz = point.z - p.z, d = Math.hypot(dx, dz) || 1e-6, dir = d < 0.01 ? { ...p.look } : { x: dx / d, z: dz / d };
+    const far = Math.min(d, spec.reach), x = p.x + dir.x * far, z = p.z + dir.z * far, cell = cellAt(x, z), aimed = cellAt(point.x, point.z) ?? cell;
+    const foe = state.enemies.filter((e) => e.alive && !hiding(e)).map((e) => ({ e, d: Math.hypot(e.x - x, e.z - z) })).sort((a, b) => a.d - b.d)[0], at = foe?.d < 1.15 ? foe.e : null;
+    const along = (test) => { for (let s = 0.2; s <= far + 0.3; s += 0.1) { const c = cellAt(p.x + dir.x * s, p.z + dir.z * s); if (c && test(c)) return c; } return null; };
+    const none = (why, cells) => ({ ok: false, does: "nothing", cells, dir, why }), spot = cell && !solid(cell) ? [cell] : [];
+    if (!supplied(level, spec, power, own, state.inventory, carried?.reserve)) return none("missing", spot);
+    const here = (does, more) => ({ ok: true, does, cells: [own], dir, ...more }), no = (why) => none(why, familyOf(power) === "build" ? spot : []);
+    return w.powers[power].aim({ p, own, dir, d, point, aimed, far, cell, foe, at, along, here, no });
+  }
   function usePower(power, point) {
-    if (state.mode !== "play" || state.cool > 0 || !state.unlocked.includes(power)) return null;
-    if (MOVES.has(power) && (state.player.lost || state.player.grab || state.player.push || state.player.dash || state.player.leap)) return null;
-    if (CHARGED.has(power) && (state.player.lost || state.player.grab || state.player.push || state.player.dash || state.player.leap)) return null;
-    const t = target(power, point), p = state.player;
+    const p = state.player; if (state.mode !== "play" || state.cool > 0 || !state.unlocked.includes(power)) return null;
+    if (familyOf(power) !== "build" && (p.lost || p.grab || p.push || p.dash || p.leap)) return null;
+    const t = target(power, point);
     face(t.dir); p.cast = 0.28; state.cool = M.powers[power].cooldown;
-    if (t.ok) state.uses[power] = (state.uses[power] ?? 0) + 1;
-    if (!t.ok && power === "pebble" && t.at) toss(t.at); // it still leaves your hand
+    if (t.ok) state.uses[power] = (state.uses[power] ?? 0) + 1; else w.powers[power].miss?.(t);
     if (!t.ok) { emit("fizzle", { x: p.x + t.dir.x, z: p.z + t.dir.z, power, why: t.why }); return t; }
-    if (MOVES.has(power)) { doMove(t); didUse(["pocket", "back"].includes(t.does) ? t.does : power); }
-    else if (CHARGED.has(power)) doCharged(power, t);
-    else if (t.does === "block") {
-      t.cells[0].block = true; state.blocks.push(t.cells[0].i);
-      if (state.blocks.length > M.powers.block.max_blocks) {
-        const old = state.blocks.find((i) => !over(p, level.cells[i], M.player.radius));
-        if (old !== undefined) lower(level.cells[old]);
-      }
-    } else if (t.does === "lower") lower(t.cells[0]);
-    else if (t.does === "spike") strike(t.foe, M.powers.block.damage);
-    else if (t.does === "bridge") for (const c of t.cells) c.bridge = true;
-    else if (t.does === "strip") kindOf(t.foe).uncover(t.foe);
-    else if (t.does === "gate") openGate(t.cells[0]);
-    else if (t.does === "crumble") t.cells[0].broken = true;
+    w.powers[power].use(t);
     emit(t.does, { power, why: t.why, cells: t.cells.map((c) => c.i), x: t.at?.x ?? t.foe?.x ?? t.cells[0]?.x ?? p.x, z: t.at?.z ?? t.foe?.z ?? t.cells[0]?.z ?? p.z, dir: t.dir });
     return t;
   }
 
   // Tall things a pointer can be on, for the powers that care which one it is.
+  const thing = (o, low, height, half) => ({ x: o.x, z: o.z, low, high: low + height, half });
+  const foeThings = (test = () => true) => state.enemies.filter((e) => e.alive && !hiding(e) && test(e)).map((e) => thing(e, e.ground, 1.1, 0.6));
   function aimable(power) {
-    if (CHARGED.has(power)) return aimableCharged(power, (o, low, height, half) => ({ x: o.x, z: o.z, low, high: low + height, half }));
-    if (!["bubble", "root", "burst", "sword", "press", "burn", "pebble", "transfer"].includes(power)) return [];
-    const p = state.player, thing = (o, low, height, half) => ({ x: o.x, z: o.z, low, high: low + height, half }), out = state.enemies.filter((e) => e.alive && !hiding(e)).map((e) => thing(e, e.ground, 1.1, 0.6));
-    if (power === "sword") for (const c of level.cells) if (c.kind === "vine" && !c.broken) out.push(thing(c, c.height, c.wet ? level.water - c.height : 1.5, 0.5));
-    if (power === "transfer") { // only what this pick could be, so a door in front of a fire doesn't catch a click meant for the fire
-      const from = state.link, suits = (o) => (from ? !sameEnd(from, o) && heatOf(o) < heatOf(from) : heatOf(o) >= HOT);
-      return [...state.enemies.filter((e) => e.alive && !hiding(e) && suits({ foe: e })).map((e) => thing(e, e.ground, 1.1, 0.6)), ...level.cells.filter((c) => ["fire", "scald", "frozen"].includes(c.kind) && !c.broken && suits({ cell: c })).map((c) => thing(c, c.height, 1.5, 0.5))];
-    }
-    if (power === "pebble") for (const c of level.cells) if (c.kind === "brittle" && !c.broken) out.push(thing(c, c.height, 1.5, 0.5));
-    if (power === "bubble") { if (p.swim) out.push(thing(p, feet(p), 1.2, 0.5)); for (const c of level.cells) if (c.kind === "fire" || (["vine", "crack"].includes(c.kind) && !c.broken)) out.push(thing(c, c.height, 1.5, 0.5)); }
-    if (power === "press") for (const c of level.cells) if (c.kind === "plug" && !c.broken) out.push(thing(c, c.height, 1.5, 0.5));
-    return out;
+    if (power === "sword") return [...foeThings(), ...level.cells.filter((c) => c.kind === "vine" && !c.broken).map((c) => thing(c, c.height, c.wet ? level.water - c.height : 1.5, 0.5))];
+    return w.powers[power]?.things?.() ?? [];
   }
-  // For a thumb or the F key: use a power on whatever it makes most sense to use it on.
+  // For a thumb or the F key: use a power on whatever it makes most sense to use it on. Its pick() is told:
+  //   p, near    you, and the closest enemy within reach that's worth aiming at
+  //   reach      is this close enough?
+  //   goal       the spot your goal marks, if using the power there would do one of these
+  //   tries      what aiming at something would do
+  // With nothing to pick, it goes straight ahead.
   function autoAim(power) {
-    if (CHARGED.has(power)) return autoCharged(power);
-    const p = state.player, spot = goalNow()?.mark && level.cells[goalNow().mark[1] * level.cols + goalNow().mark[0]];
-    const reach = (at) => gap2(at, p) <= M.powers[power].reach + 0.6;
+    const p = state.player, ahead = { x: p.x + p.look.x * 1.4, z: p.z + p.look.z * 1.4 }, q = w.powers[power], reach = (at) => gap2(at, p) <= M.powers[power].reach + 0.6;
     const near = state.enemies.filter((e) => e.alive && !hiding(e) && (e.phase !== "sleep" || state.unlocked.includes(level.wakesOn)) && !level.foe.kind.skips?.includes(power) && reach(e)).sort((a, b) => gap2(a, p) - gap2(b, p))[0];
-    if (power === "bubble") { // in water, yourself. Otherwise a flame with something to blow up, a plant, or an enemy that's alight
-      const awake = near && burning(near) && !["sleep", "return"].includes(near.phase) ? near : null; // whoever is after you comes first
-      const fuel = state.coals.filter(k => !k.hot && gap2(k, p) <= M.powers.bubble.reach)
-        .sort((a, b) => gap2(a, p) - gap2(b, p))[0];
-      const fresh = state.loose && gap2(p, state.loose) <= M.powers.bubble.reach ? state.loose : null;
-      const use = p.swim ? null : fresh ?? fuel ?? awake ?? [...(near && burning(near) ? [near] : []), ...[...level.cells.filter((c) => (c.kind === "vine" && !c.broken && c.wilt === undefined) || (c.kind === "fire" && level.cells.some((o) => o.kind === "crack" && !o.broken && gap2(o, c) < 1.5)))].filter((c) => gap2(c, p) <= M.powers.bubble.reach + 0.3)].sort((a, b) => gap2(a, p) - gap2(b, p))[0];
-      return p.swim ? { x: p.x, z: p.z } : use ? { x: use.x, z: use.z } : pocketSpot() ?? { x: p.x + p.look.x * 2, z: p.z + p.look.z * 2 };
-    }
-    const aim = power === "press" ? [...(near ? [near] : []), ...level.cells.filter((c) => c.kind === "plug" && !c.broken && reach(c))].sort((a, b) => gap2(a, p) - gap2(b, p)).find((o) => target(power, o).ok) : power === "burn" ? coalSpot(near) : null; if (aim) return { x: aim.x, z: aim.z };
-    if (power === "transfer") return transferAim();
-    if (power === "pebble") return pebbleAim();
-    if (MOVES.has(power)) return ["root", "burst"].includes(power) ? (near ? { x: near.x, z: near.z } : { x: p.x, z: p.z }) : { x: p.x + p.look.x * 1.4, z: p.z + p.look.z * 1.4 };
-    if (near && { block: !near.armoured, break: near.armoured }[power]) return { x: near.x, z: near.z };
-    if (spot && reach(spot) && ["block", "bridge", "gate"].includes(target(power, spot).does)) return { x: spot.x, z: spot.z };
-    const suits = { shape: (c) => c.kind === "gap" && !c.bridge, break: (c) => !c.broken && (c.kind === "gate" || c.kind === "study") }[power]; // the closest thing it would work on, whichever way you face
-    const best = suits && level.cells.filter((c) => suits(c) && reach(c)).sort((a, b) => gap2(a, p) - gap2(b, p)).find((c) => ["bridge", "gate", "crumble"].includes(target(power, c).does)); if (best) return { x: best.x, z: best.z };
-    return { x: p.x + p.look.x * 1.4, z: p.z + p.look.z * 1.4 };
+    const goal = (does) => { const g = goalNow()?.mark, spot = g && level.cells[g[1] * level.cols + g[0]]; return spot && reach(spot) && does.includes(target(power, spot).does) ? spot : undefined; };
+    const tries = familyOf(power) === "charged" ? (o) => q.aim({ p, dir: ahead, point: o, here: () => ({ ok: true }), no: () => ({ ok: false }) }) : (o) => target(power, o);
+    const at = q.pick?.({ p, near, reach, goal, tries }) ?? ahead; return { x: at.x, z: at.z };
   }
   // Would it do something from here, on whatever it would pick? The buttons light up when it would.
   const ready = (power) => { if (!state.unlocked.includes(power)) return false; const t = target(power, autoAim(power)); return t.ok && t.does !== "letgo" && !(t.does === "spike" && t.foe.armoured); }; // a spike only clangs off armour
@@ -397,7 +254,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   function leavePatches() { state.drawn = {}; }
 
   // What's left here that those files call.
-  Object.assign(w, { kindOf, newEnemy, amount, healthOf, thingsInReach, nearest, infront });
+  Object.assign(w, { newEnemy, amount, thingsInReach, nearest, infront, swing, thing, foeThings });
 
   if (save && isWhole(save)) restore(save); // a damaged one is left out: you start this place again, with what you carry
   releaseShutters();
@@ -413,11 +270,11 @@ export function createGame({ levelData, material: studied, materials = [], metri
   return {
     atLift, hasGlove, swapHand, patchAt, choices, gather, leavePatches,
     level, state, material, materials: kinds, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, collect, spend, goal, goalNow, toSave, cellAt, top, solid, feet, shadow, wind, closed, held: () => held(state.player), get dark() { return darkNow(); },
-    ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked.filter((p) => p !== "burst" && !CHARGED.has(p))), false, state.inventory, carried?.reserve), // a burst isn't a jump, and nor is a wire, so whoever asks plans those themselves
+    ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked.filter((p) => p !== "burst" && familyOf(p) !== "charged")), false, state.inventory, carried?.reserve), // a burst isn't a jump, and nor is a wire, so whoever asks plans those themselves
     people: () => level.choosing?.peoples.find((o) => o.id === state.people)?.name ?? "",
     select(power) { if (state.unlocked.includes(power)) { state.selected = power; return true; } return false; },
     takeEvents() { const e = events; events = []; return e; },
-    layerOf, autoAim, aimable, swing, swingAim, ready, whyNot, hiding, tanked, lineNow, talkOn, skipTalk, storyEnds, storyRead,
+    layerOf, autoAim, aimable, swing, swingAim, ready, whyNot, hiding, tanked: w.powers.transfer.tanked, lineNow, talkOn, skipTalk, storyEnds, storyRead,
     get enemyStats() { return w.stats; }, healthOf,
     lighten(on) { w.light = !!on; w.stats = on ? { ...M.enemy, ...M.enemy_light, fire: { ...M.enemy.fire, ...M.enemy_light.fire } } : M.enemy; for (const e of state.enemies) e.hp = Math.min(e.hp, healthOf(e)); },
   };

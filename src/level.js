@@ -2,7 +2,8 @@
 // It reads the plain form. authoring.js turns names and drawings into that first.
 import { cellIn, around, clump, motorsOf, within } from "./cells.js";
 import { enemyOf } from "./enemies/index.js";
-import { TERRAIN, FLOWS, HAZARDS, MOVES, CHARGED, BUILDS } from "./terrain.js";
+import { isPower } from "./powers/index.js";
+import { TERRAIN, FLOWS, HAZARDS } from "./terrain.js";
 
 export const NO_MATERIAL = { id: null, name: "", layers: [] }; // for a level with nothing to study
 
@@ -84,7 +85,7 @@ export function parseLevel(data, from, enemies) {
   level.foe.kind.check?.(level, level.foe.setup);
   if (level.start && cellIn(level, level.start.x, level.start.z).gloom) throw new Error("you can't start in the dark: nobody could take a step");
   if (!level.start || !level.exit) throw new Error("a level needs a player and an exit");
-  for (const p of level.given) if (!MOVES.has(p) && !CHARGED.has(p) && !BUILDS.has(p) && !layerFor(material, p)) throw new Error(`the level gives "${p}", but ${material.id} has no such power`);
+  for (const p of level.given) if (!isPower(p) && !layerFor(material, p)) throw new Error(`the level gives "${p}", but ${material.id} has no such power`);
   for (const s of level.scenes) for (const w of [s.when, ...(s.needs ?? [])]) if (/^!?seen:/.test(w) && !level.scenes.some((o) => o.id === w.split(":")[1]) && !level.building?.visits.some(([id]) => id === w.split(":")[1])) throw new Error(`${s.id} waits for a scene that isn't there: ${w}`);
   for (const l of material.layers) if ((!data.lesson || data.lesson === l.power) && !level.given.includes(l.power) && !level.studies.some((s) => s.layer === l)) throw new Error(`nothing in the level teaches ${l.id}`);
   for (const cell of level.cells) if (cell.wet) {

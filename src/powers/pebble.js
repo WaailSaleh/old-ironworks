@@ -1,6 +1,8 @@
 // Pebble: thrown. It fizzles on dry ground and bursts in water. A pocket sets it off, even on dry stone.
 
-export function makePebble(w) {
+export const pebble = { id: "pebble", family: "move", make };
+
+function make(w) {
   const { state, level, M, cellAt, top, feet, solid, emit, gap2, hiding, didUse } = w;
 
   const pocketBy = (at) => state.pockets.find((k) => gap2(k, at) < 0.9 && Math.abs(k.y - (at.y ?? w.surface(cellAt(at.x, at.z))) - 0.7) < 1.3);
@@ -9,9 +11,9 @@ export function makePebble(w) {
     for (let s = 0; s <= far + 1e-6; s += 0.05) { const x = p.x + ((point.x - p.x) / d) * s, z = p.z + ((point.z - p.z) / d) * s, c = cellAt(x, z); if (!c || (c.kind !== "gap" && solid(c)) || top(c) > feet(p) + P.over) break; Object.assign(at, { x, z }); }
     return at;
   }
-  function aimPebble(point, here, no) {
-    if (state.player.swim) return no("wet");
-    const at = flightTo(point), pocket = pocketBy(at), cell = cellAt(at.x, at.z);
+  function aim({ p, dir, d, here, no }) {
+    if (p.swim) return no("wet");
+    const point = { x: p.x + dir.x * d, z: p.z + dir.z * d }, at = flightTo(point), pocket = pocketBy(at), cell = cellAt(at.x, at.z);
     if (pocket) return here("toss", { cells: [cellAt(pocket.x, pocket.z)], at: { x: pocket.x, z: pocket.z } });
     return w.moist(cell) || (cell.kind === "floor" && !cell.block && state.unlocked.includes("bubble")) ? here("toss", { cells: [cell], at }) : { ...no("dry"), cells: [cell], at };
   }
@@ -46,5 +48,12 @@ export function makePebble(w) {
     }
   }
 
-  return { aimPebble, pebbleAim, toss, movePebbles };
+  return {
+    aim,
+    use(t) { toss(t.at); didUse("pebble"); },
+    miss(t) { if (t.at) toss(t.at); }, // it still leaves your hand
+    pick: pebbleAim,
+    things: () => [...w.foeThings(), ...level.cells.filter((c) => c.kind === "brittle" && !c.broken).map((c) => w.thing(c, c.height, 1.5, 0.5))],
+    tick: movePebbles,
+  };
 }

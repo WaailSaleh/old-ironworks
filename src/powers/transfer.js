@@ -1,7 +1,9 @@
 // Transfer: moving heat. Pick something hot, then something colder. Both change at once, and until you pick the second nothing has moved.
 import { clump } from "../cells.js";
 
-export function makeTransfer(w) {
+export const transfer = { id: "transfer", family: "move", make };
+
+function make(w) {
   const { state, level, M, cellAt, emit, gap2, unlit, hiding, didUse } = w;
 
   // How hot is it? From 0, frozen, to 4, on fire. null: nothing you could move heat into or out of.
@@ -13,8 +15,8 @@ export function makeTransfer(w) {
   const HOT = 2, sameEnd = (a, b) => (a.foe ? a.foe === b.foe : !b.foe && (a.cell === b.cell || (["scald", "frozen"].includes(a.cell.kind) && clump(level, a.cell).includes(b.cell))));
   const ends = () => [...state.enemies.filter((e) => e.alive && !hiding(e)).map((foe) => ({ foe, x: foe.x, z: foe.z })), ...level.cells.filter((c) => !unlit(c) && heatOf({ cell: c }) !== null).map((cell) => ({ cell, x: cell.x, z: cell.z }))].filter((o) => gap2(o, state.player) <= M.powers.transfer.reach);
   function endAt(point) { const by = (o) => gap2(o, point) - (o.foe ? 0.5 : 0); return ends().filter((o) => gap2(o, point) < (o.foe ? 1.15 : 0.75)).sort((a, b) => by(a) - by(b))[0]; } // an enemy comes before the water it stands in
-  function aimTransfer(point, here, no) {
-    const from = state.link, to = endAt(point), does = (what) => here(what, { cells: [cellAt(to.x, to.z)], at: { x: to.x, z: to.z }, end: to });
+  function aim({ p, dir, d, here, no }) {
+    const point = { x: p.x + dir.x * d, z: p.z + dir.z * d }, from = state.link, to = endAt(point), does = (what) => here(what, { cells: [cellAt(to.x, to.z)], at: { x: to.x, z: to.z }, end: to });
     if (!from) return to && heatOf(to) >= HOT ? does("pull") : no("hot");
     if (to && sameEnd(from, to)) return does("letgo");
     if (to && heatOf(to) < heatOf(from)) return does("push");
@@ -50,5 +52,14 @@ export function makeTransfer(w) {
     if ((from.t -= dt) <= 0 || (from.foe && !from.foe.alive) || !(heatOf(from) >= HOT)) { state.link = null; emit("lapsed", { power: "transfer", x: from.x, z: from.z }); }
   }
 
-  return { tanked, heatOf, HOT, sameEnd, aimTransfer, transferAim, moveHeat, tendHeat };
+  return {
+    aim, tanked,
+    use(t) { moveHeat(t); didUse("transfer"); },
+    pick: transferAim,
+    things() { // only what this pick could be, so a door in front of a fire doesn't catch a click meant for the fire
+      const from = state.link, suits = (o) => (from ? !sameEnd(from, o) && heatOf(o) < heatOf(from) : heatOf(o) >= HOT);
+      return [...w.foeThings((e) => suits({ foe: e })), ...level.cells.filter((c) => ["fire", "scald", "frozen"].includes(c.kind) && !c.broken && suits({ cell: c })).map((c) => w.thing(c, c.height, 1.5, 0.5))];
+    },
+    tick: tendHeat,
+  };
 }

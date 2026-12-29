@@ -2,11 +2,13 @@
 import { clump } from "../cells.js";
 import { lobs, EASY } from "../routes.js";
 
-export function makeBurn(w) {
-  const { state, level, M, cellAt, top, feet, solid, emit, gap2 } = w;
+export const burn = { id: "burn", family: "move", make };
 
-  function aimBurn(p, dir, on, d, here, no) {
-    const S = M.powers.burn, to = on ?? { x: p.x + dir.x * Math.min(d, S.reach), z: p.z + dir.z * Math.min(d, S.reach) }, long = gap2(p, to) || 1e-6, spot = { x: p.x, z: p.z };
+function make(w) {
+  const { state, level, M, cellAt, top, feet, solid, emit, gap2, didUse } = w;
+
+  function aim({ p, dir, d, at, here, no }) {
+    const S = M.powers.burn, to = at ?? { x: p.x + dir.x * Math.min(d, S.reach), z: p.z + dir.z * Math.min(d, S.reach) }, long = gap2(p, to) || 1e-6, spot = { x: p.x, z: p.z };
     for (let s = 0; s <= long; s += 0.05) { const x = p.x + ((to.x - p.x) / long) * s, z = p.z + ((to.z - p.z) / long) * s, c = cellAt(x, z); if (solid(c) || top(c) > feet(p) + M.powers.pocket.over) break; Object.assign(spot, { x, z }); }
     const cell = cellAt(spot.x, spot.z); if (cell.wet) return no("wet");
     return cell.kind === "pit" || cell.hazard || cell.kind === "gap" ? no("soft") : here("burn", { cells: [cell], at: spot });
@@ -33,5 +35,11 @@ export function makeBurn(w) {
     return level.cells.filter((c) => w.markable(c) && gap2(c, p) <= M.powers.burn.reach && level.cells.some((o) => o.kind === "timber" && !o.broken && o.char === undefined && w.beside(c, o) < 0.6) && lobs({ ...p, height: feet(p) }, c, level, M.powers.burn.reach / EASY, M.powers.pocket.over) && !state.coals.some((k) => gap2(k, c) < 0.6)).sort((a, b) => gap2(a, p) - gap2(b, p))[0];
   }
 
-  return { aimBurn, layCoal, tendCoals, coalSpot };
+  return {
+    aim,
+    use(t) { state.player.rooted = 0; layCoal(t.at); didUse("burn"); },
+    pick: ({ near }) => coalSpot(near),
+    things: () => w.foeThings(),
+    tick: tendCoals,
+  };
 }

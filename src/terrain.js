@@ -47,12 +47,5 @@ export const FLOWS = needed("flow"), HAZARDS = needed("hazard"); // each kind, a
 export const SHUT = having((t) => t.solid === "shut"), SOLID = having((t) => t.solid === "always"), SET_OFF = having((t) => t.setOff), HIDES = having((t) => t.hides);
 export const STOPS = new Set([...having((t) => t.solid && !t.airy), "study"]); // what a blade can't pass through. Water and gaps are open air
 
-// ---------- powers ----------
-
-// Powers that move bodies about or change what's there, instead of making things. A level can hand these out without anything teaching them.
-export const MOVES = new Set(["bubble", "stream", "drift", "root", "dash", "burst", "mark", "press", "burn", "lamp", "pebble", "transfer"]);
-// Powers that work with sparks, heat and wire. Like the moves above, a level can hand these out.
-export const CHARGED = new Set(["conduct", "wire", "afterglow"]);
-export const BUILDS = new Set(["block", "shape", "break"]);
 export const GLOOM = "lamp"; // some stretches are too dark to set foot in without this power
 export const GIVES = { coil: "spark", fire: "heat" }; // what you can take an element from. A coil always has a spark in it

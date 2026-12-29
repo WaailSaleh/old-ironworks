@@ -56,3 +56,11 @@ test("the draft review rejects ambiguous starts and a collision with the legacy 
   assert.match(issues, /exactly one player/);
   assert.match(issues, /shared save key/);
 });
+
+test("a new glove room needs hand labels before the HUD opens", () => {
+  const room = read("levels/carbon_room");
+  room.glove = true;
+  assert.match(review(room).errors.join("\n"), /missing hand controls.*swap/);
+  room.gathering = read("levels/glove_room").gathering;
+  assert.deepEqual(review(room).errors, []);
+});

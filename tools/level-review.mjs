@@ -51,6 +51,11 @@ export function review(source, setup = read("game")) {
       // Exit strips can span several cells. A second player glyph silently moves the spawn.
       if ([...data.ground.join("")].filter(symbol => data.legend[symbol] === "player").length !== 1) error("expected exactly one player");
       if (data.look && !Object.hasOwn(looks, data.look)) error("unknown look " + data.look);
+      if (data.glove) {
+        const missing = ["swap", "action", "blade", "weapon", "tool"].filter(key =>
+          typeof data.gathering?.[key] !== "string" || !data.gathering[key].trim());
+        if (missing.length) error("missing hand controls in gathering: " + missing.join(", "));
+      }
       const level = parseLevel(data, material), result = checkLevel(level, metrics);
       if (!result.ok) error("route failed " + JSON.stringify(result));
       const lessons = level.studies.map(s => s.layer.power);

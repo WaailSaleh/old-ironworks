@@ -109,7 +109,7 @@
     {"id": "oasis.home", "when": "by:21.6,6.2,2.2", "after": 0.4, "also": ["oasis.smith"], "needs": ["done:iron_01", "seen:oasis.reveal"], "camera": {"x": 20.6, "y": 2.7, "z": 6.2, "far": 11.5, "tilt": 28, "upright": {"far": 16.7}}, "lines": [{"who": "smith", "text": "The gate is open? Then people can learn there again."}, {"who": "smith", "text": "Sit by the fire. The desert will still be there tomorrow."}]},
     {"id": "oasis.fire", "when": "by:17.4,8.6,1.7", "after": 0.3, "needs": ["seen:oasis.home"], "finale": true, "camera": {"x": 18.6, "y": 2.4, "z": 8, "far": 13, "tilt": 26, "slow": true, "upright": {"x": 18.2, "far": 20}}, "lines": [{"text": "The fire is warm. You rest for a while."}]}
   ],
-  "finale": {"title": "Home", "text": "That's the story so far. The oasis, the lake and the ironworks are still yours to walk round."},
+  "finale": {"title": "Home", "text": "Two small rings drift across the water. The smith is waiting in the bell yard. Find it on your map."},
   "lines": {"blown": "The wind is too strong to walk against.", "swallowed": "It pulled you under. You're back on firm ground.", "closed": "The trail runs off into the desert. You don't know where it goes yet."},
   "end": {"title": "The trail east", "proved": "What sand is, what lightning does to it, and how it turns into rock."}
 }

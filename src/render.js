@@ -1,3 +1,4 @@
+import { makeWing } from "./works.js";
 // Draws the game state in 3D. Reads the state, never changes it.
 import * as THREE from "../vendor/three/three.min.js";
 import { toScreen } from "./turn.js";
@@ -117,8 +118,8 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       if (open && n.kind === "gap") { walls.push(column(cell, BASE, yOf(n.height) - 0.62)); continue; }
       const topY = open ? yOf(n.height) + 0.2 : surface; // walls in front of you are cut low, so they never hide you
       cuts.push({ cell, wall: walls.length, cap: caps.length, now: topY, tops: [topY, ...[1, 2, 3].map((q) => cutFor(cell, q))] });
-      walls.push(column(cell, BASE, topY, { tint: cell.gloom ? SOOT : pick(look.wall) }));
-      caps.push({ x: cell.x, z: cell.z, y: topY + 0.06, w: 1.07, h: 0.13, d: 1.07, tint: cell.gloom ? SOOT : pick(look.cap) });
+      walls.push(column(cell, BASE, topY, { tint: cell.patch ? "#a14d35" : cell.gloom ? SOOT : pick(look.wall) }));
+      caps.push({ x: cell.x, z: cell.z, y: topY + 0.06, w: 1.07, h: 0.13, d: 1.07, tint: cell.patch ? "#dd8a4d" : cell.gloom ? SOOT : pick(look.cap) });
     } else if (cell.kind === "gap") {
       canalY[cell.i] = surface - 0.5;
       bodies.push(column(cell, BASE, surface - 1.1, { tint: "#8b7a6a" }));
@@ -126,8 +127,12 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     else {
       if (cell.wet || (level.water !== null && cell.kind === "study" && cell.height < level.water)) pools.push(cell);
       bodies.push(column(cell, BASE, surface - 0.16));
-      floors.push(column(cell, surface - 0.16, surface, { tint: cell.hazard === "hollow" ? pick(HOLLOW) : cell.moss ? "#c5d39a" : pick(look.floor) }));
-      if (cell.moss && !cell.gloom) for (let i = 0; i < 4; i++) tufts.push([cell.x + (i % 2 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, surface, cell.z + (i > 1 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, 0.8 + rnd() * 0.45]);
+      floors.push(column(cell, surface - 0.16, surface, { tint: cell.patch ? "#99604b" : cell.hazard === "hollow" ? pick(HOLLOW) : cell.moss ? "#c5d39a" : pick(look.floor) }));
+      if (cell.patch) {
+        // The same flecks on every face of a patch, legible against the pale ground.
+        for (let i = 0; i < 12; i++) bits.push({ x: cell.x + (rnd() - .5) * .9, z: cell.z + (rnd() - .5) * .9,
+          y: surface + .024, w: .05 + rnd() * .11, h: .045, d: .06 + rnd() * .08, tint: pick(["#583941", "#f6b25a", "#ffd583", "#915047"]) });
+      } else if (cell.moss && !cell.gloom) for (let i = 0; i < 4; i++) tufts.push([cell.x + (i % 2 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, surface, cell.z + (i > 1 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.3, 0.8 + rnd() * 0.45]);
       else if (rnd() < 0.16) bits.push({ x: cell.x + (rnd() - 0.5) * 0.7, z: cell.z + (rnd() - 0.5) * 0.7, y: surface + 0.04, w: 0.1 + rnd() * 0.12, h: 0.09, d: 0.1 + rnd() * 0.08, tint: pick(["#a65a44", "#b9a27c", "#8f7b5e"]) });
     }
   }
@@ -176,7 +181,8 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     const w = c1 - c0 + 1, d = r1 - r0 + 1, x = c0 + w / 2, z = r0 + d / 2, y = yOf(cellAt(c0, r0).height), damp = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.02, d - 0.02), new THREE.MeshLambertMaterial({ color: "#6f6a5c", transparent: true, opacity: 0.45, depthWrite: false }));
     damp.rotation.x = -Math.PI / 2; damp.position.set(x, y + 0.012, z); scene.add(damp); flow(w - 0.22, d - 0.22, x, y + 0.022, z, { x: 0.015, y: 0.02 }, "#dffaf4");
   }
-  createScenery({ scene, level, yOf, cellAt, moving, wind: game.wind, seen: (id) => state.seen.includes(id), player: () => state.player });
+  let tug = 0;
+  createScenery({ scene, level, yOf, cellAt, moving, tug: () => Math.sin(tug * Math.PI), wind: game.wind, seen: (id) => state.seen.includes(id), player: () => state.player });
   const gaps = level.cells.filter((c) => c.kind === "gap");
   if (gaps.length) {
     const x0 = Math.min(...gaps.map((g) => g.c)), x1 = Math.max(...gaps.map((g) => g.c)) + 1, z0 = Math.min(...gaps.map((g) => g.r)), z1 = Math.max(...gaps.map((g) => g.r)) + 1, y = canalY[gaps[0].i];
@@ -406,7 +412,8 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   }
   const dropMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (Math.hypot(x - 7.5, y - 7.5) < 8) g.fillRect(x, y, 1, 1); }, false), ringMap = texture(16, 16, (g) => { g.fillStyle = "#fff"; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); if (d < 8 && d > 5.6) g.fillRect(x, y, 1, 1); } }, false);
   const landing = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.6), new THREE.MeshBasicMaterial({ map: dropMap, transparent: true, depthWrite: false, toneMapped: false })); landing.rotation.x = -Math.PI / 2; landing.renderOrder = 5; landing.visible = false; scene.add(landing); // where you'd come down
-  const cast = level.people.map((o) => { const a = actor(people[o.who].sprite), y = yOf(cellAt(Math.floor(o.x), Math.floor(o.z)).height); a.show(people[o.who].sprite, "0", o.flip); a.mesh.position.set(o.x, y, o.z); a.blob.position.set(o.x, y + 0.03, o.z); return a; });
+  const cast = level.people.map((o) => { const a = actor(people[o.who].sprite), y = yOf(cellAt(Math.floor(o.x), Math.floor(o.z)).height) + (o.lift ?? 0); a.show(people[o.who].sprite, "0", o.flip); a.mesh.position.set(o.x, y, o.z); a.blob.position.set(o.x, y + 0.03, o.z); return a; });
+  const wing = level.wing && makeWing(scene,level.wing);
   const hero = actor("player"), lying = art.sprites.washed && level.scenes.some((s) => s.pose === "washed") ? actor("washed") : null, foes = state.enemies.map(() => actor("enemy_armoured"));
   const laneMap = texture(4, 64, (g) => { const f = g.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, "rgba(255,70,40,0)"); f.addColorStop(1, "rgba(255,70,40,.75)"); g.fillStyle = f; g.fillRect(0, 0, 4, 64); }, false), reach = game.metrics.enemy.charge_speed * game.metrics.enemy.charge_time;
   for (const a of foes) {
@@ -671,6 +678,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
     if (e.type === "ignite") shake = 0.12;
     if (e.type === "flash") for (const g of e.at) burst(g.x, yOf(g.y) + 0.4, g.z, { ...FX.spark, n: 18, up: 4, size: 0.11 });
     if (e.type === "flame_out") burst(e.x, yOf(e.y) + 0.3, e.z, { ...FX.dust, colours: ["#6b5a58", "#8a7672", "#ff8a2b"], n: 12 });
+    if (!calm && e.type === "cue" && e.name === "woodKnock") tug = 1;
     if (e.type === "thud") { burst(e.x, y(e.x, e.z) + 0.3, e.z, FX.dust); shake = 0.16; }
     if (e.type === "fizzle") burst(e.x, yOf(state.player.ground) + 0.5, e.z, { ...FX.dust, n: 4 });
     if (e.type === "test") { studyCast = 0.45; const s = studies.find((s) => s.name === e.name); TOOLS[e.tool](s); }
@@ -682,6 +690,7 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
   const stand = { x: state.player.x, z: state.player.z, away: false };
   function draw(dt, time, aim, title = false, show = true) {
     const p = state.player, studying = state.mode === "study" ? state.study : null;
+    tug = Math.max(0, tug - dt * 2);
     for (const move of moving) move(calm ? time * 0.25 : time);
     for (const w of waves) { w.map.offset.x -= w.x * dt; w.map.offset.y += w.y * dt; }
     for (const f of fires) { f.light.intensity = 6 + Math.sin(time * 9) * 0.8 + Math.sin(time * 23) * 0.6; if (!(f.cell?.chill > 0) && Math.random() < dt * 9) burst(f.g.position.x + 0.25, f.g.position.y + 1, f.g.position.z, FX.ember); }
@@ -739,6 +748,12 @@ export function createView(canvas, game, art, startAngle, looks, people = {}) {
       const a = foes[i], E = game.enemyStats, health = game.healthOf(e), there = e.alive && !game.hiding(e); a.mesh.visible = a.blob.visible = there; // someone in the dark, out of your light, isn't drawn at all
       a.lane.visible = there && e.phase === "windup" && e.t < E.commit + 0.1;
       a.pips.forEach((m, n) => { m.visible = there && !e.armoured && n < health; m.material.color.set(n < e.hp ? "#ff8a2b" : "#4a2c33"); m.scale.y = tall(); const along = (n - (health - 1) / 2) * 0.21; m.rotation.y = yaw; m.position.set(e.x + right.x * along + near.x * 0.02, yOf(e.ground) + 1.95, e.z + right.z * along + near.z * 0.02); });
+      if (wing) {
+        a.mesh.visible = a.lane.visible = false;
+        a.blob.position.set(e.x, yOf(e.ground)+.04, e.z);
+        wing(e,time,yOf(e.ground),yaw,calm);
+        return;
+      }
       if (shells[i]) shells[i].visible = there && e.armoured;
       if (a.fire) drawFire(a, e, time, dt);
       if (!there) return;

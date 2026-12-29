@@ -8,10 +8,11 @@
   "camera": { "angles": [60, 45, 30], "start": 2, "fight": 45, "ahead": 1.6 },
   "study_reach": 1.75,
   "carry": 20,
+  "gather": { "reach": 1.65, "share": 0.5 },
   "sword": { "reach": 1.75, "cooldown": 0.5, "damage": 1, "height": 1.3, "no_air": 0.5 },
   "powers": {
-    "block": { "reach": 3.2, "cooldown": 0.45, "damage": 1, "max_blocks": 4 },
-    "shape": { "reach": 4.6, "cooldown": 0.5, "span": 3 },
+    "block": { "needs": "iron", "reach": 3.2, "cooldown": 0.45, "damage": 1, "max_blocks": 4 },
+    "shape": { "needs": "iron", "reach": 4.6, "cooldown": 0.5, "span": 3 },
     "break": { "reach": 3.4, "cooldown": 0.6 },
     "bubble": { "reach": 4.6, "cooldown": 0.5, "time": 8, "self": 1.2 },
     "pocket": { "cooldown": 1.4, "over": 1.3, "time": 6, "most": 3, "set": 0.35, "touch": 1, "rise": 0.5, "wilt": 1.6, "spread": 0.25, "blast": 2.2, "damage": 2, "stun": 0.5, "shove_range": 1.7, "shove": 6 },
@@ -30,6 +31,7 @@
     "wire": { "reach": 5.2, "cooldown": 0.6, "near": 0.8, "low": 1.2, "high": 4, "lift": 1.3, "sag": 0.35, "start": 0.35, "pace": 0.075 },
     "afterglow": { "reach": 1.4, "cooldown": 0.5, "time": 5, "damage": 1, "stun": 0.4 }
   },
+  "sparkwing": { "warning": 1.25, "speed": 8.5, "fold": 2, "radius": 0.71, "wake": 4.6, "height": 1.1 },
   "enemy": {
     "health": 6,
     "radius": 0.42,

@@ -40,6 +40,8 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `src/rules.js` | The whole game with no graphics. Runs in Node |
 | `src/render.js` | Draws the game state in 3D. Never changes it |
 | `src/scenery.js` | Props, underwater study objects and moving water. Only for show |
+| `src/storeys.js` | Floor selection, landings and the parts of a save that stay on each floor |
+| `src/works.js` | Moving machinery, lifts, shop fittings and the winding house exterior |
 | `src/currents.js` | Rails, coils, motors, doors, hooks, and the study objects that go with them. Only for show |
 | `src/hud.js`, `src/screens.js` | The play screen; everything that covers it. `src/ui.js` joins them for one level, and `src/dom.js` has the shared pieces |
 | `src/layout.js`, `src/style.css` | Which of the three layouts, and what each looks like |

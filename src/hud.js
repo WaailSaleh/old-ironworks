@@ -12,6 +12,15 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
   const lamp = key("small lamp", "Read the hint again", () => { if (said.lamp && time < said.until) said = NOTHING; else say(game.goal(), SHOWN, true); }, pix("key_lamp"));
   const turn = key("small turn", "Turn the view", () => act.turn(), pix("key_turn"), cap("Q")), help = key("small help", "Help", () => act.menu(), pix("key_help"), cap("H"));
   const swing = h("button", { class: "b round cream swing", "aria-label": "Swing your sword", ...onTap(() => act.swing()) }, pix("icon_sword", 2.4), h("span", { class: "name" }, "Swing"), cap("Left click"));
+  const kit = game.level.gathering;
+  const swap = game.level.glove && key("swap", kit.swap, () => act.swap());
+  function showHand() {
+    const using = state.hand === "glove", action = using ? kit.action : kit.blade, next = using ? kit.weapon : kit.tool;
+    swing.setAttribute("aria-label", action);
+    swing.replaceChildren(pix(using ? "icon_glove" : "icon_sword", 2.25), h("span", { class: "name" }, action), cap("V"));
+    swap.setAttribute("aria-label", kit.swap + " " + next);
+    swap.replaceChildren(pix(using ? "icon_sword" : "icon_glove", 1.5), h("span", { class: "name" }, next), cap("X"));
+  }
   const jumpName = h("span", { class: "name" }, "Jump"), jump = h("button", { class: "b round jump", "aria-label": "Jump" }, pix("key_jump", 2.4), jumpName, cap("Space"));
   jump.addEventListener("pointerdown", (e) => { e.preventDefault(); try { jump.setPointerCapture(e.pointerId); } catch { /* a made-up pointer in a test */ } jump.classList.add("held"); act.jump(true); }); // hold it to go higher
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) jump.addEventListener(type, () => { jump.classList.remove("held"); act.jump(false); });
@@ -26,7 +35,7 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
   const allName = h("span", { class: "name" }, "All"), grid = pix("key_grid"), close = pix("key_close"), all = key("all", "All your powers", () => act.powers(), grid, close, allName, cap("Tab"));
   const keys = h("div", { class: "keys", role: "group", "aria-label": "Powers" }, [...slots.values()], all);
   const stick = h("div", { class: "stick" }, h("i")), pad = h("div", { class: "pad", "aria-hidden": "true" }, stick);
-  const hud = h("div", { class: "hud", hidden: true }, h("div", { class: "deck one" }), h("div", { class: "deck two" }), h("div", { class: "words" }, hearts, strip, prompt, lamp), bag, turn, help, pad, h("div", { class: "line" }, jump, swing, keys, item));
+  const hud = h("div", { class: "hud", hidden: true }, h("div", { class: "deck one" }), h("div", { class: "deck two" }), h("div", { class: "words" }, hearts, strip, prompt, lamp), bag, turn, help, pad, h("div", { class: "line" }, jump, swing, swap, keys, item));
   const dim = h("div", { class: "deep", "aria-hidden": "true" }); stage.querySelector("#picture").append(dim); stage.append(hud);
 
   // ----- what the strip says: an answer to what you just did, then something to study, then a hint -----
@@ -40,6 +49,7 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
   function update(dt, running) {
     if (running) time += dt;
     const p = state.player, open = hud.classList.contains("open");
+    if (swap) { swap.hidden = !game.hasGlove(); if (changed("hand", state.hand)) showHand(); }
     if (changed("hearts", p.hearts)) { hearts.replaceChildren(...Array.from({ length: game.metrics.player.hearts }, (_, i) => pix("heart", 1.8, { frame: i < p.hearts ? "full" : "empty" }))); hearts.setAttribute("aria-label", `${p.hearts} of ${game.metrics.player.hearts} hearts`); }
     const carried = game.materials.filter((id) => state.inventory[id] > 0).map((id) => [materials[id], state.inventory[id]]);
     if (changed("bag", carried.map(([m, n]) => `${m.name} ${n}`).join())) { bag.hidden = !carried.length; bag.setAttribute("aria-label", `You carry: ${shown.bag}`); bag.replaceChildren(...carried.map(([m, n]) => h("span", {}, h("b", {}, m.symbol ?? m.name.slice(0, 2)), String(n)))); }
@@ -48,7 +58,9 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
     if (changed("bare", !state.unlocked.length)) document.body.classList.toggle("bare", shown.bare);
 
     // The row of powers. With more than fit, it holds what works here, and it waits a moment before changing so a key can't jump out from under a thumb.
-    const order = book.order(), lit = new Set(order.filter(game.ready)), want = rowOf(order, (q) => lit.has(q), state.selected, layout.most), must = !row.length || row.length > layout.most || order.length <= layout.most || !want.includes(state.selected) || !row.includes(state.selected) || open;
+    const order = book.order(), lit = new Set(order.filter(game.ready)), focus = game.level.building?.focus;
+    const priority = focus && lit.has(focus) && settings.sort !== "Mine" ? [focus,...order.filter(p=>p!==focus)] : order;
+    const want = rowOf(priority, (q) => lit.has(q), state.selected, layout.most), must = !row.length || row.length > layout.most || order.length <= layout.most || !want.includes(state.selected) || !row.includes(state.selected) || open;
     const before = row.join(); still += dt;
     if (want.join() === row.join()) waiting = null; else if (must) { row = want; waiting = null; } else if (waiting !== want.join()) { waiting = want.join(); sinceWait = 0; } else if ((sinceWait += dt) >= STEADY) { row = want; waiting = null; }
     if (before && row.join() !== before && !open) still = 0;
@@ -65,7 +77,8 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
     const goal = game.goal(); if (running && changed("goal", goal) && settings.hints !== "Off") hint = { text: goal, until: time + SHOWN };
     const fighting = state.enemies.some((e) => e.alive && !["sleep", "return"].includes(e.phase)), near = state.mode === "play" ? state.near : null, known = near && state.unlocked.includes(near.layer.power);
     const live = (o) => time < o.until && o.text, study = (label) => ({ study: label });
-    const now = open ? tip ?? "" : live(said) || (near && !known && study(`Study the ${near.layer.label ?? near.name}`)) || live(line) || live(hint) || (near && !fighting && study("Read your notes")) || (settings.hints === "Always on" ? goal : "");
+    const lift = game.atLift();
+    const now = open ? tip ?? "" : lift ? study(lift.label) : live(said) || (near && !known && study(`Study the ${near.layer.label ?? near.name}`)) || live(line) || live(hint) || (near && !fighting && study("Read your notes")) || (settings.hints === "Always on" ? goal : "");
     if (changed("strip", `${now.study ?? ""}/${now.study ? "" : now}/${layout.version}`)) {
       prompt.hidden = !now.study; strip.hidden = !!now.study; prompt.replaceChildren(h("span", { class: "press" }, "E"), now.study ?? ""); strip.textContent = now.study ? "" : now; fit(strip); strip.classList.toggle("none", !strip.textContent);
     }

@@ -17,6 +17,14 @@ export function createSound(on = true) {
   const ring = (f, len, vol, at = 0) => BAR.forEach((m, i) => f * m < 12000 && tone(f * m, f * m, len / (1 + i * 0.7), vol / (1 + i * 1.3), at));
 
   const play = {
+    lift: () => { noise(130, 440, .68, .32); for (const at of [0,.12,.24,.36]) tone(115,58,.08,.17,at,"triangle"); ring(705,.44,.08,.48); },
+    railDive: () => { noise(4800,520,.34,.2); tone(1550,200,.33,.06); },
+    wings: () => { for (const at of [0,.16,.32]) noise(1200,4200,.14,.18,at); },
+    cue: ({ name }) => {
+      if (name === "spanner") for (const at of [0,.38]) { ring(680,.41,.07,at); noise(1900,800,.05,.12,at); }
+      if (name === "littleBell") for (const at of [0, 0.42]) ring(1050, 0.9, 0.084, at);
+      if (name === "woodKnock") { noise(950, 260, 0.09, 0.38); tone(210, 110, 0.18, 0.16, 0, "triangle"); }
+    },
     test: (e) => { if (e.test === "strike") { noise(1800, 500, 0.08, 0.5, 0.15); ring(420, 0.7, 0.24, 0.16); } if (e.test === "heat") { noise(300, 1400, 1.3, 0.28, 0, 0.6, "bandpass", 0.35); for (let i = 0; i < 7; i++) noise(2600, 1500, 0.03, 0.3, 0.2 + Math.random() * 1.1, 3); } if (e.test === "look") [880, 1174, 1568].forEach((f, i) => tone(f, f, 0.45, 0.09, i * 0.09, "triangle")); },
     right: () => [659, 988].forEach((f, i) => tone(f, f, 0.32, 0.16, i * 0.1, "triangle")),
     wrong: () => { tone(196, 147, 0.34, 0.5, 0, "triangle"); noise(300, 160, 0.2, 0.3); },

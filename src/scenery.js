@@ -1,3 +1,4 @@
+import { workshop } from "./works.js";
 // Things that make a place look like itself. Levels and scenes list theirs under props, and none of it changes the rules.
 import * as THREE from "../vendor/three/three.min.js";
 
@@ -67,6 +68,57 @@ export const inmine = () => ({
 });
 
 const KINDS = {
+  crate(g) {
+    const plank = lambert("#ae6639"), rim = lambert("#633b29");
+    part(g, 1, .48, .85, 0, .24, 0, plank);
+    for (const y of [.07, .41]) part(g, 1.02, .08, .87, 0, y, 0, rim);
+    for (const x of [-.44, .44]) part(g, .09, .48, .9, x, .24, 0, rim);
+    part(g, .85, .08, .05, 0, .24, .445, rim).rotation.z = .39;
+  },
+  bell(g) {
+    const oak = lambert("#874324"), dark = lambert("#4d2d2d"), band = lambert("#374459");
+    const brass = lambert("#e09728"), edge = lambert("#ffda68"), rope = lambert("#f4cc7d");
+    for (const s of [-1, 1]) {
+      const x = s * 1.14;
+      part(g, .25, 3.34, .26, x, 1.67, 0, oak);
+      for (const y of [.36, 2.5, 3.05]) part(g, .3, .14, .32, x, y, 0, band);
+      part(g, .18, .95, .19, x - s * .29, 2.8, 0, dark).rotation.z = s * .78;
+      part(g, .55, .26, .86, x, .13, 0, dark);
+    }
+    part(g, 3.1, .28, .4, 0, 3.2, 0, oak);
+    part(g, 3.22, .09, .43, 0, 3.36, 0, dark);
+    part(g, .22, .5, .22, 0, 2.91, 0, band);
+    for (const [a,b,h,y,m] of [[.24,.45,.22,2.72,brass],[.46,.5,.1,2.58,edge],[.44,.55,.52,2.28,brass],[.56,.75,.21,1.93,brass],[.76,.76,.09,1.79,edge],[.72,.72,.06,1.72,dark]]) {
+      const o = new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,12),m);
+      o.position.y = y; o.castShadow = true; g.add(o);
+    }
+    ball(g,.16,0,1.62,0,band);
+    const pull = new THREE.Group(); g.add(pull); g.userData.pull = pull;
+    part(pull,.07,1.12,.07,0,1.07,.06,rope);
+    for (const y of [.49,.62]) part(pull,.15,.06,.15,0,y,.06,dark);
+    part(pull,.46,.1,.1,0,.56,.06,brass);
+  },
+  trough(g) {
+    const stone = lambert("#b37649"), crust = lambert("#794937");
+    part(g, 5.35, .06, .76, 0, .03, 0, crust);
+    for (let i=0; i<8; i++) for (const s of [-1,1]) part(g,.65,.23,.14,i*.67-2.35,.12,s*.36,stone);
+    for (const x of [-2,-1.6,.12,.35,1.1]) ball(g,.095,x,.07,.04,stone,.62);
+  },
+  pump(g) {
+    const slate = lambert("#354259"), rust = lambert("#b95c34"), gold = lambert("#f1b44f"), black = lambert("#211b2b"), enamel = lambert("#488584");
+    part(g, 2.45, .21, 1.24, 0, .11, 0, slate);
+    part(g, 1.15, 1.6, .95, .5, .97, 0, enamel);
+    for (const y of [.31,1.64]) part(g, 1.26, .17, 1.02, .5, y, 0, slate);
+    part(g, .61, .66, .1, .5, 1, .51, gold); part(g, .47, .53, .1, .5, 1, .57, black);
+    for (const x of [.39,.61]) part(g,.065,.21,.06,x,1,.63,slate);
+    for (const x of [-1.05,-.27]) {
+      part(g, .14, 1.04, .39, x, .73, .05, slate);
+      for (const z of [-.08,.18]) part(g,.16,.15,.13,x,1.3,z,gold);
+    }
+    part(g,.31,.62,.32,.78,1.97,0,rust); part(g,1.05,.32,.32,1.17,2.24,0,rust);
+    part(g,.33,2.15,.34,1.6,1.18,0,rust);
+    for (const y of [.31,1.97]) part(g,.42,.16,.42,1.6,y,0,slate);
+  },
   weeds: (g, { size = 6, colours = ["#3f8a5a", "#63b06a"] }) => { const m = colours.map((c) => lambert(c)); for (let i = 0; i < size; i++) { const h = 0.7 + rnd() * 1.5, x = rnd() - 0.5, z = (rnd() - 0.5) * 0.6; for (let j = 0; j < 4; j++) part(g, 0.13, h / 4 + 0.03, 0.05, x + Math.sin(j * 1.6 + i) * 0.09, ((j + 0.5) * h) / 4, z, m[(i + j) % 2]); } },
   stone: (g, { size = 0.4, colour = "#5a717c" }) => { const m = lambert(colour); ball(g, size, 0, size * 0.5, 0, m, 0.8); ball(g, size * 0.6, size, size * 0.3, size * 0.5, m, 0.8); },
   shell: (g) => ball(g, 0.12, 0, 0.08, 0, lambert("#e8c9b0"), 0.7),
@@ -98,10 +150,13 @@ function campfire(g, on, moving) {
   moving.push((time) => { const lit = on(); light.intensity = lit ? 6 + Math.sin(time * 9) * 0.8 : 0; licks.forEach((m, i) => { m.visible = lit; m.scale.y = 1 + Math.sin(time * 11 + i * 2.1) * 0.18; }); });
 }
 
-export function createScenery({ scene, level, yOf, cellAt, moving, wind, seen, player }) {
+export function createScenery({ scene, level, yOf, cellAt, moving, wind, seen, player, tug }) {
+  const made = workshop({scene,level,yOf,cellAt,moving,seen});
   for (const p of level.props) {
+    if (made(p.kind)) continue;
     if (!KINDS[p.kind]) throw new Error(`nothing knows how to draw "${p.kind}"`);
     const cell = cellAt(Math.floor(p.x), Math.floor(p.z)), g = new THREE.Group(); g.position.set(p.x, p.y ?? (cell ? yOf(cell.height) : 0), p.z); KINDS[p.kind](g, p); scene.add(g); if (p.lit) campfire(g, () => seen(p.lit), moving);
+    if (g.userData.pull) moving.push(() => { g.userData.pull.position.y = -.32 * tug(); });
   }
 
   // Low roofs: old pipes you can see between. They fade while you're under them, or close behind.

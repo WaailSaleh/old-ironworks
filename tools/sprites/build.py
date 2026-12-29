@@ -17,6 +17,7 @@ SPRITES = {
     "player": (20, 28, player.FRAMES),
     "enemy_armoured": (30, 24, enemy.FRAMES_A),
     "enemy_bare": (30, 24, enemy.FRAMES_B),
+    "icon_glove": (16, 16, {"0": icons.GLOVE}),
     "icon_sword": (16, 16, {"0": icons.SWORD}),
     "icon_block": (16, 16, {"0": icons.BLOCK}),
     "icon_shape": (16, 16, {"0": icons.SHAPE}),
@@ -30,6 +31,9 @@ SPRITES = {
     "figure": (20, 28, {"0": people.FIGURE}),
     "washed": (28, 20, {"0": ["".join(col) for col in zip(*player.FRAMES["side_0"][::-1])]}),  # you, lying on your side
     "smith": (20, 28, {"0": people.SMITH}),
+    "mina": (20, 28, {"0": people.MINA}),
+    "nura": (20, 28, {"0": people.NURA}),
+    "rigger": (20, 28, {"0": people.RIGGER}),
     "woman": (20, 28, {"0": people.WOMAN}),
 }
 
@@ -68,7 +72,7 @@ def sheet(path, scale):
     rows.append([("player " + k, P[k]) for k in ("side_0", "side_1", "side_2", "cast_down", "cast_up", "cast_side")])
     rows.append([("armoured " + k, v) for k, v in enemy.FRAMES_A.items()])
     rows.append([("bare " + k, v) for k, v in enemy.FRAMES_B.items()])
-    rows.append([("icon_block", icons.BLOCK), ("icon_shape", icons.SHAPE), ("icon_break", icons.BREAK),
+    rows.append([("icon_glove", icons.GLOVE), ("icon_block", icons.BLOCK), ("icon_shape", icons.SHAPE), ("icon_break", icons.BREAK),
                  *[(f"icon_{n}", getattr(icons, n.upper())) for n in ("bubble", "stream", "drift", "root", "dash", "burst", "mark", "press", "burn", "conduct", "wire", "afterglow")],
                  ("icon_lamp", icons.LANTERN), ("icon_pebble", icons.PEBBLE), ("icon_transfer", icons.TRANSFER),
                  ("heart full", icons.HEART_FULL), ("heart empty", icons.HEART_EMPTY)])

@@ -45,7 +45,7 @@ A small game that proves one idea: understanding a material is what gives you po
 | Pressing Start opens a map that shows only the places you know | Drafts approved 27 December 2026. Built, waiting for your playtest. The lake, the oasis and the ironworks can be visited so far |
 | Everyone's words go in one shared box. Pausing has three tabs: Game, Map and Powers | Drafts approved 27 December 2026. Built, waiting for your playtest. The memory, the stranger and the smith use it |
 | Progress is kept in the player's browser, and carries between places. The game asks the browser not to clear it, and the title says so when a browser refuses to save | You asked for it 27 December 2026. Built. It doesn't follow a player to another browser or device |
-| An inventory: how much of each material you carry. One total, in `data/metrics.json`, is shared by them all | You asked for it, and chose one total, on 27 December 2026. Built, waiting for your playtest. Nothing in the game can be collected or spent yet, so it shows nothing until a later milestone fills it. The total of 20 is a guess. Later, a menu will let the player set how it's split between materials |
+| Inventory | The bag holds 20 pieces across all materials. In the Glove room you can see how many will fit before you take them. Allocation by material comes later |
 | Oxygen is learned from water weed, a bubble vent and a rusted anchor. Silicon is learned from sand, lightning glass and sandstone | Drafts approved 27 December 2026. A second reader checked the 18 facts, and you approved them 27 December 2026 |
 | Carbon gives Mark, Press and Burn, learned from a graphite vein, a rough diamond and a charred log | You approved the powers and the nine facts 27 December 2026. Built in the carbon room, waiting for your playtest. The numbers, the hollow ground and the enemy's stone cover are ours. Burn's charcoal comes from the power until carried materials can be spent |
 | Power buttons light up when they'd do something from where you stand | Agreed 27 December 2026 for the normal game. Built. A later hard mode won't light them: players have to know |
@@ -71,8 +71,11 @@ A small game that proves one idea: understanding a material is what gives you po
 | Lighting | Decided 27 December 2026: a better-lit toy, not realism. No bloom or blur for now. Surface maps and clearer particles, all made in code. You test each change on your own phone before it's merged, at 30 frames a second. If it's slow, shadows go first, then lights, then the new surfaces, and never the sharpness of words |
 | Test rooms | Decided 27 December 2026: one room for everything |
 | Engine | Decided 27 December 2026: the web, in JavaScript |
-| Carrying things | Decided 27 December 2026: a glove takes Swing's place on the button. It picks up loose pieces first, or draws elements from the ground or wall you're on, up to half of what's there. One total limit, which the player splits between materials in a menu. What doesn't fit stays on the ground. Iron is scarce at first |
-| Powers that spend what you carry | Decided 27 December 2026: Block first. The spent piece drops, and going back for it is the cost. Block stacks two high, and puzzle walls get built taller than that. Starting a place over keeps what you collected there. Proposed: pieces you've already taken don't come back, so nobody can collect them twice |
+| The bell yard | In playtest. The fire opens the yard on the map, including for returning players. The smith hands over the glove. Cross the ditch, meet Mina, try the rope, inspect the pump and report back to her. The pump stays dry. The next lead points to Nura at the winding house. The trial has its own save and gives Block and Shape at the start |
+| The winding house | In private playtest. Finish the bell yard to open the receiving dock, chain hall and roof workshop. Ride the east lift up and the west lift to the roof. Conduct starts the rail, Wire crosses the shaft and Afterglow opens the workshop. Sparkwing telegraphs a dive and exposes itself after it lands. Meet Nura, release the spare drum and see Mina turn the wheel once. The pump still needs a filter and power. The 12 side discoveries, including a tool roll that changes Nura’s dialogue, are optional |
+| Floor tests | Use `?level=winding_story` for the normal lessons or `?level=winding_trial` for all 18 powers. Help shows the floor plan, finds and practice spots. The all-powers version adds an express lift. The separate all-powers links `?level=chain_hall` and `?level=roof_workshop` start on floors 2 and 3. Each link resumes its own progress. Start over returns to its starting floor |
+| Gathering | The Glove room passed its phone playtest on 28 December 2026. In the Glove room, use the small button beside Swing to switch between sword and glove (X). Switches never attack. Use Gather (V) or tap nearby marked ground or a wall. Choose a material and confirm, or go back without taking anything. The world pauses while you choose. Loose drops come later |
+| Block and Shape | Block is free and single-height. A second use lowers it. For this playtest, both powers work with iron native to the place, in a patch underfoot or in the bag. One piece is enough and stays in the bag. A dimmed button explains what is missing. Check both the ordinary and best routes when a puzzle needs a power |
 | Crafting | Reopened 27 December 2026. Decided 27 December 2026: soap first, then flint and steel, then a sodium battery whose first use is bringing power back to the oasis. Soap comes from the oasis, free for now. Each of its first five uses shows a short scene about what's in it. Tools should combine with each other |
 | Multiplayer | Reopened 27 December 2026, and it won't be dropped. Decided 27 December 2026: friends join with a code. Groups under four scale to your level. Encounters for 20 or more come later, are optional, and give everyone every power. Trade is with characters, not players, until co-op with friends is fun |
 | Saves on other devices | Waiting until multiplayer is planned. A code is likelier than an account |
@@ -152,6 +155,8 @@ data/levels/power_room.json      a room with every power from the start
 data/levels/element_room.json    a room for the oxygen and silicon moves
 data/levels/carbon_room.json     a room for Mark, Press and Burn
 data/levels/copper_room.json     a room for the copper powers
+data/levels/glove_room.json      a separate gathering and sword test with a canal and a shelf
+data/levels/bell_yard.json       the yard after the fire, also played on its own as bell_trial
 data/powers.json           power names and instructions
 data/metrics.json          speeds, reaches, timings, how much you can carry, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
@@ -163,7 +168,7 @@ vendor/                    three.js and two fonts
 ```
 
 - Game code never names a material. `tests/content.test.mjs` splits names in `src/` into words, so `iron_spike`, `IronGate` and `IRON_COST` fail but `Environment` passes.
-- Every data file and save has a `schema_version`. Saves from version 1, before there was a map, and version 2, before there was an inventory, are converted. Saves from any other version are ignored.
+- Saves use `schema_version` 4. Versions 1 to 3 are converted, including saves for individual places. Ignore unknown versions.
 
 A material, cut to one fact and question:
 
@@ -297,7 +302,10 @@ You approve facts, art and tools, judge the fun, and merge.
 - One save holds the whole trip, under `save/game` in the browser's `localStorage`: what you know, the people you chose, and how you left each place. Each test room has its own.
 - What you carry (powers, facts, scenes you've seen, and your inventory) goes everywhere. What you built or beat stays where it was.
 - `inventory` holds a count for each material's id. A save from before it was added starts with an empty one and loses nothing else. A count that isn't a whole number, is below 0, or isn't for a material in the game is dropped. If the rest add up to more than the total, they're dealt out again, one of each in turn, until it's full. So small amounts are kept whole, and the big ones are cut.
-- Starting a place over keeps your whole inventory. Look at this again once a place has something to collect, or players could collect it twice.
+- Starting a campaign place over keeps the whole inventory. Old trips that finished the ironworks and learned Block get one iron if needed. A full bag keeps its contents and gets access through a separate reserve.
+- The winding house is one place. Each floor keeps its own machinery, enemies, ground, remaining patches and Mark. The bag, powers, conversations and discoveries travel with you. The game loads the building and its scenes before play. Keep the departure save until the next floor opens.
+- Each test room has a separate save. In the Glove room, a reload keeps your hand, bag and amounts taken. Returning to the title and entering again refills the patches and keeps the bag. Start over clears this test room.
+- A patch offers up to half of each material independently per visit. Dark sand gives four sand and one iron. The picker calls it Sand and the bag counts Silicon. What does not fit stays put. The labels, the supply rule for Shape and the handling of old saves await playtesting.
 - A lesson, a question and a talk are saved halfway, and come back at the same spot with the same answers in the same order.
 - The spot you've marked is saved in `mark`, which can be left out. A mark that's damaged, or isn't on solid ground, is dropped. A Block raised on it doesn't count against it. Charcoal isn't saved. Timber that had caught comes back burned.
 - Finishing a place keeps it. You can walk round it again.

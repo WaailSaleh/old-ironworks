@@ -20,6 +20,25 @@ k66677k666k6777k
 .kkkkkkkkkkkkkk.
 """, 16, 16)
 
+GLOVE = g("""
+.......kk.......
+....kkkBGkkk....
+...kBGkGGkBGkk..
+...kGGkGGkGGkGk.
+...kGGgGGgGGkGk.
+...kGGgGGgGGgGk.
+.kkkGGGGGGGGgGk.
+kBGkGGGGGGGGggk.
+kGGgGGGGGGGGggk.
+.kGGgGGGGGGggnk.
+..kGggGGGGggnk..
+...knggggggnk...
+....kffffffk....
+....kFBbqqfk....
+....kFbbffnk....
+.....kkkkkk.....
+""", 16, 16)
+
 SWORD = g("""
 .............kkk
 ...........kkPPk

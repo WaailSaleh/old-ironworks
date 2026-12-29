@@ -15,6 +15,7 @@ import { makeCombat } from "./rules/combat.js";
 import { makeReactions } from "./rules/reactions.js";
 import { makeTalk } from "./rules/talk.js";
 import { makeStudy } from "./rules/study.js";
+import { makeGoals } from "./rules/goals.js";
 
 // ---------- content ----------
 
@@ -85,8 +86,8 @@ export function createGame({ levelData, material: studied, materials = [], metri
   state.pebbles = []; state.loose = null; // the last dry throw stays briefly within reach of a pocket
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
   // ----- the files in src/rules/ -----
-  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w), makeStudy(w));
-  const { inWay, settle, touching, clear, slide, over, nextCell, canSee, clearTo, stun, stony, uncover, wake, hurt, respawn, strike, seeAround, held, pace, climbNow, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, spot, shadow, walk, moist, surface, splosh, coalAt, burning, flames, near3, beside, flare, putOut, takeIn, fadeGlow, runLive, startMotor, lower, canStudy, openStudy, testsLeft, runTest, startQuiz, put, answer, next, closeStudy, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters } = w;
+  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w), makeStudy(w), makeGoals(w));
+  const { inWay, settle, touching, clear, slide, over, nextCell, canSee, clearTo, stun, stony, uncover, wake, hurt, respawn, strike, closed, isMet, goalNow, goal, seeAround, held, pace, climbNow, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, spot, shadow, walk, moist, surface, splosh, coalAt, burning, flames, near3, beside, flare, putOut, takeIn, fadeGlow, runLive, startMotor, lower, canStudy, openStudy, testsLeft, runTest, startQuiz, put, answer, next, closeStudy, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters } = w;
 
   function arriveWith(c) {
     const taught = level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), unlocked = [...new Set([...(c?.unlocked ?? []), ...level.given])];
@@ -333,7 +334,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (!level.building || state.mode !== "play" || !grounded(p) || p.lost || p.leap || p.dash) return null;
     return level.lifts.find(l => nearby(l.by.join(), p.x, p.z) && (!(l.forward ?? l.up) || !closed())) ?? null;
   };
-  const closed = () => !!level.exitNeeds && !isMet({ until: level.exitNeeds });
   function step(dt, move = { x: 0, z: 0 }) {
     if (state.mode === "won") return;
     state.stats.time += dt;
@@ -735,23 +735,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   // ----- progress -----
 
-  const met = {
-    ...Object.fromEntries([...SHUT].map((kind) => [kind, () => level.cells.some((c) => c.kind === kind && c.broken)])), // gate, vine, plug and the rest: one of them is open
-    marked: () => !!state.mark, found: id => state.seen.includes(id),
-    hand: (v) => state.hand === v, carry: (v) => amount(v) > 0,
-    power: (v) => state.unlocked.includes(v), height: (v) => state.highest >= Number(v), column: (v) => state.furthest >= Number(v) || `column:${v}` in state.stats.marks,
-    used: (v) => !!state.stats.used?.includes(v),
-    bridge: () => level.cells.some((c) => c.bridge), cover: () => state.enemies.every((e) => !stony(e)),
-    open: (v) => { const [c, r] = v.split(",").map(Number); return !!level.cells[r * level.cols + c]?.broken; }, // this door
-    in: (v) => within(v, state.player.x, state.player.z), by: (v) => nearby(v, state.player.x, state.player.z), been: (v) => within(v, state.player.x, state.player.z) || `been:${v}` in state.stats.marks,
-    seen: (v) => state.seen.includes(v), chosen: () => state.people !== null, done: (v) => !!carried?.done?.includes(v), // another place you've finished
-    foe: (v) => { const [c, r] = v.split(",").map(Number); return state.enemies.every((e) => !e.alive || cellAt(e.home.x, e.home.z) !== level.cells[r * level.cols + c]); }, // the enemy that started here is beaten
-    enemy: () => state.enemies.every((e) => !e.alive), exit: () => state.mode === "won",
-  };
-  const isMet = (g) => { const no = g.until[0] === "!", [k, v] = g.until.slice(no ? 1 : 0).split(":"); return !!met[k](v) !== no; };
-  const goalNow = () => { const p = state.player, open = level.goals.filter((g) => !isMet(g) && !(g.past ?? []).some((w) => isMet({ until: w })) && (g.needs ?? []).every((w) => isMet({ until: w }))); return open.find((g) => g.close && Math.hypot(g.mark[0] + 0.5 - p.x, g.mark[1] + 0.5 - p.z) < g.close) ?? open[0]; }, // something close by can jump the queue. past: you did it another way, or walked on
-    goal = () => goalNow()?.text ?? "";
-
   function toSave() {
     const list = (key) => level.cells.filter((c) => c[key]).map((c) => c.i);
     const back = { hearts: M.player.hearts }, at = state.mode === "won" ? { ...(level.back ?? level.start), ...back } : state.mode === "dead" ? { ...state.checkpoint, ...back } : { ...spot(), hearts: state.player.hearts }; // finished: next time, you walk in at the start
@@ -800,7 +783,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   }
 
   // What's left here that those files call.
-  Object.assign(w, { healthOf, newEnemy });
+  Object.assign(w, { healthOf, newEnemy, amount });
 
   if (save && isWhole(save)) restore(save); // a damaged one is left out: you start this place again, with what you carry
   releaseShutters();

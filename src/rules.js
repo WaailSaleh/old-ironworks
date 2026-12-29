@@ -6,7 +6,7 @@ export { SAVE_VERSION, readSave } from "./rules/save.js";
 export { NO_MATERIAL, parseLevel } from "./level.js";
 export { circuit, swingPath, bridgeRun, jumpOn, waysFrom, solveLevel, checkLevel } from "./routes.js";
 import { SHUT, SOLID, MOVES, CHARGED, BUILDS, GIVES } from "./terrain.js";
-import { cellIn, around, clump, nearby } from "./cells.js";
+import { cellIn, clump, nearby } from "./cells.js";
 import { NO_MATERIAL, parseLevel, layerFor } from "./level.js";
 import { circuit, swingPath, bridgeRun, jumpOn, waysFrom, supplied, HALF_BLOCK } from "./routes.js";
 import { makeBodies } from "./rules/bodies.js";
@@ -27,6 +27,8 @@ import { makeLamp } from "./powers/lamp.js";
 import { makePebble } from "./powers/pebble.js";
 import { makeTransfer } from "./powers/transfer.js";
 import { makeAfterglow } from "./powers/afterglow.js";
+import { makeBlock } from "./powers/block.js";
+import { makeBreak } from "./powers/break.js";
 
 // ---------- content ----------
 
@@ -97,10 +99,10 @@ export function createGame({ levelData, material: studied, materials = [], metri
   state.pebbles = []; state.loose = null; // the last dry throw stays briefly within reach of a pocket
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
   // ----- the files in src/rules/ -----
-  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w), makeStudy(w), makeGoals(w), makeSave(w), makeBubble(w), makeBurst(w), makeMark(w), makePress(w), makeBurn(w), makeLamp(w), makePebble(w), makeTransfer(w), makeAfterglow(w));
+  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w), makeStudy(w), makeGoals(w), makeSave(w), makeBubble(w), makeBurst(w), makeMark(w), makePress(w), makeBurn(w), makeLamp(w), makePebble(w), makeTransfer(w), makeAfterglow(w), makeBlock(w), makeBreak(w));
   const foes = makeEnemy(w, level.foe), kindOf = () => foes; w.kindOf = kindOf; // how an enemy behaves. A level has one kind, so for now they all get the same answer
   w.healthOf = healthOf; state.enemies = level.enemies.map(newEnemy);
-  const { settle, over, canSee, clearTo, stun, respawn, strike, closed, isMet, goalNow, goal, held, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, shadow, walk, burning, fadeGlow, runLive, startMotor, lower, toSave, isWhole, restore, canStudy, openStudy, testsLeft, runTest, startQuiz, answer, next, closeStudy, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters, sourceInReach, swingThrough, swingCharged, pocketSpot, makePocket, movePockets, aimBurn, layCoal, tendCoals, coalSpot, landingBy, aimLamp, tendLamp, aimMark, jumpBack, aimPebble, pebbleAim, toss, movePebbles, aimPress, tanked, heatOf, HOT, sameEnd, aimTransfer, transferAim, moveHeat, tendHeat } = w;
+  const { settle, over, canSee, clearTo, stun, respawn, strike, closed, isMet, goalNow, goal, held, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, shadow, walk, burning, fadeGlow, runLive, startMotor, lower, toSave, isWhole, restore, canStudy, openStudy, testsLeft, runTest, startQuiz, answer, next, closeStudy, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters, sourceInReach, swingThrough, swingCharged, footOfLedge, openGate, pocketSpot, makePocket, movePockets, aimBurn, layCoal, tendCoals, coalSpot, landingBy, aimLamp, tendLamp, aimMark, jumpBack, aimPebble, pebbleAim, toss, movePebbles, aimPress, tanked, heatOf, HOT, sameEnd, aimTransfer, transferAim, moveHeat, tendHeat } = w;
 
   function arriveWith(c) {
     const taught = level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), unlocked = [...new Set([...(c?.unlocked ?? []), ...level.given])];
@@ -258,18 +260,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (cell?.block) return { ok: true, does: "lower", cells: [cell], dir };
     return none(opens ? opens : lesson ? "object" : "other");
   }
-  // Follow the walk from the player towards the pointer. If it meets a ledge too high to climb, the step belongs at its foot.
-  function footOfLedge(dir, far) {
-    const p = state.player; let last = cellAt(p.x, p.z);
-    for (let s = 0.1; s <= far + 0.05; s += 0.1) {
-      const c = cellAt(p.x + dir.x * s, p.z + dir.z * s);
-      if (c === last) continue;
-      if (solid(c)) return null;
-      if (top(c) > top(last) + M.world.climb + 1e-6) return last;
-      last = c;
-    }
-    return null;
-  }
 
   // ----- the sword: it's in your hands from the start, uses no alchemy, and has a pause of its own -----
 
@@ -321,7 +311,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
     emit(t.does, { power, why: t.why, cells: t.cells.map((c) => c.i), x: t.at?.x ?? t.foe?.x ?? t.cells[0]?.x ?? p.x, z: t.at?.z ?? t.foe?.z ?? t.cells[0]?.z ?? p.z, dir: t.dir });
     return t;
   }
-  function openGate(cell) { cell.broken = true; for (const n of around(level, cell)) if (n.kind === "gate" && !n.broken) openGate(n); }
 
   // Tall things a pointer can be on, for the powers that care which one it is.
   function aimable(power) {

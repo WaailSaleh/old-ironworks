@@ -26,6 +26,7 @@ import { makeBurn } from "./powers/burn.js";
 import { makeLamp } from "./powers/lamp.js";
 import { makePebble } from "./powers/pebble.js";
 import { makeTransfer } from "./powers/transfer.js";
+import { makeAfterglow } from "./powers/afterglow.js";
 
 // ---------- content ----------
 
@@ -96,10 +97,10 @@ export function createGame({ levelData, material: studied, materials = [], metri
   state.pebbles = []; state.loose = null; // the last dry throw stays briefly within reach of a pocket
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
   // ----- the files in src/rules/ -----
-  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w), makeStudy(w), makeGoals(w), makeSave(w), makeBubble(w), makeBurst(w), makeMark(w), makePress(w), makeBurn(w), makeLamp(w), makePebble(w), makeTransfer(w));
+  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w), makeStudy(w), makeGoals(w), makeSave(w), makeBubble(w), makeBurst(w), makeMark(w), makePress(w), makeBurn(w), makeLamp(w), makePebble(w), makeTransfer(w), makeAfterglow(w));
   const foes = makeEnemy(w, level.foe), kindOf = () => foes; w.kindOf = kindOf; // how an enemy behaves. A level has one kind, so for now they all get the same answer
   w.healthOf = healthOf; state.enemies = level.enemies.map(newEnemy);
-  const { settle, over, canSee, clearTo, stun, respawn, strike, closed, isMet, goalNow, goal, held, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, shadow, walk, burning, takeIn, fadeGlow, runLive, startMotor, lower, toSave, isWhole, restore, canStudy, openStudy, testsLeft, runTest, startQuiz, answer, next, closeStudy, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters, pocketSpot, makePocket, movePockets, aimBurn, layCoal, tendCoals, coalSpot, landingBy, aimLamp, tendLamp, aimMark, jumpBack, aimPebble, pebbleAim, toss, movePebbles, aimPress, tanked, heatOf, HOT, sameEnd, aimTransfer, transferAim, moveHeat, tendHeat } = w;
+  const { settle, over, canSee, clearTo, stun, respawn, strike, closed, isMet, goalNow, goal, held, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, shadow, walk, burning, fadeGlow, runLive, startMotor, lower, toSave, isWhole, restore, canStudy, openStudy, testsLeft, runTest, startQuiz, answer, next, closeStudy, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters, sourceInReach, swingThrough, swingCharged, pocketSpot, makePocket, movePockets, aimBurn, layCoal, tendCoals, coalSpot, landingBy, aimLamp, tendLamp, aimMark, jumpBack, aimPebble, pebbleAim, toss, movePebbles, aimPress, tanked, heatOf, HOT, sameEnd, aimTransfer, transferAim, moveHeat, tendHeat } = w;
 
   function arriveWith(c) {
     const taught = level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), unlocked = [...new Set([...(c?.unlocked ?? []), ...level.given])];
@@ -195,12 +196,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   // ----- sparks and heat: metal that's live, and what you take in -----
 
-  const sourceInReach = () => Object.keys(GIVES).flatMap((k) => thingsInReach(k)).sort((a, b) => gap2(nearest(a), state.player) - gap2(nearest(b), state.player)), motorInReach = () => (state.player.glow?.element === "spark" ? thingsInReach("motor")[0] : undefined);
-  function swingThrough(dir) { // the sword passes through a spark or a flame, or brings one to a motor
-    const source = sourceInReach().find((c) => infront(nearest(c), dir, 0.3)), motor = motorInReach();
-    if (source) takeIn(GIVES[source.kind]); else if (motor && infront(nearest(motor), dir, 0.3)) startMotor(motor);
-  }
-  const swingCharged = () => { const c = motorInReach() ?? (state.unlocked.includes("afterglow") && !state.player.glow ? sourceInReach()[0] : null); return c && nearest(c); }; // what a thumb would want to swing at
   function aimCharged(power, point, { p, dir }) {
     const no = (why) => ({ ok: false, does: "nothing", cells: [], dir, why }), spec = M.powers[power], by = (at) => (a, b) => gap2(a, at) - gap2(b, at);
     if (power === "conduct") {
@@ -413,7 +408,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   function leavePatches() { state.drawn = {}; }
 
   // What's left here that those files call.
-  Object.assign(w, { kindOf, newEnemy, amount, healthOf });
+  Object.assign(w, { kindOf, newEnemy, amount, healthOf, thingsInReach, nearest, infront });
 
   if (save && isWhole(save)) restore(save); // a damaged one is left out: you start this place again, with what you carry
   releaseShutters();

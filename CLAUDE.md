@@ -5,6 +5,7 @@ A small browser game: study a material, prove you understand it, then use it to 
 ## Commands
 
 ```bash
+node tools/level-review.mjs winding_house   # inspect an existing level or pass a private .json path
 npm start                 # play at http://127.0.0.1:8080/ (Node 22 or newer, nothing to install)
 npm test                  # rules, content and the build, about two seconds
 npm run playthrough       # plays the whole game in a real browser: desktop, phone upright, phone sideways, and with a made-up second material. Then the test rooms in the same three layouts, then npm run screens
@@ -82,7 +83,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 
 **A new material.** Copy `data/materials/iron.json`, change the ids, facts and questions, and name three study objects. Add its id to `materials` in `data/game.json`, so it can be carried anywhere. Add a level that uses them. `model` picks how each one looks; a new look is a new function in `shapes` in `src/render.js`. Nothing else in the code should change. If it has to, fix the system first. `node tests/playthrough.mjs --second-material` shows how little it takes.
 
-**A new level.** Write the ground and height grids. `npm test` proves it can be finished and that no power can be skipped. Height 0 to 1 is a ledge that needs Block, but only with `low_jump` on: a normal jump clears it. A bridge covers up to three canal cells in a straight line. A gate needs Break.
+**A new level.** Draft the route and views first. Obtain design approval before building. The project skills in `.claude/skills/` cover level, character, enemy and item drafts. Each has a matching entry in `.agents/skills/`. Keep private drafts outside tracked files. After approval, write the ground and height grids. Run `node tools/level-review.mjs path/to/level.json` before registration. It checks the game routes, floor links, landing cells and preview keys. In the current building model, increasing floor indices use `up` to gate progress. The final floor has only return lifts. Exercise actual rides and reloads in the browser too. `npm test` proves it can be finished and that no power can be skipped. Height 0 to 1 is a ledge that needs Block, but only with `low_jump` on: a normal jump clears it. A bridge covers up to three canal cells in a straight line. A gate needs Break.
 
 **A new sprite.** Add its frames in `tools/sprites/`, run the build, and look at the contact sheet.
 

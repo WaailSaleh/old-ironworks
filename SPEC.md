@@ -274,11 +274,15 @@ For you to confirm by playing, all waiting:
 
 If the last is a no, we fix the loop before adding content.
 
+## Design review
+
+Draft each new layout and its key views for owner approval before implementation. After implementation, the owner playtests each major milestone separately before any merge or deployment. The desk review in `tools/level-review.mjs` uses the existing route solver and checks multi-floor landings and save keys. It cannot judge combat timing or confirm that a real phone can complete a trip.
+
 ## Handing off work
 
 Each process (new material, level, asset, bug fix, release) gets:
 
-1. A skill with the steps. None exists yet.
+1. A skill with the steps. The project includes drafting skills for levels, characters, enemies and items. Their shared instructions live in `.claude/skills/`.
 2. An input file, such as a level brief.
 3. A script that passes or fails.
 4. A pull request with screenshots and test output.

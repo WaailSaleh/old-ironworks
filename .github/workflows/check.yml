@@ -70,6 +70,10 @@ jobs:
           - { name: phone sideways, args: "--phone sideways" }
           - { name: second material, args: "--second-material" }
           - { name: desktop build, args: "--dist" }
+          - { name: winding house, script: tests/winding.mjs }
+          - { name: volcanic kiln, script: tests/kiln.mjs }
+          - { name: bell yard, script: tests/yard.mjs }
+          - { name: glove room, script: tests/glove.mjs }
           - { name: movement room, args: "--level movement_room" }
           - { name: "movement room, phone upright", args: "--level movement_room --phone upright" }
           - { name: "movement room, phone sideways", args: "--level movement_room --phone sideways" }

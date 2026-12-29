@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "glove": {
+    "lines": {
+      "sword": "Sword ready. Swing when you are close.",
+      "taken": "Took {count} {name}. Bag space left: {left}.",
+      "full": "Your bag is full. Nothing was taken."
+    },
+    "gathering": {
+      "bag": "Bag",
+      "back": "Back",
+      "take": "Take",
+      "fits": "fits",
+      "gone": "Taken",
+      "full": "Bag full",
+      "choose": "Choose a material",
+      "swap": "Switch to",
+      "action": "Gather",
+      "blade": "Swing",
+      "tool": "Glove",
+      "weapon": "Sword",
+      "keys": "Move with the stick or WASD. Swap beside Swing or press X. Gather with V or tap a patch. Use powers from their buttons."
+    }
+  },
+  "building": {
+    "lines": { "rescued": "Back on solid ground.", "glove": "Gather from a flecked patch." },
+    "gathering": { "keys": "Move with the stick or WASD. All shows your powers. Use the prompt or E at a lift. Open Help for the floor log." }
+  }
+}

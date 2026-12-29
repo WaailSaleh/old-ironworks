@@ -1,8 +1,8 @@
-// Mark, Press and Burn: a spot to jump back to, a point that cracks stone, and charcoal that blazes with a pocket and a flame.
+// Mark, Press and Burn: a spot to jump back to, a point that cracks stone, and charcoal that blazes with an oxygen pocket.
 import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, parseLevel, checkLevel, solveLevel, waysFrom, readSave } from "../src/rules.js";
+import { SAVE_VERSION, createGame, parseLevel, checkLevel, solveLevel, waysFrom, readSave } from "../src/rules.js";
 import { playThrough } from "./player.mjs";
 import { read } from "./data.mjs";
 
@@ -58,7 +58,7 @@ test("a hollow puts you back if you have no mark. With one, you can stay, and th
 test("a mark survives a reload, even from down in a hollow. A damaged one is dropped, and nothing else", () => {
   const game = start(7.5, 3.5); use(game, "mark"); steps(game, 60, { z: 1 }); const back = reload(game); assert.deepEqual(back.state.mark, { x: 7.5, z: 3.5 }); assert.equal(back.cellAt(back.state.player.x, back.state.player.z).hazard, null); assert.equal(use(back, "mark").does, "back");
   for (const mark of ["x", 7, {}, [], { x: 7.5 }, { x: NaN, z: 1 }, { x: 900, z: 3 }, { x: 0.5, z: 0.5 }, { x: 7.5, z: 4.5 }, { x: "7", z: 3 }]) { const bad = reload(game, (s) => ({ ...s, mark })); assert.equal(bad.state.mark, null, JSON.stringify(mark)); assert.deepEqual(bad.state.stats.used, ["mark"]); steps(bad, 5); }
-  const old = game.toSave(); delete old.mark; assert.equal(reload(game, () => old).state.mark, null); assert.equal(old.schema_version, 3);
+  const old = game.toSave(); delete old.mark; assert.equal(reload(game, () => old).state.mark, null); assert.equal(old.schema_version, SAVE_VERSION);
 });
 test("a hollow can hold what you need, so Mark can't be skipped, and never traps you", () => {
   // The study object is down in the hollow, and the way on needs what it teaches.
@@ -99,8 +99,8 @@ test("press skids off metal: armour and gates. It won't do a pocket's job on a c
 
 // ----- burn -----
 const byFire = () => { const game = start(26.5, 2.5); assert.equal(use(game, "burn", 28.5, 2.5).does, "burn"); return game; };
-test("charcoal needs all three. In air a flame only makes it glow, and with a pocket it blazes and burns the timber", () => {
-  const cold = start(18, 1.5); foe(cold).alive = false; use(cold, "burn", 20, 1.5); steps(cold, 40); use(cold, "bubble", 20, 1.5); assert.ok(!steps(cold, 200).some((t) => ["glow", "kindle", "flare"].includes(t))); // fuel and air, no flame
+test("Bubble ignites cold charcoal. In air a flame only makes it glow, and with a pocket it blazes and burns the timber", () => {
+  const cold = start(18, 1.5); foe(cold).alive = false; use(cold, "burn", 20, 1.5); steps(cold, 40); use(cold, "bubble", 20, 1.5); assert.ok(steps(cold, 200).includes("kindle"));
   const glowing = byFire(), log = steps(glowing, 300); assert.ok(log.includes("glow") && !log.includes("kindle")); assert.ok(cellsOf(glowing, "timber").every(glowing.solid)); // fuel and a flame, only plain air
   const bare = start(26.5, 2.5); use(bare, "bubble", 28.5, 3.5); assert.ok(steps(bare, 200).includes("flare")); assert.ok(cellsOf(bare, "timber").every(bare.solid)); // air and a flame, no fuel
   const game = byFire(); steps(game, 40); use(game, "bubble", 28.5, 2.5); const all = steps(game, 60 * (P.burn.hot + P.burn.char + 2)); for (const w of ["flare", "kindle", "char", "burned", "ash"]) assert.ok(all.includes(w), w); assert.ok(cellsOf(game, "timber").every((c) => !game.solid(c))); assert.equal(game.state.player.hearts, 4); assert.equal(game.state.coals.length, 0);
@@ -111,7 +111,7 @@ test("the order doesn't matter: a pocket already going up lights charcoal beside
 test("an enemy's own fire sets charcoal and a pocket off, and the blaze keeps hurting it. In its cover it isn't alight", () => {
   const fight = (armoured) => { const game = start(17, 3.5), e = foe(game); Object.assign(e, { x: 20, z: 3.5, armoured, phase: "stagger", t: 9 }); use(game, "burn", 20, 3.5); steps(game, 40); game.state.cool = 0; use(game, "bubble", 20, 3.5); return [e, steps(game, 150), game]; };
   const [e, log, game] = fight(false); assert.ok(log.includes("kindle")); const lost = metrics.enemy.health - e.hp; assert.ok(lost > P.pocket.damage && lost <= P.pocket.damage + Math.ceil(P.burn.hot / P.burn.beat) * P.burn.damage, `${lost}`); assert.equal(game.state.player.hearts, 4);
-  const [covered, quiet] = fight(true); assert.equal(covered.hp, metrics.enemy.health); assert.ok(!quiet.includes("glow") && !quiet.includes("kindle"));
+  const [covered, quiet] = fight(true); assert.equal(covered.hp, metrics.enemy.health); assert.ok(quiet.includes("kindle"), "cover cannot stop the reaction");
 });
 test("a blaze pushes you off without hurting you", () => {
   const game = byFire(); steps(game, 40); use(game, "bubble", 28.5, 2.5); steps(game, 30); const p = put(game, 28.1, 1.6); steps(game, 30); assert.ok(Math.hypot(p.x - 28.5, p.z - 2.5) > P.burn.keep_off - 0.05); assert.equal(p.hearts, 4);
@@ -157,10 +157,10 @@ test("coming back with all three opens nothing new in the lake, the oasis or the
     for (const c of before.cells) for (const best of [false, true]) assert.deepEqual([...waysFrom(after, metrics, after.cells[c.i], new Set(["bubble", "root", "mark", "press", "burn"]), best)].map((n) => n.i), [...waysFrom(before, metrics, c, new Set(["bubble", "root"]), best)].map((n) => n.i));
   }
 });
-test("the level check knows a plug needs Press, and timber needs Burn with Bubble and a flame beside it", () => {
+test("the level check knows a plug needs Press, and timber needs Burn with Bubble on solid ground", () => {
   const wall = (ch, powers) => small(["########", `#P.${ch}..X#`, `#.F${ch}...#`, "########"], ["99999999", "95555559", "95555559", "99999999"], { powers }), goes = (ch, ...powers) => checkLevel(parseLevel(wall(ch, powers)), metrics).ok;
   assert.deepEqual([goes("S"), goes("S", "press"), goes("T", "burn"), goes("T", "bubble"), goes("T", "burn", "bubble")], [false, true, false, false, true]);
-  assert.throws(() => parseLevel({ ...room, ground: room.ground.map((r) => r.replace("F", ".")) }, material), /flame/);
+  assert.ok(checkLevel(parseLevel({ ...room, ground: room.ground.map(r => r.replace("F", ".")) }, material), metrics).ok);
 });
 // Little levels to try the level check on: each wall with what sets it off on your side of it, then only on the far side.
 const LEGEND = { "#": "wall", ".": "floor", P: "player", X: "exit", F: "fire", T: "timber", K: "crack", B: "brittle", g: "gust", h: "hollow", o: "pit" }, flat = (ground, powers, more = {}) => small(ground, ground.map((r) => r.replace(/[^#]/g, "5").replace(/#/g, "9")), { powers, legend: LEGEND, ...more }), checked = (data) => { const { ok, exit, traps } = checkLevel(parseLevel(data), metrics); return { ok, exit, traps: traps.length }; };
@@ -170,12 +170,12 @@ const getsOut = (data, players = 6) => { // does pressing everything at random f
 };
 test("the level check wants the flame or the water on your side of the wall", () => {
   for (const [what, near, far] of [
-    ["timber", flat(["########", "#P..T.X#", "#..FT..#", "########"], ["burn", "bubble"]), flat(["########", "#P..T.X#", "#...TF.#", "########"], ["burn", "bubble"])],
+    ["timber", flat(["########", "#P..T.X#", "#...T..#", "########"], ["burn","bubble"]), flat(["########", "#P.gT.X#", "#..gT..#", "########"], ["burn","bubble","root"])],
     ["crack", flat(["########", "#P..K.X#", "#..FK..#", "########"], ["bubble"]), flat(["########", "#P..K.X#", "#...KF.#", "########"], ["bubble"])],
     ["brittle", flat(["########", "#P..B.X#", "#...B..#", "########"], ["pebble"], { puddles: [[3, 1, 3, 2]] }), flat(["########", "#P..B.X#", "#...B..#", "########"], ["pebble"], { puddles: [[5, 1, 5, 2]] })],
   ]) { assert.deepEqual(checked(near), { ok: true, exit: true, traps: 0 }, what); assert.equal(getsOut(near), 6, what); assert.equal(checked(far).ok, false, `${what}, far side`); assert.equal(getsOut(far), 0, `${what}, far side`); }
 });
-test("the level check wants solid ground for the charcoal, by the flame and the timber", () => {
+test("the level check wants solid ground for the charcoal, beside the timber", () => {
   const gusts = flat(["########", "#P.gT.X#", "#..gT..#", "#..FT..#", "########"], ["burn", "bubble", "root"]), floor = flat(["########", "#P.gT.X#", "#...T..#", "#..FT..#", "########"], ["burn", "bubble", "root"]); assert.equal(checked(gusts).ok, false); assert.equal(getsOut(gusts), 0); assert.equal(checked(floor).ok, true); assert.equal(getsOut(floor), 6);
 });
 test("a dead end behind a wall you brought down is no trap, but one you can get into another way is", () => {

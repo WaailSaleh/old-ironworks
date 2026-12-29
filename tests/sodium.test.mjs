@@ -2,7 +2,7 @@
 import { seeds } from "./seeds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, parseLevel, checkLevel, readSave, solveLevel } from "../src/rules.js";
+import { SAVE_VERSION, createGame, parseLevel, checkLevel, readSave, solveLevel } from "../src/rules.js";
 import { playThrough } from "./player.mjs";
 import { read } from "./data.mjs";
 
@@ -39,9 +39,9 @@ test("lamp: refused where it's bright, and when it's already lit. The button onl
 });
 test("a hint goes once its task is done another way, or you've walked on", () => {
   const at = (game, x, z = 3.5) => { put(game, x, z); steps(game, 2); return game.goalNow().until; }, ready = () => { const game = start(); game.state.stats.used.push("lamp"); return game; };
-  const beaten = ready(); assert.equal(at(beaten, 18.5), "used:splosh"); beaten.state.enemies[0].alive = false; assert.equal(at(beaten, 18.5), "used:splosh", "that was somebody else"); beaten.state.enemies[1].alive = false; assert.equal(at(beaten, 18.5), "used:kept", "beaten with the sword");
-  const walked = ready(); assert.equal(at(walked, 24.5), "used:kept", "walked past the puddle");
-  const thrown = ready(); at(thrown, 24.5); assert.equal(use(thrown, "pebble", 27.5, 3.5).does, "toss"); steps(thrown, 60); assert.ok(!thrown.state.stats.used.includes("kept")); assert.equal(at(thrown, 30.5), "scald", "the wall came down without the bubble");
+  const beaten = ready(); assert.equal(at(beaten, 18.5), "used:splosh"); beaten.state.enemies[0].alive = false; assert.equal(at(beaten, 18.5), "used:splosh", "that was somebody else"); beaten.state.enemies[1].alive = false; assert.equal(at(beaten, 18.5), "used:paired", "beaten with the sword");
+  const walked = ready(); assert.equal(at(walked, 24.5), "used:paired", "walked past the puddle");
+  const thrown = ready(); at(thrown, 24.5); assert.equal(use(thrown, "pebble", 27.5, 3.5).does, "toss"); steps(thrown, 60); assert.ok(!thrown.state.stats.used.includes("paired")); assert.equal(at(thrown, 30.5), "scald", "the wall came down without the bubble");
 });
 
 test("lamp: someone in the dark is hidden, and nothing aims at them, until your light is on them", () => {
@@ -79,25 +79,40 @@ test("Afterglow goes along with your own blows, not with a pebble's splash or a 
     const extra = element ? P.afterglow.damage : 0; assert.equal(harm(heat, push), P.transfer.damage + extra, `heat, ${element}`); assert.equal(harm(sword, (g) => g.swing(g.state.enemies[0])), metrics.sword.damage + extra, `sword, ${element}`);
   }
 });
-test("pebble: on dry ground it only fizzles, says why, and hurts nobody", () => {
-  const game = pond({ puddles: [] }), e = game.state.enemies[0]; put(game, 2.5, 1.5); assert.equal(game.ready("pebble"), false); assert.equal(game.whyNot("pebble"), "dry");
+test("pebble: without Bubble a dry throw only fizzles, says why, and hurts nobody", () => {
+  const game = pond({ powers: ["pebble"], puddles: [] }), e = game.state.enemies[0]; put(game, 2.5, 1.5); assert.equal(game.ready("pebble"), false); assert.equal(game.whyNot("pebble"), "dry");
   const [t, said] = throws(game, 6.5, 1.5); assert.deepEqual([t.ok, t.why], [false, "dry"]); assert.ok(said.includes("fizzle") && said.includes("dud") && !said.includes("splosh")); assert.equal(e.hp, metrics.enemy.health); assert.equal(game.state.uses.pebble, undefined);
 });
 test("pebble: a raised block or a finished bridge keeps the water off it", () => {
   const game = pond(); put(game, 2.5, 1.5); assert.equal(game.target("pebble", { x: 5.5, z: 2.5 }).ok, true); game.cellAt(5.5, 2.5).block = true; assert.equal(game.target("pebble", { x: 5.5, z: 2.5 }).why, "dry");
 });
-test("pebble: a bubble keeps it dry until you use it again, wherever you've gone and wherever you point", () => {
-  const game = alone(pond()); put(game, 2.5, 1.5); use(game, "bubble", 6.5, 1.5); steps(game, 30); assert.ok(throws(game, 6.5, 1.5)[1].includes("kept")); assert.equal(game.state.pockets.length, 1);
-  assert.ok(!steps(game, 60 * (metrics.powers.pocket.time + 1)).includes("splosh"), "it outlasts an ordinary pocket"); put(game, 10.5, 2.5); assert.equal(game.ready("pebble"), true);
-  const [t, said] = throws(game, 11.5, 2.5, 3); assert.equal(t.does, "prick"); assert.ok(said.includes("prick") && said.includes("splosh")); assert.deepEqual([game.state.pockets.length, game.state.kept], [0, null]);
+test("pebble: a bubble sets it off once, wet or dry, with no second tap", () => {
+  for (const puddles of [[], [[5,1,7,2]]]) {
+    const g = alone(pond({ puddles })); put(g, 2.5, 1.5); use(g, "bubble", 6.5, 1.5); steps(g, 32);
+    const said = throws(g, ...Object.values(g.autoAim("pebble")))[1];
+    assert.ok(said.includes("paired")); assert.equal(said.filter(x => x === "splosh").length, 1);
+    assert.equal(g.state.pockets.length, 0); assert.ok(!steps(g, 360).includes("splosh"));
+  }
 });
-test("pebble: left too long, the bubble gives out and the pebble drops by itself. Over dry ground nothing happens", () => {
-  for (const [puddles, end, not] of [[[[5, 1, 7, 2]], "splosh", "dud"], [[], "dud", "splosh"]]) { const game = alone(pond({ puddles })); put(game, 2.5, 1.5); use(game, "bubble", 6.5, 1.5); steps(game, 30); const said = [...throws(game, 6.5, 1.5)[1], ...steps(game, 60 * (P.pebble.keep + 1))]; assert.ok(said.includes("kept") && said.includes(end) && !said.includes(not)); }
+test("pebble: Bubble also works on the last dry throw until it fades", () => {
+  for (const late of [false,true]) {
+    const g = alone(pond({ puddles: [] })); put(g, 2.5, 1.5); assert.equal(g.ready("pebble"),true);
+    throws(g, 6.5, 1.5); steps(g, late ? 360 : 50);
+    use(g, "bubble", ...Object.values(g.autoAim("bubble"))); assert.equal(steps(g, 30).includes("splosh"), !late);
+    assert.equal(g.state.loose, null);
+  }
 });
 test("pebble: it brings down a cracked wall of salt with water at its foot. The sword, a flame's pocket and a dry throw don't", () => {
   const game = createGame({ levelData: WALLED, metrics }), wall = game.level.cells.filter((c) => c.kind === "brittle"); put(game, 4.5, 1.5); game.state.swung = 0; game.swing({ x: 6.5, z: 1.5 }); steps(game, 30); assert.ok(wall.every((c) => !c.broken));
   put(game, 2.5, 1.5); throws(game, 3.5, 1.5); assert.ok(wall.every((c) => !c.broken)); const [, said] = throws(game, 5.5, 1.5); assert.ok(said.includes("breach")); assert.ok(wall.every((c) => c.broken));
   const back = createGame({ levelData: WALLED, metrics, save: readSave(JSON.stringify(game.toSave()), "small") }); assert.ok(back.level.cells.filter((c) => c.kind === "brittle").every((c) => c.broken));
+});
+test("a dry Bubble burst brings down brittle salt without water",()=>{
+  const levelData = { ...WALLED, puddles: [], powers:["pebble","bubble"] };
+  const g = createGame({levelData,metrics}); put(g,2.5,1.5);
+  use(g,"bubble",5.5,1.5); steps(g,45);
+  assert.ok(throws(g,...Object.values(g.autoAim("pebble")))[1].includes("breach"));
+  assert.ok(g.level.cells.filter(c=>c.kind==="brittle").every(c=>c.broken));
 });
 test("pebble: it throws you back if you're close, never hurts you, and never throws you into anything", () => {
   const game = alone(pond()); put(game, 4.5, 1.5); throws(game, 5.5, 1.5, 60); assert.ok(game.state.player.x < 4); assert.equal(game.state.player.hearts, metrics.player.hearts);
@@ -105,16 +120,17 @@ test("pebble: it throws you back if you're close, never hurts you, and never thr
 });
 test("pebble: refused while you swim, and a thumb always finds the water", () => {
   const lake = read("levels/lake"), g = createGame({ levelData: { ...lake, brings: ["bubble", "pebble"] }, material: read(`materials/${lake.material}`), metrics, carried: { unlocked: ["bubble", "pebble"], learned: [], selected: "pebble", uses: {}, seen: [] } }); assert.equal(g.state.player.swim, true); assert.equal(use(g, "pebble").why, "wet"); assert.equal(g.state.pebbles.length, 0);
-  const near = alone(pond()); put(near, 3.5, 1.5); near.state.player.look = { x: 1, z: 0 }; use(near, "bubble", ...Object.values(near.autoAim("bubble"))); steps(near, 30); assert.equal(near.cellAt(near.state.pockets[0].x, 1.5).puddle, true); use(near, "pebble", ...Object.values(near.autoAim("pebble"))); assert.ok(steps(near, 40).includes("kept"));
+  const near = alone(pond()); put(near, 3.5, 1.5); near.state.player.look = { x: 1, z: 0 }; use(near, "bubble", ...Object.values(near.autoAim("bubble"))); steps(near, 30); assert.equal(near.cellAt(near.state.pockets[0].x, 1.5).puddle, true); use(near, "pebble", ...Object.values(near.autoAim("pebble"))); assert.ok(steps(near, 40).includes("paired"));
   const game = pond(); put(game, 3.5, 2.5); game.state.player.look = { x: -1, z: 0 }; assert.equal(game.ready("pebble"), true); assert.equal(game.target("pebble", game.autoAim("pebble")).does, "toss");
 });
 test("pebble: nothing in the air or in a bubble is saved, so a reload never sets one off", () => {
-  const game = alone(pond()); put(game, 2.5, 1.5); use(game, "bubble", 6.5, 1.5); steps(game, 30); throws(game, 6.5, 1.5); const save = game.toSave(); assert.ok(!("pebbles" in save) && !("kept" in save)); assert.equal(save.schema_version, 3);
+  const game = alone(pond()); put(game, 2.5, 1.5); use(game, "bubble", 6.5, 1.5); steps(game, 30); throws(game, 6.5, 1.5); const save = game.toSave(); assert.ok(!("pebbles" in save) && !("kept" in save)); assert.equal(save.schema_version, SAVE_VERSION);
   for (const bad of [{ pebbles: [{ t: "x" }] }, { kept: 7 }, { broken: [] }]) { const back = createGame({ levelData: pond().level && small(["#############", "#P....E....X#", "#...........#", "#############"], { powers: ["bubble", "pebble"], enemy_plain: true, puddles: [[5, 1, 7, 2]] }), metrics, save: readSave(JSON.stringify({ ...save, ...bad }), "small") }); assert.ok(!steps(back, 120).includes("splosh")); assert.equal(back.state.pebbles.length, 0); }
 });
-test("pebble: the level check knows a brittle wall needs it, and that one with no water can't come down", () => {
+test("pebble: the level check knows a brittle wall needs it, and that one with no water also needs Bubble", () => {
   assert.equal(check(WALLED).ok, true); const others = ["bubble", "stream", "drift", "root", "dash", "burst", "lamp"]; assert.equal(solveLevel(parseLevel({ ...WALLED, powers: others }), metrics, null, true).exit, false);
-  assert.throws(() => parseLevel({ ...WALLED, puddles: [] }), /water at its foot/); assert.throws(() => parseLevel({ ...WALLED, puddles: [[6, 1, 6, 1]] }), /plain floor/);
+  const dry = { ...WALLED, puddles: [] }; assert.equal(check(dry).ok, false);
+  assert.equal(check({ ...dry, powers: ["bubble","pebble"] }).ok, true); assert.throws(() => parseLevel({ ...WALLED, puddles: [[6, 1, 6, 1]] }), /plain floor/);
 });
 
 // ----- heat transfer -----
@@ -155,7 +171,7 @@ test("heat transfer: two presses of one button do it on a phone, and it's lit on
   const far = alone(forge(11.5, 3.5)); for (const c of [...kinds(far, "scald"), ...kinds(far, "frozen")]) c.broken = true; assert.equal(press(far), "pull"); assert.equal(far.ready("transfer"), false); assert.equal(far.whyNot("transfer"), "colder");
 });
 test("heat transfer: what it opened and burst is saved. Half done, nothing is, and a damaged save starts whole", () => {
-  const game = forge(2.5, 1.5), e = game.state.enemies[0]; use(game, "transfer", ...GATE); const half = game.toSave(); assert.ok(!("link" in half) && half.schema_version === 3); const again = createGame({ levelData: FORGE, metrics, save: readSave(JSON.stringify(half), "small") }); assert.equal(again.state.link, null); assert.ok(kinds(again, "scald").every((c) => !c.broken)); assert.equal(again.tanked(again.state.enemies[0]), true);
+  const game = forge(2.5, 1.5), e = game.state.enemies[0]; use(game, "transfer", ...GATE); const half = game.toSave(); assert.ok(!("link" in half) && half.schema_version === SAVE_VERSION); const again = createGame({ levelData: FORGE, metrics, save: readSave(JSON.stringify(half), "small") }); assert.equal(again.state.link, null); assert.ok(kinds(again, "scald").every((c) => !c.broken)); assert.equal(again.tanked(again.state.enemies[0]), true);
   use(game, "transfer", e.x, e.z); const save = game.toSave(), back = createGame({ levelData: FORGE, metrics, save: readSave(JSON.stringify(save), "small") }); assert.ok(kinds(back, "scald").every((c) => c.broken)); assert.equal(back.tanked(back.state.enemies[0]), false); assert.equal(back.state.enemies[0].hp, e.hp);
   for (const burst of ["yes", 1, null, {}]) { const odd = structuredClone(save); odd.enemies[0].burst = burst; const g = createGame({ levelData: FORGE, metrics, save: readSave(JSON.stringify(odd), "small") }); assert.equal(g.tanked(g.state.enemies[0]), true); }
 });

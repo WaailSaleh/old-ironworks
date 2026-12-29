@@ -1,5 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
-export const read = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), "utf8"));
+import { expandLevel } from "../src/authoring.js";
+export const written = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), "utf8")); // as it is in the file
+export const read = (name) => (/^(levels|scenes)\//.test(name) ? expandLevel(written(name), written("shared")) : written(name)); // as the game reads it
 export const list = (folder) => readdirSync(new URL(`../data/${folder}/`, import.meta.url)).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
 
 // A made-up second material and its level, built only from data, to prove the code isn't tied to the first one.

@@ -17,7 +17,7 @@ export function createUI({ stage, game, powers, people, materials, art, settings
   const fillFor = (text, p) => words(text).replaceAll("{people}", game.people()).replaceAll("{material}", (p ? book.element(p) : material.name).toLowerCase());
   const fill = (text) => fillFor(text, null);
   const told = Object.fromEntries(Object.entries(powers).filter(([, o]) => o?.name).map(([p, o]) => [p, { ...o, short: o.short && fillFor(o.short, o.element ? p : null), get how() { return o.how?.map((t) => fillFor(t, p)); }, fails: o.fails && Object.fromEntries(Object.entries(o.fails).map(([k, t]) => [k, fillFor(t, o.element ? p : null)])) }]));
-  const hud = createHud({ stage, game, materials, art, book, settings, layout, act }), screens = createScreens({ stage, game, powers: told, people, art, book, settings, layout, act, fill, hud });
+  const hud = createHud({ stage, game, materials, art, book, settings, layout, act }), screens = createScreens({ stage, game, materials, powers: told, people, art, book, settings, layout, act, fill, hud });
 
   const clang = () => (state.unlocked.includes("break") ? level.lines.clang_break : null) ?? level.lines.clang;
   let held = 0, waiting = null; // the line after the armour comes off can be read before the fire's lines take its place

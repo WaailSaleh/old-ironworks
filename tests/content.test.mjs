@@ -29,8 +29,8 @@ test("lines filled in with a material's name read right for any of them", () => 
 
 test("talks, places and menus follow the house style and fit their boxes", () => {
   const people = read("people"), map = read("map"), setup = read("game"), powers = read("powers"), says = (where, text, most) => { assert.ok(text.length <= most, `${where} is ${text.length} characters, the limit is ${most}`); assert.ok(!/[—–!]/.test(text), `${where}: no long dashes or exclamation marks`); };
-  for (const name of list("levels")) { const { scenes = [], end, lines = {}, goals = [] } = read(`levels/${name}`), ids = scenes.map((s) => s.id); assert.equal(new Set(ids).size, ids.length); for (const g of goals) says(`${name}: ${g.until}`, g.text, 120); for (const [k, t] of Object.entries(lines)) says(`${name}: ${k}`, t, 130); if (end) for (const t of Object.values(end)) says(`${name}: end`, t, 170);
-    for (const s of scenes) { assert.ok(s.id.startsWith(`${name}.`), `${s.id} should start with ${name}, so two places can't share one`); for (const l of s.lines) { assert.ok(!l.who || people[l.who], `${s.id}: nobody is called ${l.who}`); says(s.id, l.text, 120); for (const c of l.choices ?? []) says(s.id, c, 46); } } }
+  for (const name of list("levels")) for (const floor of [read("levels/"+name), ...(read("levels/"+name).upper ?? [])]) { const { scenes = [], end, lines = {}, goals = [] } = floor, ids = scenes.map((s) => s.id); assert.equal(new Set(ids).size, ids.length); for (const g of goals) says(`${name}: ${g.until}`, g.text, 120); for (const [k, t] of Object.entries(lines)) says(`${name}: ${k}`, t, 130); if (end) for (const t of Object.values(end)) says(`${name}: end`, t, 170);
+    for (const s of scenes) { assert.ok(s.id.startsWith(`${name}.`), `${s.id} should start with ${name}, so two places can't share one`); for (const l of s.lines) { assert.ok(!l.who || people[l.who], `${s.id}: nobody is called ${l.who}`); says(s.id, l.text, 120); for (const v of l.variants ?? []) says(s.id, v.text, 120); for (const c of l.choices ?? []) says(s.id, c, 46); } } }
   for (const p of map.places) for (const o of [p, p.at_first].filter(Boolean)) { says(p.id, o.name, 20); says(p.id, o.text, 70); }
   says("the title", setup.title, 24); says("the intro", setup.intro, 80); for (const r of setup.test_rooms) says(r.level, r.name, 16);
   for (const [k, p] of Object.entries(powers)) if (p?.name) for (const t of [p.name, p.short, ...(p.how ?? []), ...Object.values(p.fails ?? {}), ...Object.values(p.says ?? {})].filter(Boolean)) says(k, t, 120);
@@ -60,7 +60,7 @@ test("every GitHub action is pinned to a commit and listed in TOOLS.md", () => {
 });
 
 test("every reason a power can fail has words", () => {
-  const powers = read("powers"), source = readFileSync(new URL("../src/rules.js", import.meta.url), "utf8");
+  const powers = read("powers"), source = ["rules", "routes"].map((f) => readFileSync(new URL(`../src/${f}.js`, import.meta.url), "utf8")).join("\n");
   for (const [p, whys] of Object.entries({ block: ["water", "wall", "gate", "other"], sword: ["gate"], shape: ["other"], break: ["object", "bare", "stone", "other"], stream: ["dry"], drift: ["ground"], root: ["air", "wet"], dash: ["air", "wet"], burst: ["air", "wet", "roof", "ceiling", "last"], mark: ["air", "wet", "soft"], press: ["metal", "bare", "rubble", "other"], burn: ["wet", "soft"], lamp: ["bright", "lit"], pebble: ["dry", "wet"], transfer: ["hot", "colder"], conduct: ["other", "dead", "on"], wire: ["other", "far", "under", "land", "air", "wet"], afterglow: ["other"] })) for (const w of whys) { assert.ok(powers[p].fails[w], `${p}: ${w}`); assert.ok(source.includes(`"${w}"`), `rules.js never says "${w}"`); }
 });
 

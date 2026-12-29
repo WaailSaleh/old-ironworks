@@ -76,14 +76,14 @@
       "mark": [21, 3]
     },
     {
-      "until": "used:kept",
-      "text": "Bubble over a puddle, then a Pebble into the bubble. It stays dry.",
+      "until": "used:paired",
+      "text": "Cast Bubble by the wall. Throw Pebble into it for an instant burst.",
       "past": ["brittle"],
       "mark": [27, 3]
     },
     {
       "until": "brittle",
-      "text": "Use Pebble again to pop it. The wall of salt is cracked.",
+      "text": "Burst a Pebble right beside the cracked salt.",
       "mark": [28, 3]
     },
     {
@@ -111,7 +111,8 @@
     "enemy_down": "It falls apart. Start over to bring it back.",
     "gasp": "Out of breath. Swim up.",
     "breach": "The cracked salt comes down.",
-    "kept": "It's dry in there. Use Pebble again to pop the bubble.",
+    "dud": "Cast Bubble on the Pebble before it fades.",
+    "paired": "Bubble sets off a Pebble, even on dry ground.",
     "toohot": "Too hot to touch. Something has to take the heat out of it.",
     "iced": "Frozen shut. It needs heat.",
     "cooled": "The gate goes dark. It's safe to pass.",

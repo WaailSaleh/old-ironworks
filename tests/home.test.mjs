@@ -51,3 +51,35 @@ test("a save from before there was an oasis can always get back to it, and the s
 test("a block saved under the pipes from before they were there is dropped, so you can walk", () => {
   const g = atWorks(), cell = g.cellAt(8.5, 5.5), save = g.toSave(); save.blocks = [cell.i]; Object.assign(save.player, { x: 8.5, z: 5.5 }); const back = createGame({ levelData: works, material, metrics, save, carried: carried() }); assert.equal(back.state.blocks.length, 0); go(back, 1, { x: 1, z: 0 }); assert.ok(back.state.player.x > 10);
 });
+
+test("the bell yard opens at the fire and checks the smith, rope, pump and promise in order", () => {
+  const story = read("levels/bell_yard"), trip = newJourney(map.start);
+  assert.equal(showPlaces(trip, map).known.includes("yard"), false);
+  trip.carried.seen.push("oasis.fire");
+  assert.equal(showPlaces(trip, map).known.includes("yard"), true);
+  assert.equal(checkLevel(parseLevel(story), metrics).ok, true);
+  const g = createGame({ levelData: story, metrics, carried: { ...trip.carried, inventory: { silicon: 20 } } });
+  assert.equal(g.swapHand(), false);
+  const walk = (x,z) => {
+    const p = g.state.player;
+    for (let i = 0; i < 440 && g.state.mode === "play"; i++) {
+      const dx=x-p.x, dz=z-p.z, d=Math.hypot(dx,dz);
+      if (d < .08) break;
+      g.step(DT,{ x: dx/d, z: dz/d });
+    }
+  };
+  const speak = (id) => {
+    assert.equal(g.state.talk?.scene.id, "bell_yard." + id);
+    while (g.state.talk) assert.ok(g.talkOn(g.lineNow().choices ? 0 : null));
+  };
+  walk(4.5,6.5); speak("gift"); assert.ok(g.swapHand());
+  walk(6.5,6.5); assert.equal(g.gather(g.patchAt(),"iron"),0);
+  walk(7,10.5); walk(13.5,10.5); walk(24.5,6.5); // a full bag can always go round the end
+  assert.equal(g.state.talk,null); assert.ok(g.closed());
+  walk(14.6,5.5); speak("mina"); walk(17.8,5.5); speak("rope");
+  assert.deepEqual(g.takeEvents().filter(e=>e.type==="cue").map(e=>e.name),["littleBell","woodKnock"]);
+  walk(24.5,5.5); speak("pump"); assert.ok(g.closed());
+  walk(14.6,5.5); speak("promise"); assert.equal(g.closed(),false);
+  walk(29.5,6.5); assert.equal(g.state.mode,"won"); assert.equal(g.state.stats.falls,0);
+  assert.deepEqual(g.state.inventory,{ silicon:20 });
+});

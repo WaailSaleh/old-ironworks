@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "id": "glove_room",
+  "title": "Glove room",
+  "test_room": true,
+  "material": null,
+  "look": "oasis",
+  "low_jump": true,
+  "powers": ["block", "shape"],
+  "glove": true,
+  "enemy_armour": false,
+  "legend": {"#":"wall", ".":"floor", "P":"player", "E":"enemy", "X":"exit", "~":"gap"},
+  "ground": [
+    "####################",
+    "#........~~........#",
+    "#........~~........#",
+    "#........~~........#",
+    "#..P.....~~....E..X#",
+    "#........~~........#",
+    "#..................#",
+    "#..................#",
+    "####################"
+  ],
+  "height": [
+    "44444444444444444444",
+    "42222233222222222224",
+    "42222233222222222224",
+    "42222222222222222224",
+    "42222222222222222224",
+    "42222222222222222224",
+    "42222222222222222224",
+    "42222222222222222224",
+    "44444444444444444444"
+  ],
+  "patches": [
+    {"id":"dune", "name":"Dark sand", "area":[3,3,4,4], "stock":{"silicon":8,"iron":2}},
+    {"id":"vein", "name":"Rusty wall", "area":[2,0,3,0], "stock":{"iron":4}},
+    {"id":"bank", "name":"Canal bank", "area":[7,6,8,7], "stock":{"silicon":8,"iron":2}},
+    {"id":"shelf", "name":"High shelf", "area":[6,1,7,1], "stock":{"iron":6}},
+    {"id":"shore", "name":"Far shore", "area":[12,2,13,3], "stock":{"silicon":8,"iron":2}}
+  ],
+  "props": [
+    {"kind":"palm","x":1.45,"z":1.6,"size":3.2,"lean":-0.65},
+    {"kind":"palm","x":5.65,"z":1.4,"size":2.6,"lean":0.4},
+    {"kind":"palm","x":11.6,"z":1.5,"size":3.6,"lean":0.6},
+    {"kind":"palm","x":17.5,"z":7.3,"size":3.3,"lean":0.55},
+    {"kind":"reeds","x":8.65,"z":5.4,"size":5},
+    {"kind":"reeds","x":11.3,"z":4.8,"size":4}
+  ],
+  "goals": [
+    {"until":"hand:glove", "past":["used:gather"], "text":"Tap the small glove beside Swing to switch hands.", "mark":[4,4]},
+    {"until":"used:gather", "text":"Tap Gather. Take sand first.", "mark":[4,4]},
+    {"until":"carry:iron", "text":"Try Block off the patch. Then gather iron.", "mark":[4,4]},
+    {"until":"height:3", "past":["bridge","column:11"], "text":"Use Block below the shelf. Keep your iron.", "mark":[6,3]},
+    {"until":"bridge", "past":["column:11"], "text":"Shape a bridge or walk around the canal.", "mark":[9,4]},
+    {"until":"enemy", "text":"Switch back to the sword and swing at the Clinker.", "mark":[15,4]},
+    {"until":"exit", "text":"Try the rusty wall by the palms or head out.", "mark":[18,4]}
+  ],
+  "lines": {
+    "wake":"Switch to the sword, step aside and swing.",
+    "enemy_down":"The path is clear. Explore or walk into the light.",
+    "empty":"Move closer to the flecked ground or the rusty wall.",
+    "glove":"Use Gather on dark sand or the rusty wall.",
+    "sword":"Sword ready. Swing when you are close.",
+    "taken":"Took {count} {name}. Bag space left: {left}.",
+    "full":"Your bag is full. Nothing was taken."
+  },
+  "gathering": {
+    "labels":{"silicon":"Sand"},
+    "hint":"The glove separates silicon from sand.",
+    "bag":"Bag", "back":"Back", "take":"Take", "fits":"fits", "gone":"Taken", "full":"Bag full",
+    "choose":"Choose a material", "refill":"Return to the title and re-enter to refill this patch.",
+    "swap":"Switch to", "action":"Gather", "blade":"Swing", "tool":"Glove", "weapon":"Sword",
+    "keys":"Move with the stick or WASD. Swap beside Swing or press X. Gather with V or tap a patch. Use powers from their buttons."
+  }
+}

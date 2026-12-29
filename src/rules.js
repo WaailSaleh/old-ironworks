@@ -294,7 +294,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     const g = p.vy > 0 ? J.rise_gravity * (held || p.boost ? 1 : J.cut) : J.fall_gravity; // let go early and the jump is cut short
     const most = p.drift ? M.powers.drift.fall : J.max_fall; p.vy = Math.max(-most, p.vy); // a slow fall catches you even if you were already falling fast
     p.lift += Math.max(-most * dt, p.vy * dt - (g * dt * dt) / 2); p.vy = Math.max(-most, p.vy - g * dt); p.away += dt;
-    const room = cell.roof - T - p.ground; if (p.lift > room) { p.lift = Math.max(0, room); if (p.vy > 0) { p.vy = 0; p.boost = false; emit("bonk", { x: p.x, z: p.z }); } }
+    const room = cell.roof - T - p.ground; if (p.lift > room) { p.lift = Math.max(0, room); if (p.vy > 0) { const hard = p.boost === "burst" && !cell.low; p.vy = 0; p.boost = false; emit("bonk", { x: p.x, z: p.z }); if (hard) hitCeiling(p); } }
     if (p.lift > 0) return;
     Object.assign(p, LANDED(), { asked: p.asked });
     if (cell.kind === "pit") { p.lost = M.world.lost; state.stats.falls += 1; emit("lost", { x: p.x, z: p.z }); } else emit("land", { x: p.x, z: p.z });
@@ -354,18 +354,24 @@ export function createGame({ levelData, material: studied, materials = [], metri
   }
   function leapOn(p, dt) {
     if (p.leap.hook) return swingOn(p, dt);
-    const l = p.leap, k = (l.t = Math.min(1, l.t + dt / l.time)), y = l.from.y + (l.to.y - l.from.y) * k + 4 * M.powers.burst.arc * k * (1 - k);
+    const l = p.leap, k = (l.t = Math.min(1, l.t + dt / l.time)), y = l.from.y + (l.to.y - l.from.y) * k + 4 * l.to.arc * k * (1 - k);
+    if (l.to.hits && k >= 0.5) { l.to.hits = false; emit("bonk", { x: p.x, z: p.z }); hitCeiling(p); }
     p.x = l.from.x + (l.to.x - l.from.x) * k; p.z = l.from.z + (l.to.z - l.from.z) * k; p.ground = top(cellAt(p.x, p.z)); p.lift = Math.max(0, y - p.ground); p.air = true; p.vy = 0;
     if (k < 1) return;
     p.leap = null; p.away = Infinity; emit("slam", { x: p.x, z: p.z });
     for (const e of state.enemies) if (e.alive && gap2(e, p) < 1.3) { strike(e, M.powers.burst.damage); if (e.alive) stun(e, M.powers.burst.stun); }
   }
-  // Somewhere beside them that you can land, with nothing solid on the way.
+  // Burst drives you into a ceiling, and that costs a heart. It never takes your last one: with one left, Burst won't go.
+  function hitCeiling(p) {
+    if (p.hearts <= 1) return; const first = !state.stats.used?.includes("ceiling"); didUse("ceiling");
+    p.hearts -= 1; p.hurt = M.player.hurt_pause; emit("hurt", { x: p.x, z: p.z }); emit("ceiling", { x: p.x, z: p.z, power: "burst", ...(first && { why: "ceiling" }) }); // it says why the first time
+  }
+  // Somewhere beside them that you can land, with nothing solid on the way. arc: how high you go, which a ceiling can cut short.
   function landingBy(e) {
-    const p = state.player, clearSky = (c) => c.roof === Infinity && !unlit(c), d = gap2(e, p), k = Math.max(0, d - 0.75) / (d || 1), to = { x: p.x + (e.x - p.x) * k, z: p.z + (e.z - p.z) * k }, cell = cellAt(to.x, to.z), r = M.player.radius, peak = Math.max(feet(p), top(cell)) + M.powers.burst.arc * 0.6;
+    const p = state.player, clearSky = (c) => !c.low && !unlit(c), d = gap2(e, p), k = Math.max(0, d - 0.75) / (d || 1), to = { x: p.x + (e.x - p.x) * k, z: p.z + (e.z - p.z) * k }, cell = cellAt(to.x, to.z), r = M.player.radius, high = Math.max(feet(p), top(cell)), full = M.powers.burst.arc, arc = Math.min(full, (level.ceiling ?? Infinity) - T - high), peak = high + arc * 0.6;
     if (hole(cell) || !clearSky(cellAt(p.x, p.z)) || !touching(to.x, to.z, r).every((c) => !c || clearSky(c)) || !touching(to.x, to.z, r).every((c) => !solid(c) && top(c) <= top(cell) + M.world.climb)) return null;
     for (let s = 0; s < d * k; s += 0.1) { const c = cellAt(p.x + ((e.x - p.x) / d) * s, p.z + ((e.z - p.z) / d) * s); if (!clearSky(c) || (c.kind !== "gap" && (solid(c) || top(c) > peak))) return null; }
-    return { ...to, y: top(cell) };
+    return { ...to, y: top(cell), arc, hits: arc < full };
   }
   const darkNow = () => level.dark && !state.stats.used.includes("bubble"); // before your first breath: it's dark and your heart is loud, but nothing can happen to you
   function breathe(p, dt) {
@@ -398,7 +404,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (!grounded(p)) return no(p.swim ? "wet" : "air"); // the rest push off from the ground, or hold on to it
     if (power === "root") return here(p.rooted ? "loose" : "anchor");
     if (power === "dash") return here("dash", { cells: path(M.powers.dash.speed * M.powers.dash.time) });
-    const land = at && landingBy(at); if (own.roof < Infinity) return no("roof"); return land ? here("pounce", { cells: [cellAt(land.x, land.z)], foe: at, land }) : here("burst");
+    if (own.low) return no("roof"); const land = at && landingBy(at); if (p.hearts <= 1 && (land ? land.hits : own.roof - T - feet(p) < M.powers.burst.height)) return no("last"); return land ? here("pounce", { cells: [cellAt(land.x, land.z)], foe: at, land }) : here("burst");
   }
   function doMove(t) {
     if (t.does === "lamp") { state.lit = true; return; }
@@ -420,7 +426,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
     else if (t.does === "anchor") p.rooted = spec.root.self;
     else if (t.does === "pounce") { p.leap = { from: { x: p.x, z: p.z, y: feet(p) }, to: t.land, t: 0, time: 0.25 + gap2(p, t.land) * 0.07 }; clearFor(p.leap.time + 0.25); }
     else if (t.does === "burst") {
-      Object.assign(p, { air: true, leaping: true, boost: true, vy: Math.sqrt(2 * J.rise_gravity * spec.burst.height), away: Infinity }); clearFor(0.4);
+      Object.assign(p, { air: true, leaping: true, boost: "burst", vy: Math.sqrt(2 * J.rise_gravity * spec.burst.height), away: Infinity }); clearFor(0.4);
       for (const e of state.enemies) if (e.alive && gap2(e, p) < spec.burst.shock) stun(e, spec.burst.stun);
     }
   }

@@ -61,7 +61,7 @@ test("every GitHub action is pinned to a commit and listed in TOOLS.md", () => {
 
 test("every reason a power can fail has words", () => {
   const powers = read("powers"), source = ["rules", "routes"].map((f) => readFileSync(new URL(`../src/${f}.js`, import.meta.url), "utf8")).join("\n");
-  for (const [p, whys] of Object.entries({ block: ["water", "wall", "gate", "other"], sword: ["gate"], shape: ["other"], break: ["object", "bare", "stone", "other"], stream: ["dry"], drift: ["ground"], root: ["air", "wet"], dash: ["air", "wet"], burst: ["air", "wet"], mark: ["air", "wet", "soft"], press: ["metal", "bare", "rubble", "other"], burn: ["wet", "soft"], lamp: ["bright", "lit"], pebble: ["dry", "wet"], transfer: ["hot", "colder"], conduct: ["other", "dead", "on"], wire: ["other", "far", "under", "land", "air", "wet"], afterglow: ["other"] })) for (const w of whys) { assert.ok(powers[p].fails[w], `${p}: ${w}`); assert.ok(source.includes(`"${w}"`), `rules.js never says "${w}"`); }
+  for (const [p, whys] of Object.entries({ block: ["water", "wall", "gate", "other"], sword: ["gate"], shape: ["other"], break: ["object", "bare", "stone", "other"], stream: ["dry"], drift: ["ground"], root: ["air", "wet"], dash: ["air", "wet"], burst: ["air", "wet", "roof", "ceiling", "last"], mark: ["air", "wet", "soft"], press: ["metal", "bare", "rubble", "other"], burn: ["wet", "soft"], lamp: ["bright", "lit"], pebble: ["dry", "wet"], transfer: ["hot", "colder"], conduct: ["other", "dead", "on"], wire: ["other", "far", "under", "land", "air", "wet"], afterglow: ["other"] })) for (const w of whys) { assert.ok(powers[p].fails[w], `${p}: ${w}`); assert.ok(source.includes(`"${w}"`), `rules.js never says "${w}"`); }
 });
 
 test("every sprite is complete", (t) => {

@@ -65,8 +65,8 @@ A small game that proves one idea: understanding a material is what gives you po
 | How powers fit on a phone | Decided 27 December 2026: up to five in the row, plus All. Look again after playing |
 | Wrong answers | Decided 27 December 2026: no penalty, and a different question. It already works this way: each fact has two questions, which take turns |
 | The places | Decided 27 December 2026: keep the look, the layouts and the puzzles. Each place needs a backdrop that shows what's around it. The lake is wide, with a far shore you can see |
-| The roof on the ironworks | Decided 27 December 2026, from pictures: a solid roof that's cut away, with beam ends showing and dimmer light. It's low enough that Burst hurts you |
-| Burst indoors | Decided 27 December 2026: not in friendly places such as homes. Allowed in hostile ones where it suits. A low ceiling hurts you |
+| The roof on the ironworks | Decided 27 December 2026, from pictures: a solid roof that's cut away, with beam ends showing and dimmer light. It's low enough that Burst hurts you. Built, waiting for your playtest and for you to check the light on your phone. It's 3.2 steps up, which leaves room for two stacked blocks |
+| Burst indoors | Decided 27 December 2026: not in friendly places such as homes. Allowed in hostile ones where it suits. A low ceiling hurts you: each time you hit it costs one heart, and the first time a line says why. Built at the ironworks. Ours, for you to confirm: with one heart left Burst won't go, so it can never beat you by itself |
 | Your people | Decided 27 December 2026: only a new game asks again. What they change comes after the new materials |
 | Lighting | Decided 27 December 2026: a better-lit toy, not realism. No bloom or blur for now. Surface maps and clearer particles, all made in code. You test each change on your own phone before it's merged, at 30 frames a second. If it's slow, shadows go first, then lights, then the new surfaces, and never the sharpness of words |
 | Test rooms | Decided 27 December 2026: one room for everything |
@@ -105,7 +105,7 @@ A small game that proves one idea: understanding a material is what gives you po
 - It's dark, with a heartbeat, until the first bubble. You can't die: bad water turns you back or carries you back.
 - A hedge of weeds teaches the sword before any power is needed.
 
-**In the ironworks,** you arrive with the powers of the lake and the oasis. Old pipes run low over the way to the ledge, so Burst can't skip Block. The level can still be finished with only the sword and iron.
+**In the ironworks,** you arrive with the powers of the lake and the oasis. A roof covers the whole place, so Burst costs a heart. Old pipes run lower still over the way to the ledge, where it won't go at all, so it can't skip Block. The level can still be finished with only the sword and iron.
 
 **In the oasis,** the same loop with silicon, and still no enemy:
 
@@ -253,6 +253,7 @@ A name that isn't there stops the check, and lists the names that are.
 - `hollow` cells are low ground with no way up but Mark. Go down without a mark and you're put back. Make them deeper than Burst's 3 steps, or it gets you out too. `plug` cells are solid stone that only Press splits. `timber` cells are charred logs that only a blaze burns, so they need Burn and Bubble with solid floor to leave the charcoal on, all on the side you come from. One go clears every cell that touches.
 - `enemy_cover` set to `true` makes an enemy's armour stone, so Press cracks it and Break doesn't.
 - `roofs` are low roofs, each with an `area` as `[column, row, column, row]` and a height `at`, in steps. There's no bursting under one, and you can't come in from above it.
+- `ceiling` is one roof over the whole level, at a height in steps. Burst works under it, but you hit your head and lose a heart. It also draws the roof: solid, and cut away on the side you look in from. Leave 3 steps above the highest floor, so there's room on two stacked blocks.
 - `rail` cells are floor with metal in it. A rail that touches a `coil` carries a spark, and one that touches a `fire` carries heat.
 - A `motor` starts when a spark reaches it, along a rail or on your sword, and opens every `door` it touches. A door with no motor beside it is refused.
 - `hooks` are places to hang a wire, each with `at` as `[column, row]` and a `height`, in steps. You land about as far past one as you started in front of it.
@@ -388,7 +389,6 @@ What the code can't do yet, checked on 27 December 2026:
 
 - Each spot in a level has one floor. There can be ledges and ceilings, but nobody can walk above and below the same spot. Several floors need a change to the rules, the camera and the level check, or separate areas joined together.
 - Block raises a spot by half a step, once, and at most four stand at a time. They don't stack.
-- Burst does nothing under any roof. It doesn't hurt.
 
 ## Still open
 

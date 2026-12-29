@@ -22,6 +22,7 @@ node tools/look.mjs out.png --at 20,5 --give block,shape,break   # a picture of 
 node tools/look.mjs out.png --level movement_room --at 5,3 --jump 18 --phone upright   # in another level, in mid-air, on a phone
 node tools/look.mjs out.png --show menu --phone sideways           # or title, map, rooms, settings, talk, study, quiz, unlock, menumap, menupowers, powers, fell, end
 node tools/look.mjs out.png --carry iron:3,oxygen:12                # with some materials in your inventory
+node tools/look.mjs out.png --place ironworks --turn 2             # with the view turned, 1 to 3 quarters
 node tools/look.mjs out.png --place oasis --at 20,8                # at a place on the map, with what you'd carry there
 node tools/playtest.mjs shots/                                   # lets a fresh thread play blind
 python3 tools/sprites/build.py sheet.png                         # redraws every sprite
@@ -52,6 +53,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `src/storeys.js` | Floor selection, landings and the parts of a save that stay on each floor |
 | `src/works.js` | Moving machinery, lifts, shop fittings and the winding house exterior |
 | `src/currents.js` | Rails, coils, motors, doors, hooks, and the study objects that go with them. Only for show |
+| `src/roof.js` | The roof over a level with a `ceiling`. Only for show |
 | `src/hud.js`, `src/screens.js` | The play screen; everything that covers it. `src/ui.js` joins them for one level, and `src/dom.js` has the shared pieces |
 | `src/layout.js`, `src/style.css` | Which of the three layouts, and what each looks like |
 | `src/map.js`, `src/journey.js` | The map; what you carry between places and the save |
@@ -126,6 +128,8 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - Afterglow only goes along with the player's own blows. Anything else that hurts an enemy (a pocket, a splash, a blaze, a tank) calls `strike` with `plain` on.
 - `enemy_fire` in a level file lets an enemy that has lost its armour breathe gas, light it and steer the flame. It works in any level. Sword hits stop the enemy only while it steers, so the sword alone can't beat it before it lights its gas. Dash, Burst, Root and oxygen pockets can. After each breath it walks into sword reach and waits (`press`, `close` and `linger`), so somebody who stands still can win too. If a wall or block is in the way, or it has no room to breathe out, it charges instead, so standing on a block is no hiding place. Without it, and while armoured, nothing changes: `tests/fire.test.mjs` checks each of these.
 - A cell's `roof` is a height you can't rise past or come in above. `waysFrom` knows it too. The pipes at the ironworks are all that stops Burst from skipping Block: `tests/home.test.mjs` checks it.
+- A level's `ceiling` is one height over all of it, and lowers every cell's `roof`. Burst works under it and costs a heart. Only cells under the low `roofs` are marked `low`, and there Burst won't go. So ask for `low`, not for a `roof` below Infinity. `tests/roof.test.mjs` checks both.
+- `roofed` in `src/roof.js` decides where the roof is drawn: only over walls with nothing but wall behind them, from each side and in the middle of a turn. Keep it that way, or it will hide the floor.
 - Sparks, heat and wire (`CHARGED` in `src/terrain.js`): `waysFrom` swings from hooks with `swingPath`, the same function the game uses, and opens doors with `doorOpens`. If you change how far a glow or a wire takes you, `tests/currents.test.mjs` checks both.
 - `solveLevel` also proves that a talk named in `exit_needs` can happen. A scene with `needs` waits until they're all true.
 - `data/levels/oasis.json` is the hub: every trip comes back to it, so a finished oasis has to work as a place to walk round.

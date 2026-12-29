@@ -141,7 +141,9 @@
     ],
     "fails": {
       "air": "You need your feet on the ground.",
-      "roof": "There's no room above you. Find open sky.",
+      "roof": "There's no room above you. Find somewhere with more.",
+      "ceiling": "You hit your head. Under a ceiling, Burst costs you a heart.",
+      "last": "You'd hit your head on the ceiling, and you only have one heart left.",
       "wet": "This only works out of the water."
     }
   },

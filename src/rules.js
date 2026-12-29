@@ -171,16 +171,18 @@ export function createGame({ levelData, material: studied, materials = [], metri
   const aimable = (id) => (w.powers[id] ?? w.items[id])?.things?.() ?? [];
   // For a thumb or the F key: use a power on whatever it makes most sense to use it on. Its pick() is told:
   //   p, near    you, and the closest enemy within reach that's worth aiming at
+  //   foes       visible enemies this power can pick, including sleepers
   //   reach      is this close enough?
   //   goal       the spot your goal marks, if using the power there would do one of these
   //   tries      what aiming at something would do
   // With nothing to pick, it goes straight ahead.
   function autoAim(power) {
     const p = state.player, ahead = { x: p.x + p.look.x * 1.4, z: p.z + p.look.z * 1.4 }, q = w.powers[power], reach = (at) => gap2(at, p) <= M.powers[power].reach + 0.6;
-    const near = state.enemies.filter((e) => e.alive && !hiding(e) && (e.phase !== "sleep" || state.unlocked.includes(level.wakesOn)) && !level.foe.kind.skips?.includes(power) && reach(e)).sort((a, b) => gap2(a, p) - gap2(b, p))[0];
+    const foes = level.foe.kind.skips?.includes(power) ? [] : state.enemies.filter((e) => e.alive && !hiding(e));
+    const near = foes.filter((e) => (e.phase !== "sleep" || state.unlocked.includes(level.wakesOn)) && reach(e)).sort((a, b) => gap2(a, p) - gap2(b, p))[0];
     const goal = (does) => { const g = goalNow()?.mark, spot = g && level.cells[g[1] * level.cols + g[0]]; return spot && reach(spot) && does.includes(target(power, spot).does) ? spot : undefined; };
     const tries = familyOf(power) === "charged" ? (o) => q.aim({ p, dir: ahead, point: o, here: () => ({ ok: true }), no: () => ({ ok: false }) }) : (o) => target(power, o);
-    const at = q.pick?.({ p, near, reach, goal, tries }) ?? ahead; return { x: at.x, z: at.z };
+    const at = q.pick?.({ p, near, foes, reach, goal, tries }) ?? ahead; return { x: at.x, z: at.z };
   }
   // Would it do something from here, on whatever it would pick? The buttons light up when it would.
   const ready = (power) => { if (!state.unlocked.includes(power)) return false; const t = target(power, autoAim(power)); return t.ok && t.does !== "letgo" && !(t.does === "spike" && t.foe.armoured); }; // a spike only clangs off armour
@@ -218,6 +220,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   const { sword, glove } = w.items;
   return {
+    handAim: () => w.items[state.hand].pick?.() ?? null, useHand: (at) => w.items[state.hand].use(at),
     atLift, swapHand, swing: sword.use, swingAim: sword.pick, hasGlove: glove.has, patchAt: glove.use, choices: glove.choices, gather: glove.gather, leavePatches: glove.leavePatches,
     level, state, material, materials: kinds, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, collect, spend, goal, goalNow, toSave, cellAt, top, solid, feet, shadow, wind, closed, held: () => held(state.player), get dark() { return darkNow(); },
     ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked.filter((p) => p !== "burst" && familyOf(p) !== "charged")), false, state.inventory, carried?.reserve), // a burst isn't a jump, and nor is a wire, so whoever asks plans those themselves

@@ -97,3 +97,15 @@ test("the fire settings still control flinching and pocket damage for a rail div
   g.state.pockets.push({ x: e.x, z: e.z, y: e.ground + 0.7, wet: false, age: 1, t: 5, lit: 0 });
   g.step(DT); assert.equal(e.hp, hp - metrics.enemy_light.fire.pocket);
 });
+
+test("an enemy can opt out of automatic Pebble and Heat transfer targets without blocking pointer aim", () => {
+  for (const skip of [false, true]) {
+    const foe = { ...mole, skips: skip ? ["pebble", "transfer"] : [] };
+    const g = createGame({ levelData: { ...expandLevel(room, {}, [foe]), powers: ["pebble", "transfer"], puddles: [[5, 1, 5, 1]] }, metrics, enemies: [foe] });
+    const e = g.state.enemies[0]; e.phase = "wake";
+    for (const power of ["pebble", "transfer"]) {
+      assert.equal(g.target(power, e).ok, true);
+      assert.equal(g.autoAim(power).x === e.x, !skip, power);
+    }
+  }
+});

@@ -3,7 +3,7 @@
 export const pebble = { id: "pebble", family: "move", make };
 
 function make(w) {
-  const { state, level, M, cellAt, top, feet, solid, emit, gap2, hiding, didUse } = w;
+  const { state, level, M, cellAt, top, feet, solid, emit, gap2, didUse } = w;
 
   const pocketBy = (at) => state.pockets.find((k) => gap2(k, at) < 0.9 && Math.abs(k.y - (at.y ?? w.surface(cellAt(at.x, at.z))) - 0.7) < 1.3);
   function flightTo(point) { // it goes over water, and stops against anything solid or too high
@@ -18,10 +18,11 @@ function make(w) {
     return w.moist(cell) || (cell.kind === "floor" && !cell.block && state.unlocked.includes("bubble")) ? here("toss", { cells: [cell], at }) : { ...no("dry"), cells: [cell], at };
   }
   // For a thumb: a pocket, whoever is by the water, and a wall with water at its foot.
-  function pebbleAim() {
+  function pebbleAim({ foes }) {
     const p = state.player, P = M.powers.pebble, up = (e) => !["sleep", "return"].includes(e.phase), lands = (at) => { const to = flightTo(at); return gap2(to, at) < 0.3; };
     const wet = level.cells.filter((c) => w.moist(c) && gap2(c, p) <= P.reach && lands(c)), nearest = (o, most) => wet.filter((c) => gap2(c, o) < most).sort((a, b) => gap2(a, o) - gap2(b, o))[0];
-    const pocket = state.pockets.find((k) => gap2(k, p) <= P.reach && lands(k)), foes = state.enemies.filter((e) => e.alive && !hiding(e)).sort((a, b) => up(b) - up(a) || gap2(a, p) - gap2(b, p));
+    const pocket = state.pockets.find((k) => gap2(k, p) <= P.reach && lands(k));
+    foes.sort((a, b) => up(b) - up(a) || gap2(a, p) - gap2(b, p));
     const by = foes.map((e) => (w.moist(cellAt(e.x, e.z)) && gap2(e, p) <= P.reach && lands(e) ? e : nearest(e, P.blast - 0.5))).find(Boolean), wall = level.cells.filter((c) => c.kind === "brittle" && !c.broken).map((c) => nearest(c, 1.1)).find(Boolean);
     const at = pocket ?? by ?? wall ?? { x: p.x + p.look.x * 2, z: p.z + p.look.z * 2 }; return { x: at.x, z: at.z };
   }

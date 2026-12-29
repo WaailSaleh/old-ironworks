@@ -173,3 +173,71 @@ test("a fifth Block lowers the first shield and restores sight without consuming
   assert.equal(g.state.blocks.length, 4); assert.ok(!g.cellAt(6, 7).block);
   until("track"); assert.equal(p.hearts, M.player.hearts); assert.deepEqual(g.state.inventory, {});
 });
+
+test("a reload chooses a dry lane away from the player and never follows a walk-in", () => {
+  for (const [x, z] of [[5.5, 5.5], [6.5, 6.5]]) {
+    const before = meet({ demo: true });
+    before.stand(x, z);
+    const { g, e, p, stand, until, step } = meet({ save: before.g.toSave() });
+    until("track");
+    const start = structuredClone(e.fan);
+    stand(e.x + 2 * e.dir.x, e.z + 2 * e.dir.z); step();
+    assert.deepEqual(e.fan, start);
+    stand(x, z); until("spray");
+    assert.deepEqual(e.fan, start);
+    assert.ok(e.demo && e.shown && e.wet.length);
+    assert.ok(!g.cellAt(x, z).puddle);
+    assert.equal(p.hearts, M.player.hearts);
+  }
+});
+
+test("an early Block redirects the demo, a late one that leaves it dry earns a retry", () => {
+  for (const late of [false, true]) {
+    const { g, e, p, stand, until } = meet({ demo: true });
+    stand(5.5, 7.5);
+    if (late) until("lock");
+    assert.equal(g.usePower("block", { x: 6.5, z: 6.5 }).does, "block");
+    until("spray");
+    if (late) {
+      assert.equal(e.wet.length, 0);
+      assert.ok(e.demo && !e.shown);
+      const first = e.dir;
+      until("track"); assert.ok(e.demo); assert.notDeepEqual(e.dir, first);
+      until("spray");
+    }
+    assert.ok(e.demo && e.shown && e.wet.length);
+    assert.ok(!g.cellAt(p.x, p.z).puddle);
+    assert.equal(p.hearts, M.player.hearts);
+    until("track"); assert.equal(e.demo, false);
+  }
+});
+
+test("covering the vacated starting tile cannot strand the enemy after retreat or reload", () => {
+  const first = meet({ demo: true });
+  first.stand(5.5, 7.5); first.until("recover");
+  assert.equal(first.g.usePower("block", first.e.home).does, "block");
+  const reloaded = meet({ save: first.g.toSave() });
+  first.stand(2.5, 7.5); first.until("sleep"); first.stand(5.5, 7.5);
+  for (const { g, e, until } of [first, reloaded]) {
+    until("track");
+    assert.ok(g.cellAt(e.home.x, e.home.z).block);
+    assert.ok(!g.cellAt(e.x, e.z).block);
+    assert.equal(Math.hypot(e.x - e.home.x, e.z - e.home.z), 1);
+    assert.equal(e.demo, g === reloaded.g);
+    until("spray");
+    assert.ok(e.wet.length);
+    assert.equal(g.state.blocks.length, 1);
+  }
+});
+
+test("a reload beside a blocked starting tile leaves the player's own cell clear", () => {
+  const first = meet({ demo: true });
+  first.stand(5.5, 7.5); first.until("recover");
+  assert.equal(first.g.usePower("block", first.e.home).does, "block");
+  first.stand(7.5, 7.5);
+  const { g, e, p, until } = meet({ save: first.g.toSave() });
+  until("track");
+  assert.notEqual(g.cellAt(e.x, e.z), g.cellAt(p.x, p.z));
+  assert.ok(!g.cellAt(e.x, e.z).block);
+  until("spray"); assert.ok(e.demo && e.wet.length);
+});

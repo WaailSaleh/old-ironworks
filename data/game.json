@@ -14,6 +14,8 @@
     {"level":"winding_story","source":"winding_house","name":"Winding house","intro":"Three floors. Learn one new power on each. Find Nura on the roof."},
     {"level":"kiln_story","source":"kiln","name":"Volcanic kiln","intro":"Two floors. Learn Mark, Press and Burn. Bring Mina the filter."},
     {"level":"kiln_trial","source":"kiln","name":"Kiln all powers","powers":["bubble","stream","drift","root","dash","burst","block","shape","break","conduct","wire","afterglow","mark","press","burn","lamp","pebble","transfer"],"express":true,"shortcuts":[{"level":"firing_floor","floor":1,"name":"Firing floor","intro":"All powers. Dodge the pitcher or use the sheltered lane."}],"intro":"All 18 powers. Use Help to ride straight to the firing floor."},
+    {"level":"mine_story","source":"mine","name":"Salt mine","keep":true,"intro":"Follow the pale studs. Learn three powers and bring the sealed housing up."},
+    {"level":"mine_trial","source":"mine","name":"Mine all powers","keep":true,"powers":["bubble","stream","drift","root","dash","burst","block","shape","break","conduct","wire","afterglow","mark","press","burn","lamp","pebble","transfer"],"express":true,"intro":"All 18 powers. Ride to the brine works from Help or try the dispatch window."},
     { "level": "bell_trial", "source": "bell_yard", "name": "The bell yard" },
     { "level": "glove_room", "name": "Glove room" },
     {

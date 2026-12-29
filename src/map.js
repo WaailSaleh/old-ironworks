@@ -3,7 +3,7 @@ import { h, wide } from "./dom.js";
 import { opened } from "./journey.js";
 
 const PIXEL = 2, BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; // the cloth's edge fades in this pattern of dots
-const CLEAR = { kiln: 1.04, tower: 1.18, bell: 1.15, lake: 1.75, oasis: 1.5, works: 1.55 }, HEAD = { kiln: [-21,-12], tower: [-23, -9], bell: [-26, -8], lake: [0, -34], oasis: [0, -34], works: [-37, -14] }; // how much shows round each place, and where your marker goes
+const CLEAR = { mine: 1.1, kiln: 1.04, tower: 1.18, bell: 1.15, lake: 1.75, oasis: 1.5, works: 1.55 }, HEAD = { mine: [-23,-12], kiln: [-21,-12], tower: [-23, -9], bell: [-26, -8], lake: [0, -34], oasis: [0, -34], works: [-37, -14] }; // how much shows round each place, and where your marker goes
 // On a short phone the fifth pin would cover the one below it.
 const spotOf = (place, w, h, count) => count >= 5 && w >= 525 && h <= 276 && place.compact
   ? place.compact : place[w > h ? "wide" : "upright"];
@@ -25,6 +25,18 @@ export function drawMap(W, H, { places, trails }, { known, here, carried: { seen
       for (let i = 0; i < 26; i++) { const a = rnd() * 6.3, q = rnd() * 0.75; dot(lx + Math.cos(a) * size * q * 1.2, ly + Math.sin(a) * size * q, "#8fdcd6", 5); }
     },
     oasis(x, y) { for (const [a, b] of [[-16, -7], [-9, 14], [15, 12], [19, -8]]) palm(x + a, y + b); for (let i = 0; i < 6; i++) dot(x - 9 + i * 3, y - 8, i % 2 ? "#fff4e2" : "#c9573a", 3, 6); dot(x - 9, y - 2, "#7d5230", 1, 7); dot(x + 8, y - 2, "#7d5230", 1, 7); dot(x - 6, y - 1, "#6d4a34", 12, 5); },
+    mine(x, y) {
+      // Timber pithead, white salt terraces and the black mouth of the cage.
+      for (let i = 0; i < 5; i++) {
+        dot(x - 20 + i * 3, y + 8 - i * 5, 39 - i * 6, 5, "#87adbd");
+        dot(x - 20 + i * 3, y + 8 - i * 5, 39 - i * 6, 2, "#e1f6ee");
+      }
+      dot(x - 7, y - 5, 15, 17, "#26344c");
+      for (const a of [-9, 7]) dot(x + a, y - 10, 3, 22, "#704535");
+      dot(x - 12, y - 10, 25, 4, "#9c5930"); dot(x, y - 6, 1, 5, "#e2c076");
+      dot(x - 2, y - 1, 5, 5, "#de7637"); dot(x - 1, y, 3, 3, "#fff790");
+      for (const a of [-4, 3]) dot(x + a, y + 9, 2, 6, "#405863");
+    },
     kiln(x,y) {
       for (let i=0; i<15; i++) {
         dot(x-6-i,y-9+i,"#563346",13+2*i,2);

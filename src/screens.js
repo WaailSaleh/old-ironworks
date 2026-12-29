@@ -142,14 +142,14 @@ export function createScreens({ stage, game, materials, powers, people, art, boo
   function drawEnd() {
     const s = state.stats, facts = level.building && !level.building.express ? material.layers.flatMap(l=>l.facts).length : lessons.flatMap((l) => l.facts).length;
     hero("end", level.end?.title ?? "You made it out", level.end?.proved && card(level.end.label ?? "You proved", level.end.proved), h("dl", { class: "score" }, [level.building && ["Discoveries", level.building.visits.filter(([id])=>state.seen.includes(id)).length + " / " + level.building.visits.length], facts && ["Right first try", `${s.firstTry} of ${facts}`], ["Time", clock(s.time)], ["Falls", s.falls]].filter(Boolean).flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, String(v))])),
-      level.testRoom ? [wide("Play again", act.restart, true), away()] : wide(act.onward ? "Keep going" : "Back to the map", act.onward ?? act.map, true), copyButton());
+      act.hoist ? [wide(level.end.hoist, act.hoist, true), away()] : level.testRoom ? [wide("Play again", act.restart, true), away()] : wide(act.onward ? "Keep going" : "Back to the map", act.onward ?? act.map, true), copyButton());
   }
 
   const drawFinale = () => hero("end finale", level.finale.title, h("p", {}, fill(level.finale.text)), wide("Stay a while", () => { act.storyRead(); act.back(); }, true), wide("Back to the map", () => { act.storyRead(); act.map(); })); // the end of the story so far
 
   const stop = layout.watch(() => { if (!study.hidden) drawStudy(); if (!box.hidden) drawTalk(); if (!menu.hidden) drawMenu(tab, menu.dataset.title === "1"); });
   return {
-    drawLiftError: (to) => hero("stopped", "The lift stopped", h("p", {}, `Floor ${to + 1} couldn't load. You can try again from here.`), wide("Back to the game", act.back, true)),
+    drawLiftError: (to, finish) => hero("stopped", "The lift stopped", h("p", {}, `Floor ${to + 1} couldn't load. You can try again from here.`), finish ? [wide("Try again", act.hoist, true), away()] : wide("Back to the game", act.back, true)),
     drawGather, drawStudy, drawPowers, drawTalk, drawFell, drawEnd, drawFinale, lessons, drawMenu: (to, title) => { menu.dataset.title = title ? 1 : 0; drawMenu(to, title); }, clear: () => { over.hidden = true; over.replaceChildren(); },
     press: (n) => { if (!box.hidden) return box.querySelectorAll(".choices button")[n]?.click(); const s = state.study; if (s?.phase === "quiz") return study.querySelectorAll(".options button:not(:disabled)")[n]?.click(); const t = s?.layer.facts[n]?.test; study.querySelector(`[data-test="${t}"]`)?.click(); },
     remove: () => { stop(); for (const e of [study, menu, sheet, over, box, skip]) e.remove(); },

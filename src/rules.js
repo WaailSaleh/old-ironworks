@@ -13,6 +13,7 @@ import { makeBodies } from "./rules/bodies.js";
 import { LANDED, makePlayer } from "./rules/player.js";
 import { makeCombat } from "./rules/combat.js";
 import { makeReactions } from "./rules/reactions.js";
+import { makeTalk } from "./rules/talk.js";
 
 // ---------- content ----------
 
@@ -83,8 +84,8 @@ export function createGame({ levelData, material: studied, materials = [], metri
   state.pebbles = []; state.loose = null; // the last dry throw stays briefly within reach of a pocket
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
   // ----- the files in src/rules/ -----
-  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w));
-  const { inWay, settle, touching, clear, slide, over, nextCell, canSee, clearTo, stun, stony, uncover, wake, hurt, respawn, strike, seeAround, held, pace, climbNow, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, spot, shadow, walk, moist, surface, splosh, coalAt, burning, flames, near3, beside, flare, putOut, takeIn, fadeGlow, runLive, startMotor, lower } = w;
+  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w));
+  const { inWay, settle, touching, clear, slide, over, nextCell, canSee, clearTo, stun, stony, uncover, wake, hurt, respawn, strike, seeAround, held, pace, climbNow, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, spot, shadow, walk, moist, surface, splosh, coalAt, burning, flames, near3, beside, flare, putOut, takeIn, fadeGlow, runLive, startMotor, lower, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters } = w;
 
   function arriveWith(c) {
     const taught = level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), unlocked = [...new Set([...(c?.unlocked ?? []), ...level.given])];
@@ -690,31 +691,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
   const ready = (power) => { if (!state.unlocked.includes(power)) return false; const t = target(power, autoAim(power)); return t.ok && t.does !== "letgo" && !(t.does === "spike" && t.foe.armoured); }; // a spike only clangs off armour
 
   const whyNot = (power) => { const t = target(power, autoAim(power)); if (t.does === "letgo") return "colder"; return t.ok ? null : t.why ?? "other"; };
-
-  // ----- talking: one line at a time, and some lines ask you to pick an answer. Each scene plays once -----
-
-  function lineNow() {
-    const line = state.talk?.scene.lines[state.talk.line] ?? null;
-    const change = line?.variants?.find(v => state.seen.includes(v.seen));
-    return change ? { ...line, text: change.text } : line;
-  }
-  function talkOn(pick = null) {
-    const line = lineNow(); if (!line || (line.choices ? !Number.isInteger(pick) || !line.choices[pick] : pick !== null)) return false;
-    if (pick !== null) { state.talk.picked.push(pick); if (state.talk.scene.counts) count(pick); }
-    state.talk.line += 1; if (!lineNow()) endTalk(); else { emit("line"); if (lineNow().cue) emit("cue", { name: lineNow().cue }); }
-    return true;
-  }
-  // Nobody is told, but these answers choose your people: most of one kind wins, and the last breaks a tie. This has nothing to do with the quizzes.
-  function count(pick) {
-    const { peoples, questions } = level.choosing; state.picks.push(pick); if (state.picks.length < questions) return;
-    const votes = peoples.map((_, i) => state.picks.filter((k) => k === i).length), most = Math.max(...votes); state.people = peoples[votes.filter((v) => v === most).length > 1 ? state.picks.at(-1) : votes.indexOf(most)].id;
-  }
-  const last = level.scenes.find((s) => s.finale), READ = last && `${last.id}.read`, storyEnds = () => !!last && state.mode === "play" && state.seen.includes(last.id) && !state.seen.includes(READ), storyRead = () => { if (storyEnds()) state.seen.push(READ); }; // the closing panel
-  const skipTalk = () => (state.talk?.scene.skip ? (endTalk(), true) : false);
-  function releaseShutters() {
-    for (const cell of level.cells) if (cell.latch) cell.broken = state.seen.includes(cell.latch);
-  }
-  function endTalk() { const { scene, picked } = state.talk; for (const id of [scene.id, ...(scene.also ?? [])]) if (!state.seen.includes(id)) state.seen.push(id); releaseShutters(); state.talk = null; state.mode = "play"; state.cool = state.swung = 0.25; state.player.safe = 0.7; emit("talked", { scene: scene.id, picked }); }
 
   // ----- study and quiz -----
 

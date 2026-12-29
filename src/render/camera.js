@@ -37,22 +37,44 @@ export function makeCamera(stage) {
     right.x = near.z = Math.cos(stage.yaw); near.x = Math.sin(stage.yaw); right.z = -near.x;
     return shot;
   }
+  // Frame a demonstration without changing the player's choice of quarter turn.
+  // Allow room for the sprite and its health marks, even at the near edge.
+  let watching = false;
+  function frame(points, to, normal) {
+    const xs = points.map(p => p.x), zs = points.map(p => p.z);
+    to.x = (Math.min(...xs) + Math.max(...xs)) / 2;
+    to.z = (Math.min(...zs) + Math.max(...zs)) / 2;
+    to.y += .6;
+    const half = Math.tan(radians(camera.fov / 2)), cos = Math.cos(stage.tilt), sin = Math.sin(stage.tilt);
+    for (const p of points) {
+      const x = p.x - to.x, z = p.z - to.z, depth = x * near.x + z * near.z;
+      const across = (Math.abs(x * right.x + z * right.z) + 1.4) / camera.aspect;
+      const high = Math.max(Math.abs(depth * sin + 1.1 * cos), Math.abs(depth * sin + 1.1 * cos - 2.2));
+      const far = depth * cos + 2.2 * sin / cos + Math.max(across, high + .4) / half;
+      to.zoom = Math.max(to.zoom, far / normal);
+    }
+  }
   function follow(dt, { title, studying, shot }, { side, flip, facing }, { at, far, person }) {
     const p = state.player;
     // The camera follows, and turns when asked. It leans in on whatever is being studied, and stands back beside the title.
     const s = studying, ground = s ? yOf(game.cellAt(s.x, s.z).height) : yOf(stage.footing);
     // It eases up for a fight, and looks a little ahead of the way you're going.
     const fight = state.enemies.some((e) => e.alive && !["sleep", "return"].includes(e.phase)), aimAt = radians(fight ? Math.max(CAMERA.fight, CAMERA.angles[angle]) : CAMERA.angles[angle]);
-    stage.tilt += (aimAt - stage.tilt) * (Math.abs(aimAt - stage.tilt) < 1e-4 ? 1 : Math.min(1, dt * 4));
+    const overview = !title && state.mode === "play" && stage.overview;
+    const cut = stage.calm && (overview || watching);
+    stage.tilt += (aimAt - stage.tilt) * (cut || Math.abs(aimAt - stage.tilt) < 1e-4 ? 1 : Math.min(1, dt * 4));
     if (state.mode === "play" && p.moving && !p.push) ahead += ((side ? (flip ? -1 : 1) : 0) * CAMERA.ahead * clamp(camera.aspect / 1.5, 0.45, 1) - ahead) * Math.min(1, dt * 1.8);
     // From the side, a level's long way runs down the screen, under the buttons. So look further down: at an enemy that's there, or the way you're walking.
     const lower = state.enemies.filter((e) => e.alive).map((e) => toScreen({ x: e.x - p.x, z: e.z - p.z }, stage.quarter)).filter((v) => v.z > 0 && Math.hypot(v.x, v.z) < 5.5).map((v) => v.z)[0];
     if (state.mode === "play") below += ((stage.quarter % 2 ? (lower ? Math.min(2.6, lower * 0.8) : facing === "down" ? CAMERA.ahead : 0) : 0) - below) * Math.min(1, dt * 1.8);
     const to = title ? { x: level.start.x + 3.4, y: 0.6, z: level.rows / 2 - 0.6, zoom: 1.22 } : s ? { x: s.x, y: ground + 0.6, z: s.z + 0.2, zoom: 0.55 } : { x: p.x + right.x * (stage.calm || fight ? 0 : ahead) + near.x * (below - 0.4), y: ground + 0.5, z: p.z + right.z * (stage.calm || fight ? 0 : ahead) + near.z * (below - 0.4), zoom: 1 };
     if (person && at && far < 8 && to.zoom === 1) { to.x += (at.x - p.x) * 0.4; to.z += (at.z - p.z) * 0.4; } // someone to talk to: keep them in the picture
-    const f = eye.set ? 1 - Math.exp(-dt * (s ? 5 : 6)) : 1; eye.set = true;
+    const normal = 20.5 * clamp((1.5 * innerHeight) / innerWidth, 1, 1.75) * (height / innerHeight);
+    if (overview) frame(overview, to, normal);
+    const f = eye.set && !cut ? 1 - Math.exp(-dt * (overview ? 10 : s ? 5 : 6)) : 1;
+    eye.set = true; watching = !!overview;
     for (const k of Object.keys(to)) eye[k] += (to[k] - eye[k]) * f;
-    const dist = 20.5 * clamp((1.5 * innerHeight) / innerWidth, 1, 1.75) * (height / innerHeight) * eye.zoom; // the panel makes the picture smaller, so show less around you and keep everyone the same size
+    const dist = normal * eye.zoom; // the panel makes the picture smaller, so show less around you and keep everyone the same size
      stage.shake = Math.max(0, stage.shake - dt * 0.9);
     scene.fog.near = dist + 4; scene.fog.far = NaN; // the haze was meant to be look.fog further off. But since the view could turn, this has never had a number, and fixing it changes every picture
     const jolt = stage.calm ? 0 : stage.shake * stage.shake * 1.6, jx = (Math.random() - 0.5) * jolt, jy = (Math.random() - 0.5) * jolt;

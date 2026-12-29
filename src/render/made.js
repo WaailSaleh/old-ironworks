@@ -1,6 +1,6 @@
 // What powers leave in the world: blocks, bridges, a mark, charcoal, pockets, pebbles, and the ring round what Transfer holds.
 import * as THREE from "../../vendor/three/three.min.js";
-import { METAL, clamp, EMBER, SCORCH, HOT } from "./textures.js";
+import { texture, METAL, clamp, EMBER, SCORCH, HOT } from "./textures.js";
 
 const METAL_DARK = "#5a6775";
 
@@ -65,7 +65,37 @@ export function makeMade(stage) {
     });
   }
   const hold = new THREE.Mesh(new THREE.RingGeometry(0.56, 0.7, 24), new THREE.MeshBasicMaterial({ color: "#ffb25a", transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false })); hold.rotation.x = -Math.PI / 2; hold.renderOrder = 3; hold.visible = false; scene.add(hold);
+  // Use the real preview: a Block over a puddle, for instance, removes that target.
+  const arrows = [];
+  const tip = stage.look.heat_arrows && texture(24, 16, (g) => {
+    for (const [width, colour] of [[9, "#1b3344"], [4, "#fff3ae"]]) {
+      g.strokeStyle = colour; g.lineWidth = width;
+      g.beginPath(); g.moveTo(3, 3); g.lineTo(12, 10); g.lineTo(21, 3); g.stroke();
+    }
+  }, false);
+  function colderEnds() {
+    let used = 0;
+    function show(at, y) {
+      if (Math.hypot(at.x - state.player.x, at.z - state.player.z) > game.metrics.powers.transfer.reach) return;
+      const pick = game.target("transfer", at);
+      if (pick.does !== "push" || (pick.end.cell ?? pick.end.foe) !== at) return;
+      if (!arrows[used]) {
+        const arrow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tip, depthWrite: false, toneMapped: false }));
+        arrow.scale.set(.49, .33, 1); arrow.renderOrder = 4; scene.add(arrow); arrows.push(arrow);
+      }
+      const arrow = arrows[used++]; arrow.visible = true; arrow.position.set(at.x, y, at.z);
+    }
+    if (state.link) {
+      for (const c of stage.level.cells) {
+        if (c.puddle || c.wet) show(c, yOf(c.height) + .36);
+        if (c.kind === "frozen" && !c.broken) show(c, yOf(c.height) + 1.8);
+      }
+      for (const e of state.enemies) if (e.alive) show(e, yOf(e.ground) + 2.4 * stage.tall());
+    }
+    for (let i = used; i < arrows.length; i++) arrows[i].visible = false;
+  }
   function drawHold(dt, time) {
+    if (tip) colderEnds();
     const from = state.link; hold.visible = !!from; if (!from) return; // a ring round what you've picked, and beads of bright metal running from it to you
     hold.position.set(from.x, yOf(from.cell ? from.cell.height : from.foe.ground) + 0.07, from.z); hold.scale.setScalar(1 + (stage.calm ? 0 : Math.sin(time * 6) * 0.08)); const p = state.player;
     if (!stage.calm && Math.random() < dt * 30) { const k = (time * 1.3) % 1; stage.burst(from.x + (p.x - from.x) * k, yOf(p.ground) + 0.7 + Math.sin(k * Math.PI) * 0.5, from.z + (p.z - from.z) * k, { ...stage.MOLTEN, n: 1 }); }

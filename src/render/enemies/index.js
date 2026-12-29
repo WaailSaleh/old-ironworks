@@ -1,5 +1,6 @@
 // The enemies. Each is a sprite, unless its file in this folder gives it a model of its own.
 import * as THREE from "../../../vendor/three/three.min.js";
+import { makeBrineback } from "./brineback.js";
 import { makeClinker } from "./clinker.js";
 import { makePitcher } from "./pitcher.js";
 import { makeWing } from "./sparkwing.js";
@@ -8,6 +9,7 @@ import { toScreen } from "../../turn.js";
 
 // Enemies with a model of their own, by the id in src/enemies/. Each gives back a function that puts it where it is, once a frame.
 const MODELS = {
+  brineback: makeBrineback,
   pitcher: ({ scene, yOf, game }) => makePitcher(scene, yOf, game.metrics.pitcher.radius),
   sparkwing: ({ scene, level }) => makeWing(scene, level.foe.setup),
 };
@@ -18,7 +20,7 @@ export function makeEnemies(stage) {
 
   // ----- enemies -----
   const model = MODELS[level.foe.kind.id]?.(stage);
-  const foes = state.enemies.map(() => stage.actor("enemy_armoured"));
+  const foes = state.enemies.map(() => stage.actor(stage.frames[level.foe.kind.id] ? level.foe.kind.id : "enemy_armoured"));
   const laneMap = texture(4, 64, (g) => { const f = g.createLinearGradient(0, 0, 0, 64); f.addColorStop(0, "rgba(255,70,40,0)"); f.addColorStop(1, "rgba(255,70,40,.75)"); g.fillStyle = f; g.fillRect(0, 0, 4, 64); }, false), reach = game.metrics.enemy.charge_speed * game.metrics.enemy.charge_time;
   for (const a of foes) {
     a.pips = Array.from({ length: game.metrics.enemy.health }, () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.13), new THREE.MeshBasicMaterial({ toneMapped: false })); m.renderOrder = 2; scene.add(m); return m; });
@@ -37,7 +39,7 @@ export function makeEnemies(stage) {
       if (model) {
         a.mesh.visible = a.lane.visible = false;
         a.blob.position.set(e.x, yOf(e.ground)+.04, e.z);
-        model(e,time,yOf(e.ground),stage.yaw,stage.calm);
+        model(e,time,yOf(e.ground),stage.yaw,stage.calm,a);
         return;
       }
       if (shells[i]) shells[i].visible = there && e.armoured;

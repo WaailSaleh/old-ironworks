@@ -12,7 +12,7 @@ const ALL = ["bubble", "stream", "drift", "root", "dash", "burst", "block", "sha
 const bring = (unlocked, more = {}) => ({ unlocked: [...unlocked], learned: [], selected: unlocked[0] ?? null, uses: {}, seen: [], people: null, inventory: {}, ...more });
 
 function open(k, place, { save = null, carried = place.carried ?? null, random, touch = false } = {}) {
-  const second = place.second && k.second(), source = second ? second.level : k.data(`levels/${place.source}`), levelData = k.storey(source, save ?? { floor: place.floor ?? 0 }, place.plan ?? null, place.level); place.change?.(levelData);
+  const second = place.second && k.second(), source = second ? second.level : k.data(`levels/${place.source}`), plain = k.storey(source, save ?? { floor: place.floor ?? 0 }, place.plan ?? null, place.level), levelData = place.change ? structuredClone(plain) : plain; place.change?.(levelData);
   const material = second ? second.material : source.material ? k.data(`materials/${source.material}`) : undefined;
   const game = k.createGame({ levelData, material, materials: k.data("game").materials, metrics: k.data("metrics"), save, carried: structuredClone(carried), random });
   if (touch) game.lighten(true); return game;

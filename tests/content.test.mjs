@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { checkMaterial } from "../src/rules.js";
 import { read, list } from "./data.mjs";
 
@@ -41,7 +43,8 @@ test("game code never names a material", () => {
   for (const sample of ["iron_spike", "IronGate", "IRON_COST", "iron"]) assert.ok(words(sample).includes("iron"), sample);
   for (const sample of ["Environment", "WorldEnvironment"]) assert.ok(!words(sample).includes("iron"), sample);
   const dir = new URL("../src/", import.meta.url);
-  for (const file of readdirSync(dir)) readFileSync(new URL(file, dir), "utf8").split("\n").forEach((line, i) => { for (const w of words(line)) assert.ok(!names.has(w), `src/${file}:${i + 1} says "${w}"`); });
+  const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name).slice(fileURLToPath(dir).length)); assert.ok(files.includes(join("rules", "bodies.js")));
+  for (const file of files) readFileSync(new URL(file, dir), "utf8").split("\n").forEach((line, i) => { for (const w of words(line)) assert.ok(!names.has(w), `src/${file}:${i + 1} says "${w}"`); });
 });
 
 test("everything third-party is listed in TOOLS.md", () => {
@@ -60,8 +63,9 @@ test("every GitHub action is pinned to a commit and listed in TOOLS.md", () => {
 });
 
 test("every reason a power can fail has words", () => {
-  const powers = read("powers"), source = ["rules", "routes"].map((f) => readFileSync(new URL(`../src/${f}.js`, import.meta.url), "utf8")).join("\n");
-  for (const [p, whys] of Object.entries({ block: ["water", "wall", "gate", "other"], sword: ["gate"], shape: ["other"], break: ["object", "bare", "stone", "other"], stream: ["dry"], drift: ["ground"], root: ["air", "wet"], dash: ["air", "wet"], burst: ["air", "wet", "roof", "ceiling", "last"], mark: ["air", "wet", "soft"], press: ["metal", "bare", "rubble", "other"], burn: ["wet", "soft"], lamp: ["bright", "lit"], pebble: ["dry", "wet"], transfer: ["hot", "colder"], conduct: ["other", "dead", "on"], wire: ["other", "far", "under", "land", "air", "wet"], afterglow: ["other"] })) for (const w of whys) { assert.ok(powers[p].fails[w], `${p}: ${w}`); assert.ok(source.includes(`"${w}"`), `rules.js never says "${w}"`); }
+  const powers = read("powers"), src = fileURLToPath(new URL("../src", import.meta.url)), inside = ["rules", "enemies", "powers", "items"].map((d) => join(src, d)).filter(existsSync).flatMap((d) => readdirSync(d).map((f) => join(d, f)));
+  const source = [join(src, "rules.js"), join(src, "routes.js"), ...inside].map((f) => readFileSync(f, "utf8")).join("\n");
+  for (const [p, whys] of Object.entries({ block: ["water", "wall", "gate", "other"], sword: ["gate"], shape: ["other"], break: ["object", "bare", "stone", "other"], stream: ["dry"], drift: ["ground"], root: ["air", "wet"], dash: ["air", "wet"], burst: ["air", "wet", "roof", "ceiling", "last"], mark: ["air", "wet", "soft"], press: ["metal", "bare", "rubble", "other"], burn: ["wet", "soft"], lamp: ["bright", "lit"], pebble: ["dry", "wet"], transfer: ["hot", "colder"], conduct: ["other", "dead", "on"], wire: ["other", "far", "under", "land", "air", "wet"], afterglow: ["other"] })) for (const w of whys) { assert.ok(powers[p].fails[w], `${p}: ${w}`); assert.ok(source.includes(`"${w}"`), `the rules never say "${w}"`); }
 });
 
 test("every sprite is complete", (t) => {

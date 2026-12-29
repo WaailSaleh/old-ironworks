@@ -44,7 +44,8 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `data/metrics.json` | Every speed, reach, timing and health number. `carry` is how much you can hold, all materials together. `enemy_light` is the gentler enemy for touch screens. `fire` inside each enemy is for a bare one where the level has `enemy_fire` |
 | `data/powers.json` | Names and instructions for the powers |
 | `data/sprites.json` | Pixel art as text. Generated: edit `tools/sprites/`, never this file |
-| `src/rules.js` | The whole game with no graphics. Runs in Node |
+| `src/rules.js` | The whole game with no graphics. Runs in Node. It builds the game, sets the order of each step, and holds what every other part calls |
+| `src/rules/` | The parts of the rules, one job each. They share `w`, and never import `src/rules.js` |
 | `src/terrain.js` | One table of every kind of ground: what it is, which power beats it, what stops you |
 | `src/cells.js` | Small helpers for the grid: the cell at a spot, its neighbours, and everything it touches that's like it |
 | `src/level.js` | Reads a level file into cells, enemies and things to study |

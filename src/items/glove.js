@@ -1,9 +1,11 @@
 // The glove: it gathers from a patch, a little at a time.
 
-export function makeGlove(w) {
+export const glove = { id: "glove", make };
+
+function make(w) {
   const { state, level, M, cellAt, gap2, grounded, didUse } = w;
 
-  const hasGlove = () => level.glove && (!level.gloveAfter || state.seen.includes(level.gloveAfter));
+  const has = () => level.glove && (!level.gloveAfter || state.seen.includes(level.gloveAfter));
   function patchAt(at) {
     const p = state.player;
     if (state.mode !== "play" || state.hand !== "glove" || !grounded(p) || p.lost || p.dash || p.leap) return null;
@@ -29,5 +31,5 @@ export function makeGlove(w) {
   }
   function leavePatches() { state.drawn = {}; }
 
-  return { hasGlove, patchAt, choices, gather, leavePatches };
+  return { has, use: patchAt, choices, gather, leavePatches };
 }

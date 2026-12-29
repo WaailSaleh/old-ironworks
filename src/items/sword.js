@@ -1,7 +1,9 @@
 // The sword: it's in your hands from the start, uses no alchemy, and has a pause of its own.
 import { clump } from "../cells.js";
 
-export function makeSword(w) {
+export const sword = { id: "sword", make };
+
+function make(w) {
   const { state, level, M, emit, gap2, hiding } = w;
 
   const foesInReach = (more = 0) => state.enemies.filter((e) => e.alive && gap2(e, state.player) <= M.sword.reach + w.stats.radius + more && w.levelWith(e.ground) && w.clearTo(e));
@@ -21,5 +23,10 @@ export function makeSword(w) {
     const at = foes.find(up) ?? (hedge && w.nearest(hedge)) ?? w.powers.afterglow.swingCharged() ?? foes[0]; return at && gap2(at, p) > 0.01 ? { x: at.x, z: at.z } : { x: p.x + p.look.x, z: p.z + p.look.z };
   }
 
-  return { swing, swingAim };
+  return {
+    has: () => true,
+    use: swing,
+    pick: swingAim,
+    things: () => [...w.foeThings(), ...level.cells.filter((c) => c.kind === "vine" && !c.broken).map((c) => w.thing(c, c.height, c.wet ? level.water - c.height : 1.5, 0.5))],
+  };
 }

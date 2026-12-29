@@ -19,8 +19,7 @@ import { makeGoals } from "./rules/goals.js";
 import { fitCounts, makeSave } from "./rules/save.js";
 import { ENEMIES, makeEnemy } from "./enemies/index.js";
 import { POWERS, familyOf, isPower, makePowers } from "./powers/index.js";
-import { makeSword } from "./items/sword.js";
-import { makeGlove } from "./items/glove.js";
+import { ITEMS, makeItems } from "./items/index.js";
 
 // ---------- content ----------
 
@@ -91,11 +90,11 @@ export function createGame({ levelData, material: studied, materials = [], metri
   state.pebbles = []; state.loose = null; // the last dry throw stays briefly within reach of a pocket
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
   // ----- the files in src/rules/ -----
-  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w), makeStudy(w), makeGoals(w), makeSave(w), makeSword(w), makeGlove(w));
+  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w), makeStudy(w), makeGoals(w), makeSave(w));
   const foes = makeEnemy(w, level.foe), kindOf = () => foes; w.kindOf = kindOf; // how an enemy behaves. A level has one kind, so for now they all get the same answer
   w.healthOf = healthOf; state.enemies = level.enemies.map(newEnemy);
-  w.powers = makePowers(w);
-  const { settle, respawn, closed, isMet, goalNow, goal, held, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, shadow, walk, toSave, isWhole, restore, canStudy, openStudy, testsLeft, runTest, startQuiz, answer, next, closeStudy, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters, hasGlove, patchAt, choices, gather, leavePatches, swing, swingAim } = w;
+  w.powers = makePowers(w); w.items = makeItems(w);
+  const { settle, respawn, closed, isMet, goalNow, goal, held, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, shadow, walk, toSave, isWhole, restore, canStudy, openStudy, testsLeft, runTest, startQuiz, answer, next, closeStudy, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters } = w;
 
   function arriveWith(c) {
     const taught = level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), unlocked = [...new Set([...(c?.unlocked ?? []), ...level.given])];
@@ -169,10 +168,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   // Tall things a pointer can be on, for the powers that care which one it is.
   const thing = (o, low, height, half) => ({ x: o.x, z: o.z, low, high: low + height, half });
   const foeThings = (test = () => true) => state.enemies.filter((e) => e.alive && !hiding(e) && test(e)).map((e) => thing(e, e.ground, 1.1, 0.6));
-  function aimable(power) {
-    if (power === "sword") return [...foeThings(), ...level.cells.filter((c) => c.kind === "vine" && !c.broken).map((c) => thing(c, c.height, c.wet ? level.water - c.height : 1.5, 0.5))];
-    return w.powers[power]?.things?.() ?? [];
-  }
+  const aimable = (id) => (w.powers[id] ?? w.items[id])?.things?.() ?? [];
   // For a thumb or the F key: use a power on whatever it makes most sense to use it on. Its pick() is told:
   //   p, near    you, and the closest enemy within reach that's worth aiming at
   //   reach      is this close enough?
@@ -200,9 +196,9 @@ export function createGame({ levelData, material: studied, materials = [], metri
   // All of it or nothing: false if you don't have that much.
   function spend(id, n = 1) { if (!whole(n) || !kinds.includes(id) || amount(id) < n) return false; state.inventory[id] -= n; return true; }
 
-  function swapHand() {
-    if (!hasGlove() || state.mode !== "play") return false;
-    state.hand = state.hand === "sword" ? "glove" : "sword";
+  function swapHand() { // to the next thing you have
+    const have = ITEMS.filter((o) => w.items[o.id].has()); if (have.length < 2 || state.mode !== "play") return false;
+    state.hand = have[(have.findIndex((o) => o.id === state.hand) + 1) % have.length].id;
     return true;
   }
 
@@ -220,14 +216,15 @@ export function createGame({ levelData, material: studied, materials = [], metri
     Object.assign(state.player, level.start, { ground: top(cellAt(level.start.x, level.start.z)), firm: { ...level.start } });
   }
 
+  const { sword, glove } = w.items;
   return {
-    atLift, hasGlove, swapHand, patchAt, choices, gather, leavePatches,
+    atLift, swapHand, swing: sword.use, swingAim: sword.pick, hasGlove: glove.has, patchAt: glove.use, choices: glove.choices, gather: glove.gather, leavePatches: glove.leavePatches,
     level, state, material, materials: kinds, metrics: M, powers: [...new Set([...material.layers.map((l) => l.power), ...level.given, ...state.unlocked])], step, target, usePower, openStudy, runTest, testsLeft, startQuiz, answer, next, closeStudy, collect, spend, goal, goalNow, toSave, cellAt, top, solid, feet, shadow, wind, closed, held: () => held(state.player), get dark() { return darkNow(); },
     ways: (cell) => waysFrom(level, M, cell, new Set(state.unlocked.filter((p) => p !== "burst" && familyOf(p) !== "charged")), false, state.inventory, carried?.reserve), // a burst isn't a jump, and nor is a wire, so whoever asks plans those themselves
     people: () => level.choosing?.peoples.find((o) => o.id === state.people)?.name ?? "",
     select(power) { if (state.unlocked.includes(power)) { state.selected = power; return true; } return false; },
     takeEvents() { const e = events; events = []; return e; },
-    layerOf, autoAim, aimable, swing, swingAim, ready, whyNot, hiding, tanked: w.powers.transfer.tanked, lineNow, talkOn, skipTalk, storyEnds, storyRead,
+    layerOf, autoAim, aimable, ready, whyNot, hiding, tanked: w.powers.transfer.tanked, lineNow, talkOn, skipTalk, storyEnds, storyRead,
     get enemyStats() { return w.stats; }, healthOf,
     lighten(on) { w.light = !!on; w.stats = on ? { ...M.enemy, ...M.enemy_light, fire: { ...M.enemy.fire, ...M.enemy_light.fire } } : M.enemy; for (const e of state.enemies) e.hp = Math.min(e.hp, healthOf(e)); },
   };

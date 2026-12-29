@@ -19,7 +19,7 @@ function make(w) {
       const source = state.swung > 0 ? null : sourceInReach().sort((a, b) => gap2(a, point) - gap2(b, point))[0], at = source && w.nearest(source), d = at && gap2(at, p);
       return source ? here("reach", { cells: [source], dir: d > 0.01 ? { x: (at.x - p.x) / d, z: (at.z - p.z) / d } : dir, at }) : no("other"); // the rest of it happens by itself
     },
-    use(t) { w.swing(t.at); },
+    use(t) { w.items.sword.use(t.at); },
     pick({ p, tries }) { const list = sourceInReach().sort((a, b) => gap2(a, p) - gap2(b, p)); return list.find((c) => tries(c).ok) ?? list[0]; },
     things: () => level.cells.filter((c) => Object.keys(GIVES).includes(c.kind)).map((c) => w.thing(c, c.height, 1.5, 0.5)),
     tick: w.fadeGlow,

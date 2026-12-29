@@ -94,6 +94,11 @@ for (const [width, height] of [[390, 780], [568, 320]]) {
     await page.locator(".talk .choices button").tap(); await tick(42,true);
     await walk([36.5,7.5]); await shot("hoist");
     assert.equal(await page.evaluate(() => game.state.mode), "won");
+    // The scripted walk takes less real time than a player needs to reach the hoist.
+    // The two buttons share a thumb position, protected against double taps for 450 ms.
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("save/mine_story")));
+    assert.deepEqual([saved.done, saved.floor, saved.player.x, saved.player.z], [true, 0, 3.5, 17.5]);
+    await page.waitForTimeout(500);
     await page.getByRole("button", {name:"Ride to the entrance"}).tap(); await floor(0);
     assert.deepEqual(await page.evaluate(() => [game.state.player.x, game.state.player.z, game.state.done]), [3.5,17.5,true]);
     await load(); await tap("#play"); await floor(0);

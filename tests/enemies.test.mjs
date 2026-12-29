@@ -68,3 +68,32 @@ test("the shared rules never check for a particular enemy", () => {
   const src = new URL("../src/", import.meta.url), files = ["rules.js", "level.js", "authoring.js", ...["rules", "powers", "items"].filter((d) => existsSync(new URL(d, src))).flatMap((d) => readdirSync(new URL(d, src)).map((f) => `${d}/${f}`))];
   for (const file of files) for (const { id } of ENEMIES) assert.ok(!new RegExp(`\\b${id}\\b`, "i").test(readFileSync(new URL(file, src), "utf8")), `src/${file} names ${id}`);
 });
+
+const wing = { sparkwing: { from: 2.5, to: 5.5, row: 1.5, gear: [1, 1] } };
+const zone = { pitcher: { zone: [1, 1, 6, 2] } };
+const variant = (settings) => open({ mole: null, powers: ["break", "press", "transfer"], ...settings });
+
+test("Break and Press still distinguish Sparkwing's metal and stone covers", () => {
+  for (const stone of [false, true]) {
+    const g = variant({ ...wing, enemy_armour: true, enemy_cover: stone }), e = g.state.enemies[0];
+    stand(g, 4.5);
+    assert.equal(g.target(stone ? "break" : "press", e).why, stone ? "stone" : "metal");
+    g.usePower(stone ? "press" : "break", e);
+    assert.deepEqual(types(g), ["wake", stone ? "uncover" : "strip"]);
+    assert.equal(e.armoured, false); assert.equal(e.phase, "stagger");
+  }
+});
+test("plain enemies give no heat, and a firing zone still requires explicit bare armour", () => {
+  for (const settings of [wing, zone]) {
+    const g = variant({ ...settings, enemy_plain: true }); stand(g, 4.5);
+    assert.equal(g.target("transfer", g.state.enemies[0]).why, "hot");
+  }
+  assert.throws(() => variant({ ...zone, enemy_armour: undefined, enemy_plain: true }), /bare firing zone/);
+});
+test("the fire settings still control flinching and pocket damage for a rail dive", () => {
+  const g = variant({ ...wing, enemy_fire: true }), e = g.state.enemies[0];
+  g.lighten(true); stand(g, 4.5); g.swing(e); assert.equal(e.phase, "wake");
+  const hp = e.hp;
+  g.state.pockets.push({ x: e.x, z: e.z, y: e.ground + 0.7, wet: false, age: 1, t: 5, lit: 0 });
+  g.step(DT); assert.equal(e.hp, hp - metrics.enemy_light.fire.pocket);
+});

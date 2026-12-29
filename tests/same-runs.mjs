@@ -297,6 +297,17 @@ const WINDING = [["wait", 30], ["chat"], ["walk", 5.5, 9.5], ["study", "conduct"
 // ---------- the list ----------
 
 const one = (id, carried = null) => ({ source: id, level: id, carried });
+// A damaged save can put armour back even where the level starts a foe bare.
+function* savedArmour(k, random, note, at, { touch }) {
+  const first = open(k, at, { random, touch }), save = first.toSave(), e = first.state.enemies[0];
+  save.floor = at.floor; save.enemies[0].armoured = true;
+  save.player = { x: e.x + 1, z: e.z, hearts: 3 };
+  const g = open(k, at, { random, touch, save: stored(k, save) }), foe = g.state.enemies[0];
+  yield g;
+  note(g.usePower("break", plain(foe))); yield g;
+  yield* wait(g, 60);
+}
+
 export function SCRIPTS(k, seeds) {
   const setup = k.data("game"), runs = [], add = (name, make, at, how) => runs.push({ name, seed: 7919 * (runs.length + 1), script: (kit, random, note) => make(kit, random, note, at, how) });
   const rooms = setup.test_rooms.filter((r) => !r.source), plans = setup.test_rooms.filter((r) => r.source), alone = ["lake", "oasis", "iron_01", ...rooms.map((r) => r.level)];
@@ -326,6 +337,11 @@ export function SCRIPTS(k, seeds) {
         const { brings = [], upper } = k.data(`levels/${source}`); add(`${source} floor ${floor} at random ${n}, ${by}`, anything, { source, level: source, floor, carried: bring(floor ? upper[floor - 1].brings ?? brings : brings) }, { touch });
       });
     }
+  }
+  // Append so every earlier recording keeps its seed.
+  for (const touch of [false, true]) for (const level of ["winding_trial", "kiln_trial"]) {
+    const plan = plans.find((p) => p.level === level);
+    add(`${level} saved armour, ${touch ? "touch" : "desktop"}`, savedArmour, { source: plan.source, level, plan, floor: level === "kiln_trial" ? 1 : 0 }, { touch });
   }
   return runs;
 }

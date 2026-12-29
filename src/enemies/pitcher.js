@@ -1,4 +1,5 @@
 // The pitcher, in a level with pitcher: { zone }. It stays put and throws embers at whoever is in its zone.
+import { opensUnder } from "./armour.js";
 import { within } from "../cells.js";
 
 export const pitcher = {
@@ -50,10 +51,10 @@ function make(w, { zone }) {
 
   return {
     step: pitch,
-    burns: () => true,
+    burns: () => !w.level.plain,
     steady: (e) => !open(e),
     guards: (e) => e.armoured || !open(e),
-    opensTo: (e, power) => (power !== "press" ? "bare" : e.phase === "recover" || "mask"),
+    opensTo: (e, power) => (power !== "press" ? opensUnder(w.level, e, power) : e.phase === "recover" || "mask"),
     uncover(e) { w.stun(e, M.pitcher.jam); w.strike(e, M.pitcher.damage); },
   };
 }

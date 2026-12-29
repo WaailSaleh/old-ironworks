@@ -1,5 +1,7 @@
 // Sparkwing, in a level with sparkwing: { from, to, row, gear }. It dives along its rail, and folds its wings at the end.
 
+import { withArmour } from "./armour.js";
+
 export const sparkwing = { id: "sparkwing", make };
 
 function make(w, lane) {
@@ -39,7 +41,7 @@ function make(w, lane) {
 
   return {
     step: dive,
-    burns: () => true, // it counts as alight, so a pocket of air goes off on it
+    ...withArmour(w),
     guards: (e, blow) => e.armoured || (!blow.plain && !blow.glow && ["windup", "charge"].includes(e.phase)), // in the air, only Afterglow or something other than your own blow gets through
   };
 }

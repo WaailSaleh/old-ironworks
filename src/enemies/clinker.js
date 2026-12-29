@@ -1,11 +1,12 @@
 // The Clinker, the enemy a level has unless it names another. It walks up to you and charges. With enemy_fire on and its armour off,
 // it breathes out gas and lights that instead.
+import { withArmour } from "./armour.js";
 import { around } from "../cells.js";
 
 export const clinker = { id: "clinker", make };
 
 function make(w) {
-  const { state, level, M, T, cellAt, top, feet, emit, gap2 } = w, bareFire = (e) => level.fire && !e.armoured;
+  const { state, level, M, T, cellAt, top, feet, emit, gap2 } = w;
 
   function stalk(e, dt) {
     const p = state.player, d = gap2(e, p), E = w.stats;
@@ -92,20 +93,13 @@ function make(w) {
 
   return {
     step: stalk,
-    health: (e) => (bareFire(e) ? w.stats.fire : w.stats).health, // breathing fire, it lasts long enough to show it, on a phone too
-    burns: () => !level.plain, // with its armour off it's burning inside
+    ...withArmour(w),
     flames: (e) => [...e.gas.filter((g) => g.burn > 0), ...(e.fire ? [e.fire] : [])], // and so is any gas it has lit
-    flinches: (e) => (level.fire ? e.phase === "steer" : ["chase", "wake"].includes(e.phase)), // with fire to show, the sword only makes it flinch in the middle of steering. Powers that stun or hold it still stop it at any time
-    opensTo: (e, power) => (!e.armoured ? "bare" : power === "press" ? level.cover || "metal" : !level.cover || "stone"), // Break takes off armour, and Press the stone it hides in
-    uncover(e) { // armour or stone, it comes off the same way: staggered for a moment, with the health of a bare one
-      e.armoured = false; w.wake(e); e.phase = "stagger"; e.t = (level.fire ? w.stats.fire : w.stats).stripped; e.hp = Math.max(e.hp, w.healthOf(e));
-    },
     flare(e, k) { // a pocket takes its gas and flame with it, all in one flash
       const S = M.powers.pocket;
       if (e.fire && w.near3({ ...e.fire, y: e.fire.y + 0.5 }, k, S.blast)) putOut(e);
       if (e.gas.some((g) => w.near3({ ...g, y: g.y + 0.5 }, k, S.blast))) { emit("flash", { at: e.gas.map((g) => ({ x: g.x, y: g.y, z: g.z })), x: k.x, z: k.z }); e.gas = []; if (e.phase !== "stagger") w.stun(e, S.stun); }
     },
-    pocketHarm: (e) => (bareFire(e) ? w.stats.fire.pocket : undefined),
     down(e) { if (e.fire) putOut(e); e.gas = []; },
   };
 }

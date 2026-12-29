@@ -11,6 +11,7 @@ import { NO_MATERIAL, parseLevel, layerFor } from "./level.js";
 import { circuit, swingPath, bridgeRun, jumpOn, waysFrom, supplied, lobs, EASY, HALF_BLOCK } from "./routes.js";
 import { makeBodies } from "./rules/bodies.js";
 import { LANDED, makePlayer } from "./rules/player.js";
+import { makeCombat } from "./rules/combat.js";
 
 // ---------- content ----------
 
@@ -81,8 +82,8 @@ export function createGame({ levelData, material: studied, materials = [], metri
   state.pebbles = []; state.loose = null; // the last dry throw stays briefly within reach of a pocket
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
   // ----- the files in src/rules/ -----
-  Object.assign(w, makeBodies(w), makePlayer(w));
-  const { inWay, settle, touching, clear, slide, over, nextCell, canSee, clearTo, seeAround, held, pace, climbNow, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, spot, shadow, walk } = w;
+  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w));
+  const { inWay, settle, touching, clear, slide, over, nextCell, canSee, clearTo, stun, stony, uncover, wake, hurt, respawn, strike, seeAround, held, pace, climbNow, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, spot, shadow, walk } = w;
 
   function arriveWith(c) {
     const taught = level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), unlocked = [...new Set([...(c?.unlocked ?? []), ...level.given])];
@@ -207,7 +208,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   // ----- moves: a dash, a leap at someone, being rooted, and breathing underwater -----
 
-  const stun = (e, t) => { if (level.pitcher && !["recover","stagger"].includes(e.phase)) return; wake(e); e.t = Math.max(t, e.phase === "stagger" ? e.t : 0); e.phase = "stagger"; };
   // Somewhere beside them that you can land, with nothing solid on the way. arc: how high you go, which a ceiling can cut short.
   function landingBy(e) {
     const p = state.player, clearSky = (c) => !c.low && !unlit(c), d = gap2(e, p), k = Math.max(0, d - 0.75) / (d || 1), to = { x: p.x + (e.x - p.x) * k, z: p.z + (e.z - p.z) * k }, cell = cellAt(to.x, to.z), r = M.player.radius, high = Math.max(feet(p), top(cell)), full = M.powers.burst.arc, arc = Math.min(full, (level.ceiling ?? Infinity) - T - high), peak = high + arc * 0.6;
@@ -277,7 +277,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
 
   // ----- press: one very hard point. It splits a plug of solid stone, or the stone an enemy hides in -----
 
-  const stony = (e) => level.cover && e.armoured;
   function aimPress(p, dir, d, foe, here, no) {
     const reach = M.powers.press.reach; let block = null;
     for (let s = 0.1; s <= Math.min(d, reach) + 0.3 && !block; s += 0.1) { const c = cellAt(p.x + dir.x * s, p.z + dir.z * s); if (solid(c)) block = c; }
@@ -287,10 +286,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
     }
     if (foe && foe.d < 1.15 && gap2(foe.e, p) <= reach + 0.6 && clearTo(foe.e)) return stony(foe.e) ? here("uncover", { cells: [cellAt(foe.e.x, foe.e.z)], foe: foe.e }) : no(foe.e.armoured ? "metal" : "bare");
     return no({ gate: "metal", crack: "rubble" }[block?.kind] ?? "other");
-  }
-  function uncover(e) { // armour or stone, it comes off the same way: staggered for a moment, with the health of a bare one
-    if (level.pitcher) { stun(e, M.pitcher.jam); strike(e, M.pitcher.damage); return; }
-    e.armoured = false; wake(e); e.phase = "stagger"; e.t = (level.fire ? w.stats.fire : w.stats).stripped; e.hp = Math.max(e.hp, healthOf(e));
   }
 
   // ----- burn: a heap of charcoal. In plain air a flame only makes it glow. A pocket going up beside it makes it blaze, and that burns charred timber -----
@@ -541,36 +536,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
     f.x = x; f.z = z; f.y = top(cellAt(x, z));
     f.under = touches(f, F.flame_radius) && (f.under || above(f, F)); // jump as it reaches you and it runs on straight underneath, whichever way you were going
     if (touches(f, F.flame_radius) && !f.under && hurt(f.dir, "heat")) putOut(e);
-  }
-  function wake(e) { if (e.phase === "sleep") { e.phase = "wake"; e.t = 0.7; emit("wake", { x: e.x, z: e.z }); } }
-  function hurt(dir, element) { // says whether it landed
-    const p = state.player;
-    if (p.hurt > 0 || p.safe > 0 || p.lost || state.mode !== "play") return false;
-    p.hearts -= 1; p.hurt = M.player.hurt_pause;
-    p.push = { x: dir.x * 6, z: dir.z * 6, t: 0.18 }; p.grab = null;
-    if (p.rooted) { p.rooted = 0; emit("loose", { x: p.x, z: p.z }); } // Root holds you against a charge, but fire burns you loose
-    emit("hurt", { x: p.x, z: p.z });
-    if (p.hearts > 0) takeIn(element);
-    if (p.hearts <= 0) { state.mode = "dead"; state.dead = 1.5; state.stats.falls += 1; emit("fell", { x: p.x, z: p.z }); }
-    return true;
-  }
-  function respawn() {
-    Object.assign(state.player, state.checkpoint, { hearts: M.player.hearts, hurt: 1.5, push: null, cast: 0, bubble: 0, breath: 1, ...LANDED(), firm: { ...state.checkpoint }, glow: null }); state.live = [];
-    state.player.ground = top(cellAt(state.player.x, state.player.z));
-    state.enemies = state.enemies.map((e) => (e.alive ? newEnemy(e.home) : e));
-    seeAround(); state.link = null;
-    state.mode = "play"; emit("respawn", { x: state.player.x, z: state.player.z });
-  }
-  function strike(e, amount, plain = false) { // the sword, a block or a move hits an enemy. plain: it isn't your own blow (a pocket, a splash, a blaze, a tank), so nothing you took in goes along with it
-    const at = { x: e.x, z: e.z }, glow = plain ? null : state.player.glow; if (glow) zap(e, glow.element, M.powers.afterglow);
-    if (!e.alive) return;
-    wake(e);
-    if (level.pitcher && !["recover","stagger"].includes(e.phase)) { emit("clang", at); return; }
-    if (e.armoured || (level.wing && !plain && !glow && ["windup","charge"].includes(e.phase))) { emit("clang", at); return; }
-    e.hp -= amount; e.flash = 0.2; emit("hit", at);
-    const fiery = level.fire; // with fire to show, the sword only makes it flinch in the middle of steering. Powers that stun or hold it still stop it at any time
-    if (fiery ? e.phase === "steer" : e.phase === "chase" || e.phase === "wake") { e.phase = "stagger"; e.t = w.stats.stagger; } // it can't be stopped mid-attack
-    if (e.hp <= 0) { if (e.fire) putOut(e); e.gas = []; e.alive = false; emit("enemy_down", at); }
   }
 
   // ----- sparks and heat: metal that's live, and what you take in -----
@@ -978,7 +943,7 @@ export function createGame({ levelData, material: studied, materials = [], metri
   }
 
   // What's left here that those files call.
-  Object.assign(w, { strike, stun });
+  Object.assign(w, { healthOf, takeIn, newEnemy, zap, putOut });
 
   if (save && isWhole(save)) restore(save); // a damaged one is left out: you start this place again, with what you carry
   releaseShutters();

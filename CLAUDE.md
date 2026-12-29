@@ -11,6 +11,7 @@ npm run level -- map my_place     # draws it with rulers, names, and the ground 
 npm run level -- play my_place    # plays a draft that isn't registered. Save the file and refresh the page
 npm start                 # play at http://127.0.0.1:8080/ (Node 22 or newer, nothing to install)
 npm test                  # rules, content and the build, about two seconds
+npm run same              # plays the rules from before the split beside the ones in src/, and names the first thing that differs. About two minutes
 npm run playthrough       # plays the whole game in a real browser: desktop, phone upright, phone sideways, and with a made-up second material. Then the test rooms in the same three layouts, then npm run screens
 npm run screens           # opens every screen at 15 sizes and checks that buttons and words fit, then tries double taps and damaged saves. Give the script a folder to keep the pictures
 npm run secrets           # looks for keys and passwords in the whole history
@@ -63,6 +64,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `src/turn.js` | Which way is which when the view is turned |
 | `src/main.js` | Loads the data, runs the loop, handles input and saving |
 | `tests/player.mjs` | A scripted player, used by both kinds of test |
+| `tests/same.mjs`, `tests/same-runs.mjs` | Compares the rules with an older commit after every step; the runs it plays on both |
 | `tests/screens.mjs`, `tests/trouble.mjs` | Measures every screen at many sizes; double taps, damaged saves, full storage and two tabs |
 | `tools/build.mjs`, `tools/smoke.mjs` | Make `dist/`, and check the live copy of it |
 | `tools/secrets.mjs`, `.githooks/` | Stop keys and passwords before they reach GitHub |
@@ -140,6 +142,7 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - Heat transfer takes two uses: the first only remembers a hot thing (`state.link`), and the second changes both ends at once (`moveHeat` in `src/rules.js`). `scald` gates need water within 3 cells and `frozen` doors need a fire, or `parseLevel` refuses the level. A cooled fire always catches again.
 - `gap` stops you at the edge, `pit` is one you fall into, and `water` is for swimming.
 - After changing movement or powers, run `SEEDS=5000 npm test`. It mashes buttons at random and then checks the level can still be finished. It has already found three ways to get stuck.
+- `npm run same` is for moving code without changing the game, so any difference is a bug. After a change that's meant to alter play it will fail. Give it a newer `--base`, or move `BASE` in `tests/same.mjs` once the change is in `main`. If you add an event, add a run that reaches it: it lists the ones that never happened.
 - With no graphics card the browser draws a few frames a second. Tests stop the loop and step time with `game.advance(1 / 60, draw)`, drawing only the frames they need.
 - Browsers block sound until the first click or key press.
 - Inside claude.ai the page can't take focus before a click, open pop-ups, start downloads or call other sites.

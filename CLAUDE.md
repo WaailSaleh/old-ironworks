@@ -150,7 +150,6 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - The view turns in quarters. The rules only know north and east, so anything that means left, right or nearer the camera belongs in `render.js`, using `right` and `near`. Walls have a height for each quarter, and the tests play part of each level turned.
 - Sprites are upright cards. `render.js` stretches them for the tilted camera and cancels the lean that perspective adds.
 - Buttons made with `onTap` act when a thumb lands. The browser still sends a click when it lifts, to whatever is there by then. `guard` in `src/dom.js` swallows it, or a button that opens a panel also presses the panel.
-- `createGame` restores a save before the rest of it has run, so anything `restore` calls has to be a `function`, not a `const`.
 - The buttons for powers are made when a level opens. To test with more powers, save and reload.
 - Save files carry `schema_version`. If you change what's saved, raise it and convert or drop old saves. A trip holds a save for each place, with its own version, which can be older than the trip's. `openPlace` brings the place up to date first and adds what you carry after, or the conversion would wipe it.
 

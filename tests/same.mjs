@@ -9,7 +9,7 @@
 //   npm run same -- --first            stop at the first difference
 //   SEEDS=20 npm run same              more random runs for each place. Normally 2
 import { execFileSync, fork } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -81,23 +81,24 @@ function race(kits, { name, seed, script }, count) {
     const note = (result) => { said[i].push(result); return result; }, heard = (f) => (...args) => { const out = f(...args); note(structuredClone(out)); return out; };
     return script({ ...k, ...Object.fromEntries(SAVING.map((f) => [f, heard(k[f])])) }, lehmer(seed), note);
   });
-  let step = 0, last = null;
+  let step = 0, last = null, other = null;
   for (; ; step++) {
     const [a, b] = turns.map((t) => { try { return t.next(); } catch (e) { return { threw: e }; } });
     const where = () => `${name}, step ${step}${last ? ` (${last.state.stats.time.toFixed(2)} s in)` : ""}`;
     if (a.threw || b.threw) return { step, wrong: a.threw?.message === b.threw?.message ? `${where()}: the script itself failed. ${a.threw.stack}` : `${where()}: ${a.threw ? `it used to fail with "${a.threw.message}"` : "it used to work"}, and now ${b.threw ? `it fails with ${b.threw.stack}` : "it works"}` };
     if (a.done !== b.done) return { step, wrong: `${where()}: one side finished before the other` };
-    if (a.done) return { step, ended: a.value };
+    if (a.done) { const wrong = last && differ(last.level, other.level, "level", new Map()); return wrong ? { step, wrong: `${where()}, at the end: ${wrong}` } : { step, ended: a.value }; }
     const wrong = compare(a.value, b.value, step, a.value !== last, said, count); if (wrong) return { step, wrong: `${where()}: ${wrong}` };
-    last = a.value; said[0].length = said[1].length = 0;
+    last = a.value; other = b.value; said[0].length = said[1].length = 0;
   }
 }
 
 // ---------- which events there are ----------
 
-// Every name the old rules could give an event: the ones written in an emit, the ones a power passes on, and the kinds of water.
+// Every name one copy of the rules could give an event: the ones written in an emit, the ones a power passes on, and the kinds of water.
 function eventNames(folder) {
-  const source = readFileSync(join(folder, "src/rules.js"), "utf8"), names = new Set(["stale", "current", "undertow"]);
+  const inside = ["rules", "enemies", "powers", "items"].map((d) => join(folder, "src", d)).filter(existsSync).flatMap((d) => readdirSync(d).map((f) => join(d, f)));
+  const source = [join(folder, "src/rules.js"), ...inside].map((f) => readFileSync(f, "utf8")).join("\n"), names = new Set(["stale", "current", "undertow"]);
   const words = (s) => { for (const [, w] of s.replace(/=== "\w+"/g, "").matchAll(/"(\w+)"/g)) names.add(w); };
   for (const [, type] of source.matchAll(/\bemit\(([^,){]*)/g)) words(type);
   for (const [, said] of source.matchAll(/\bopenAll\(\w+, ("\w+")/g)) words(said);
@@ -123,18 +124,18 @@ if (process.send) { // one of several workers: it's handed one run at a time
   process.on("exit", () => rmSync(old, { recursive: true, force: true })); process.on("SIGINT", () => process.exit(130));
   const only = given("only"), todo = SCRIPTS(await kit(old), Number(process.env.SEEDS) || 2).map((r) => r.name).filter((n) => !only || n.includes(only)), total = todo.length;
   if (!total) { console.error(`No run has "${only}" in its name.`); process.exit(2); }
-  const seen = {}, wrong = []; let steps = 0, finished = 0;
+  const seen = {}, wrong = []; let steps = 0, finished = 0, stopping = false;
   await Promise.all(Array.from({ length: Math.min(total, Math.max(1, availableParallelism() - 1)) }, () => new Promise((done, fail) => {
     const worker = fork(fileURLToPath(import.meta.url), [old, src]), next = () => (todo.length ? worker.send(todo.shift()) : (worker.disconnect(), done()));
     worker.on("message", (m) => {
       if (m.ready) return next();
       finished++; steps += m.step; for (const [k, n] of Object.entries(m.seen)) seen[k] = (seen[k] ?? 0) + n;
-      if (m.wrong) { wrong.push(m.wrong); console.log(`DIFFERENT  ${m.wrong}`); if (process.argv.includes("--first")) process.exit(1); } else console.log(`same       ${m.name}: ${m.step} steps${m.ended ? `, ${m.ended}` : ""}`);
+      if (m.wrong) { wrong.push(m.wrong); console.log(`DIFFERENT  ${m.wrong}`); if (process.argv.includes("--first")) { stopping = true; process.exit(1); } } else console.log(`same       ${m.name}: ${m.step} steps${m.ended ? `, ${m.ended}` : ""}`);
       next();
     });
-    worker.on("error", fail); worker.on("exit", (code) => { if (code) fail(new Error(`a worker stopped with code ${code}`)); });
+    worker.on("error", (e) => { if (!stopping) fail(e); }); worker.on("exit", (code, signal) => { if (code || signal) { console.error(`A worker stopped early (${signal ?? `code ${code}`}), so this proves nothing.`); process.exit(1); } });
   })));
-  const names = eventNames(old), missed = [...names].filter((n) => !seen[n]), extra = Object.keys(seen).filter((n) => !names.has(n));
+  const names = new Set([...eventNames(old), ...eventNames(src)]), missed = [...names].filter((n) => !seen[n]), extra = Object.keys(seen).filter((n) => !names.has(n));
   console.log(`\n${finished} runs, ${steps} steps, ${Math.round((Date.now() - began) / 1000)} s. ${wrong.length} came out different.`);
   console.log(`${names.size - missed.length} of ${names.size} kinds of event happened.${missed.length ? ` Never: ${missed.join(", ")}` : ""}${extra.length ? ` Not in the list: ${extra.join(", ")}` : ""}`);
   if (wrong.length || (!only && (missed.length || extra.length))) process.exitCode = 1;

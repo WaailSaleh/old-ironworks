@@ -143,7 +143,7 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - Heat transfer takes two uses: the first only remembers a hot thing (`state.link`), and the second changes both ends at once (`moveHeat` in `src/rules.js`). `scald` gates need water within 3 cells and `frozen` doors need a fire, or `parseLevel` refuses the level. A cooled fire always catches again.
 - `gap` stops you at the edge, `pit` is one you fall into, and `water` is for swimming.
 - After changing movement or powers, run `SEEDS=5000 npm test`. It mashes buttons at random and then checks the level can still be finished. It has already found three ways to get stuck.
-- `npm run same` is for moving code without changing the game, so any difference is a bug. After a change that's meant to alter play it will fail. Give it a newer `--base`, or move `BASE` in `tests/same.mjs` once the change is in `main`. If you add an event, add a run that reaches it: it lists the ones that never happened.
+- `npm run same` is for moving code without changing the game, so any difference is a bug. After a change that's meant to alter play it will fail. Give it a newer `--base`, or move `BASE` in `tests/same.mjs` once the change is in `main`. If you add an event, add a run that reaches it: a full run lists the ones that never happened, on either side.
 - With no graphics card the browser draws a few frames a second. Tests stop the loop and step time with `game.advance(1 / 60, draw)`, drawing only the frames they need.
 - Browsers block sound until the first click or key press.
 - Inside claude.ai the page can't take focus before a click, open pop-ups, start downloads or call other sites.

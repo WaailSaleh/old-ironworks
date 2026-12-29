@@ -12,7 +12,7 @@ const ALL = ["bubble", "stream", "drift", "root", "dash", "burst", "block", "sha
 const bring = (unlocked, more = {}) => ({ unlocked: [...unlocked], learned: [], selected: unlocked[0] ?? null, uses: {}, seen: [], people: null, inventory: {}, ...more });
 
 function open(k, place, { save = null, carried = place.carried ?? null, random, touch = false } = {}) {
-  const second = place.second && k.second(), source = second ? second.level : k.data(`levels/${place.source}`), levelData = k.storey(source, save ?? { floor: place.floor ?? 0 }, place.plan ?? null, place.level);
+  const second = place.second && k.second(), source = second ? second.level : k.data(`levels/${place.source}`), levelData = k.storey(source, save ?? { floor: place.floor ?? 0 }, place.plan ?? null, place.level); place.change?.(levelData);
   const material = second ? second.material : source.material ? k.data(`materials/${source.material}`) : undefined;
   const game = k.createGame({ levelData, material, materials: k.data("game").materials, metrics: k.data("metrics"), save, carried: structuredClone(carried), random });
   if (touch) game.lighten(true); return game;
@@ -193,6 +193,14 @@ function* rare(k, random, note, at, { touch }) {
     const far = foe.gas.filter((o) => o.burn > 0).at(-1), d = gap(far, foe), out = k.data("metrics").powers.pocket.blast - 0.2; Object.assign(foe, { phase: "stagger", t: 0.1 });
     g.state.pockets.push({ x: far.x + ((far.x - foe.x) / d) * out, z: far.z + ((far.z - foe.z) / d) * out, y: far.y + 0.7, wet: false, age: 1, t: 5, lit: 0 }); yield* wait(g, 60);
   }
+  { // two of them, both with gas out, when one pocket goes off: everything lights before anyone is hurt. No level has two yet
+    const g = start("iron_01", { change: (l) => { const z = l.ground.findIndex((row) => row.includes("E")), x = l.ground[z].indexOf("E"), at = l.ground[z][x + 1] === "." ? x + 1 : x - 1; l.ground[z] = l.ground[z].slice(0, at) + "E" + l.ground[z].slice(at + 1); } }), [a, b] = g.state.enemies; if (!b) throw new Error("there should be two");
+    yield g; yield* hush(g); const mid = { x: (a.x + b.x) / 2, z: a.z }, y = a.ground + 0.5;
+    for (const e of [a, b]) Object.assign(e, { armoured: false, phase: "stagger", t: 2, hp: g.healthOf({ armoured: false }) });
+    const by = near(g, a, 4, (c) => gap(c, a) > 2.5)[0]; place(g, by.x, by.z); yield* wait(g, 1);
+    for (const e of [a, b]) for (const d of [-0.3, 0.3]) e.gas.push({ x: e.x, z: e.z + d, y, age: 0, burn: 1 });
+    g.state.pockets.push({ ...mid, y, wet: false, age: 1, t: 5, lit: 0 }); yield* wait(g, 90);
+  }
   for (const element of [null, "heat", "spark"]) { // Sparkwing: hold on as it dives, then hit it on its perch, with a glow and without
     const plan = k.data("game").test_rooms.find((r) => r.level === "winding_trial"), g = open(k, { source: "winding_house", level: plan.level, plan }, { random, touch }), foe = g.state.enemies[0], p = g.state.player, lane = g.level.wing; yield g; yield* hush(g);
     place(g, 23.5, lane.row); yield* until(g, () => foe.phase === "charge"); p.rooted = 3; yield* until(g, () => foe.phase === "stagger"); yield* until(g, () => foe.phase === "windup");
@@ -210,6 +218,43 @@ function* rare(k, random, note, at, { touch }) {
     use(g, "burn", { x: 16.5, z: 10.5 }); place(g, 16.5, 10.5); yield* until(g, () => foe.phase === "flight"); place(g, 16.5, 8.55); yield* wait(g, 90);
   }
   return "all of them";
+}
+
+// ---------- saves that are damaged, or that catch you somewhere odd ----------
+
+// Each of these is done to a good save, one at a time. What's still usable has to be used, and the rest dropped, the same way as before.
+const ODD = [
+  () => {},
+  ...[null, "3", undefined, 99].map((hp) => (s) => { if (s.enemies[0]) s.enemies[0].hp = hp; }),
+  (s) => { s.enemies.push({ alive: true, armoured: true, hp: 3 }); }, (s) => { s.enemies = []; }, (s) => { s.enemies = null; }, (s) => { s.enemies = s.enemies.map((e) => ({ ...e, alive: "no", armoured: 1, burst: 1, gas: [{ x: 1 }], phase: "charge" })); },
+  ...["blocks", "bridges", "broken"].flatMap((key) => [(s) => { s[key] = [99999]; }, (s) => { delete s[key]; }]),
+  (s) => { s.player.hearts = 0; }, (s) => { s.player.x = 999; }, (s) => { s.player = null; }, (s) => { s.checkpoint = { x: "1", z: 1 }; }, (s) => { delete s.checkpoint; },
+  (s) => { s.selected = "nothing"; }, (s) => { s.unlocked = [1]; }, (s) => { delete s.seen; }, (s) => { s.uses = null; }, (s) => { s.stats = null; }, (s) => { s.stats = {}; }, (s) => { s.highest = null; }, (s) => { delete s.arrived; },
+  (s) => { s.people = 7; s.picks = ["nobody", 3]; }, (s) => { s.picks = "all"; }, (s) => { s.inventory = { iron: 500, carbon: -1, other: 2 }; }, (s) => { s.inventory = null; },
+  (s) => { s.mark = { x: null, z: 1 }; }, (s) => { s.mark = { x: 999, z: 1 }; }, (s) => { s.mark = "here"; }, (s) => { s.lit = "yes"; }, (s) => { s.lit = true; }, (s) => { s.lit = true; s.unlocked = []; s.selected = null; }, (s) => { delete s.lit; },
+  (s) => { s.hand = "glove"; s.seen = []; }, (s) => { s.hand = "spoon"; }, (s) => { delete s.drawn; },
+  (s) => { s.talk = { scene: "nobody", line: 0 }; }, (s) => { if (s.talk) s.talk.line = 99; }, (s) => { if (s.talk) delete s.talk.picked; },
+  (s) => { s.study = { name: "nothing", phase: "tests" }; }, ...["quiz", "tests", "review", "unlocked", "dancing"].map((phase) => (s) => { if (s.study) s.study.phase = phase; }),
+  (s) => { if (s.study) s.study.queue = ["nothing"]; }, (s) => { if (s.study) s.study.queue = null; }, (s) => { if (s.study) delete s.study.asked; },
+  ...[[0, 1, 2], [0, 0, 1, 2], null].map((order) => (s) => { if (s.study?.question) s.study.question.order = order; }), (s) => { if (s.study?.question) s.study.question.id = "nothing"; }, (s) => { if (s.study) s.study.question = null; },
+];
+function* damaged(k, random, note, at, { touch }) {
+  let g = open(k, at, { random, touch }), opened = 0; const saves = [], keep = () => saves.push(g.toSave()); yield g;
+  if (g.state.talk) { keep(); while (g.state.talk) { g.talkOn(g.lineNow().choices ? 0 : null); yield g; } } yield* wait(g, 40); while (g.state.talk) { g.skipTalk() || g.talkOn(g.lineNow().choices ? 0 : null); yield g; }
+  const { level, state } = g, floor = level.cells.filter((c) => c.kind === "floor" && !c.hazard && !c.gloom && !(c.roof < c.height + 3) && !c.exit);
+  for (const c of [level.gloomy[0], level.cells.find((o) => o.kind === "pit"), level.cells.find((o) => o.wet), level.cells.find((o) => o.hazard)]) if (c) { keep(); const s = saves.at(-1); Object.assign(s.player, { x: c.x, z: c.z }); s.checkpoint = { x: c.x, z: c.z }; } // caught in the dark, over a hole, in the water, or on bad ground
+  { const c = floor[Math.floor(floor.length / 2)]; keep(); Object.assign(saves.at(-1), { mark: { x: c.x, z: c.z }, blocks: [c.i] }); } // a block on your mark
+  keep(); saves.at(-1).blocks = level.cells.filter((c) => Number.isFinite(c.roof)).slice(0, 3).map((c) => c.i); // blocks under a roof
+  keep(); Object.assign(saves.at(-1), { hand: "glove", drawn: Object.fromEntries(level.patches.map((p) => [p.id, Object.fromEntries(Object.keys(p.stock).map((id) => [id, 9999]))])) }); // more than a patch has
+  const lesson = level.studies.find((o) => !state.unlocked.includes(o.layer.power));
+  if (lesson) {
+    const by = floor.filter((c) => gap(c, lesson) < 1.6).sort((a, b) => gap(a, lesson) - gap(b, lesson)).find((c) => Math.abs(g.top(c) - g.top(g.cellAt(lesson.x, lesson.z))) < 0.6);
+    if (by) { place(g, by.x, by.z); yield* wait(g, 2); if (state.mode === "play" && note(g.openStudy())) { yield g; for (const t of g.testsLeft()) { g.runTest(t.test); yield g; } keep(); g.startQuiz(); yield g; keep(); g.answer((state.study.question.right + 1) % 4); yield g; keep(); g.next(); yield g; keep(); } }
+  }
+  for (const save of saves) for (const harm of ODD) {
+    const s = structuredClone(save); harm(s); const read = k.readSave(JSON.stringify(s), save.level); g = open(k, at, { save: read, random, touch }); opened++; yield g; yield* wait(g, 2, { x: 1, z: 0 });
+  }
+  return `${opened} opened`;
 }
 
 // ---------- the two buildings, floor by floor ----------
@@ -252,6 +297,7 @@ export function SCRIPTS(k, seeds) {
     add(`iron_01 played without dodging, ${by}`, scripted, one("iron_01"), { touch, dodge: false, seconds: 200 });
     add(`a second material, ${by}`, scripted, { second: true, level: "testglass_01" }, { touch, missFirst: 2 });
     for (const plan of plans) if (plan.level.endsWith("_story")) add(`${plan.source} toured, ${by}`, tour, { source: plan.source, level: plan.level, plan }, { touch, route: plan.source === "kiln" ? KILN : WINDING });
+    for (const id of ["lake", "oasis", "iron_01", "sodium_room", "carbon_room", "glove_room"]) add(`${id} from damaged saves, ${by}`, damaged, one(id, bring(id === "iron_01" || id === "oasis" ? ["block"] : ALL, { inventory: { iron: 3 } })), { touch });
     add(`rare things, ${by}`, rare, null, { touch });
     for (let n = 1; n <= seeds; n++) {
       for (const bare of [false, true]) for (const id of ["iron_01", "power_room", "element_room", "carbon_room", "sodium_room", "copper_room"]) add(`${id} duel${bare ? ", no armour" : ""} ${n}, ${by}`, duel, one(id, bring(ALL, { inventory: { iron: 3 } })), { touch, bare });

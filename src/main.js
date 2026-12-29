@@ -1,6 +1,7 @@
 import { storey, packFloor, ride } from "./storeys.js";
 // Loads the data, keeps the trip and its saves, runs the loop, and passes messages between the rules, the view, the interface and the sound.
 import { createGame, checkMaterial, checkLevel, parseLevel, readSave, NO_MATERIAL } from "./rules.js";
+import { expandLevel } from "./authoring.js";
 import { newJourney, readJourney, fromOldSave, keepPlace, openPlace, startOver, showPlaces } from "./journey.js";
 import { createView } from "./render.js";
 import { createUI } from "./ui.js";
@@ -30,7 +31,8 @@ async function load(name) {
   if (!loaded.has(name)) {
     const r = await fetch(new URL(`../data/${name}.json`, import.meta.url));
     if (!r.ok) throw new Error(`data/${name}.json didn't load (${r.status})`);
-    loaded.set(name, await r.json());
+    const data = await r.json();
+    loaded.set(name, /^(levels|scenes)\//.test(name) ? expandLevel(data, await load("shared")) : data); // from the way it was written to the way the game reads it
   }
   return loaded.get(name);
 }

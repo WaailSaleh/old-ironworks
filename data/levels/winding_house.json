@@ -3,73 +3,45 @@
   "id": "winding_house",
   "title": "The winding house",
   "intro": "Follow the sound of the hand winch.",
-  "material": "copper",
-  "glove": true,
-  "holds": ["iron"],
-  "legend": {"#":"wall",".":"floor",",":"moss","P":"player","X":"exit","E":"enemy","K":"coil","D":"door","M":"motor","=":"rail","o":"pit","n":"nugget","b":"drawbench","j":"joint","F":"fire","G":"gate","w":"water","~":"gap","h":"hollow","s":"plug","t":"timber","r":"brittle","f":"frozen","g":"gust","q":"quicksand"},
   "deck": "1 · Receiving dock",
-  "practice": ["Northwest pool · Make a Bubble, Dash through the water and use Slow fall to sink.","South stores · Break the gate, raise a Block and Shape a crossing over the channel.","Main rail · Conduct from stone. Try Root against the dive."],
+  "material": "copper",
   "lesson": "conduct",
-  "brings": ["bubble","stream","drift","root","dash","burst","block","shape","break"],
-  "height_unit": 0.5,
   "look": "foundry",
+  "brings": ["bubble", "stream", "drift", "root", "dash", "burst", "block", "shape", "break"],
+  "holds": ["iron"],
+  "glove": true,
   "enemy_armour": false,
+  "height_unit": 0.5,
   "water_level": 1.7,
-  "people": [
-    {"who":"crew","x":30.9,"z":14.86,"flip":false}
-  ],
-  "props": [
-    {"kind":"worksLamp","x":2.5,"z":6.6},
-    {"kind":"worksLamp","x":11.5,"z":6.6},
-    {"kind":"worksLamp","x":23.5,"z":6.6},
-    {"kind":"worksLamp","x":32.5,"z":6.6},
-    {"kind":"worksWindow","x":3.5,"z":1.04},
-    {"kind":"worksWindow","x":14.5,"z":1.04},
-    {"kind":"worksWindow","x":22.5,"z":1.04},
-    {"kind":"worksWindow","x":30.5,"z":1.04},
-    {"kind":"crate","x":2.5,"z":14.5},
-    {"kind":"crate","x":8.5,"z":2.5},
-    {"kind":"crate","x":26.5,"z":16.5},
-    {"kind":"crate","x":32.5,"z":2.5},
-    {"kind":"flywheel","x":15.45,"z":6.83,"motor":[16,7]},
-    {"kind":"flywheel","x":27.7,"z":7.15,"motor":[28,9]},
-    {"kind":"worksBench","x":6.5,"z":2.7},
-    {"kind":"cargo","x":5.8,"z":15.5},
-    {"kind":"cargo","x":13.6,"z":2.01},
-    {"kind":"cargo","x":31.3,"z":15.6},
-    {"kind":"cargo","x":21.4,"z":2.45},
-    {"kind":"manifold","x":1.6,"z":7.4},
-    {"kind":"manifold","x":19.5,"z":1.4},
-    {"kind":"dockFlag","x":8.18,"z":8.2},
-    {"kind":"dockFlag","x":29.6,"z":8.1},
-    {"kind":"kettle","x":29.85,"z":14.8},
-    {"kind":"cage","x":31.5,"z":9.5,"up":true}
-  ],
-  "scenes": [
-    {"id":"winding_house.docks","when":"arrive","camera":{"x":4,"y":2.65,"z":9,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"text":"High above the lake, a winch groans. Someone is hauling a cage up by hand."},{"who":"crew","text":"Nura’s on the roof. Wake the motor on the long rail. Keep your boots off the metal."},{"text":"Help shows a floor plan and the crew’s log. You can come back for anything you miss."}],"place":"headframe"},
-    {"id":"winding_house.sluice","when":"by:6.5,3.5,1.65","lines":[{"text":"A tin of dry matches floats in a lunch pail. Someone has sealed the lid with candle wax."},{"text":"Under it is a map of a service road. The crew have marked every bend where the lamps went out."}],"find":"1 · Flooded office"},
-    {"id":"winding_house.manifest","when":"by:5.5,15.5,1.65","camera":{"x":5.5,"y":2.65,"z":15.5,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"text":"Today’s manifest lists eight wagons of ore. Under passengers, someone has written twelve names."},{"text":"A red line cuts through every one."}],"find":"1 · Bonded stores"},
-    {"id":"winding_house.apron","when":"by:13.5,3.5,1.65","camera":{"x":13.5,"y":2.65,"z":3.5,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"text":"Each pocket holds a bolt, a nut and a second nut. A stitched label reads, “One to lose.”"}],"find":"1 · Rigger’s apron"},
-    {"id":"winding_house.cot","when":"by:30.5,15.5,1.65","camera":{"x":30.5,"y":2.65,"z":15.5,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"who":"crew","text":"The third kettle’s for the crew across the shaft. They send it back full of hot rivets."},{"who":"crew","text":"I’ve learnt to check before I pour."}],"find":"1 · Night kitchen"}
-  ],
-  "patches": [
-    {"id":"slag","name":"Ore bin","area":[12,3,13,3],"stock":{"iron":6}},
-    {"id":"filings","name":"Ore bin","area":[20,15,21,15],"stock":{"copper":6}}
-  ],
-  "hooks": [],
-  "roofs": [],
-  "lifts": [
-    {"to":1,"up":true,"label":"Ride to floor 2","by":[31.5,9.5,1.45],"land":[31.5,9.5]}
-  ],
-  "puddles": [],
-  "dark_areas": [],
-  "sparkwing": {"from":19.5,"to":27.5,"row":9.5,"gear":[28,9]},
   "exit_needs": "open:16,9",
-  "goals": [
-    {"until":"power:conduct","text":"Study the nugget by the striped post.","mark":[5,8]},
-    {"until":"open:16,9","text":"Conduct on the long rail. Stand clear.","mark":[12,7]},
-    {"until":"exit","text":"Pass the rail. Take the east lift.","mark":[31,9]}
-  ],
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    ",": "moss",
+    "P": "player",
+    "X": "exit",
+    "E": "enemy",
+    "K": "coil",
+    "D": "door",
+    "M": "motor",
+    "=": "rail",
+    "o": "pit",
+    "n": "nugget",
+    "b": "drawbench",
+    "j": "joint",
+    "F": "fire",
+    "G": "gate",
+    "w": "water",
+    "~": "gap",
+    "h": "hollow",
+    "s": "plug",
+    "t": "timber",
+    "r": "brittle",
+    "f": "frozen",
+    "g": "gust",
+    "q": "quicksand"
+  },
+  "heights": { "*": 4, "wall": 7, "water": 1 },
   "ground": [
     "###################################",
     "#wwwww...#......#........#........#",
@@ -91,257 +63,455 @@
     "#........#.~~...#........#........#",
     "###################################"
   ],
-  "height": [
-    "77777777777777777777777777777777777",
-    "71111144474444447444444447444444447",
-    "71111144474444447444444447444444447",
-    "71111144474444447444444447444444447",
-    "71111144474444447444444447444444447",
-    "74444444474444447444444447444444447",
-    "77774447777774477777744777744477777",
-    "74444444444444444444444444444444447",
-    "74444444444444444444444444444444447",
-    "74444444444444444444444444444444447",
-    "74444444444444444444444444444444447",
-    "74444444444444447444444444444444447",
-    "77774447777774477777744777744477777",
-    "74444444474444447444444447444444447",
-    "74444444474444447444444447444444447",
-    "74444444474444447444444447444444447",
-    "74444444474444447444444447444444447",
-    "74444444474444447444444447444444447",
-    "77777777777777777777777777777777777"
-  ],
-  "lines": {"wake":"Sparkwing. Step off the marked rail.","enemy_down":"The wings fold. The rail goes quiet.","empty":"Stand near the flecks by an ore bin.","glove":"Gather from a flecked patch.","sword":"Sword ready. Swing when you are close.","taken":"Took {count} {name}. Bag space left: {left}.","full":"Your bag is full. Nothing was taken.","rescued":"Back on solid ground.","closed":"Check the next job in Help.","clang":"Wait for the wings to fold, then swing.","landed":"Wings folded. Strike now.","wings":"Wings up. Leave the rail.","railDive":"Stay off the rail.","started":"The gear catches. The gate opens.","blown":"Root yourself against the draught.","swallowed":"You slipped back to firm ground."},
-  "gathering": {"labels":{"silicon":"Sand"},"hint":"The glove separates silicon from sand.","bag":"Bag","back":"Back","take":"Take","fits":"fits","gone":"Taken","full":"Bag full","choose":"Choose a material","refill":"Return to the title and re-enter to refill this patch.","swap":"Switch to","action":"Gather","blade":"Swing","tool":"Glove","weapon":"Sword","keys":"Move with the stick or WASD. All shows your powers. Use the prompt or E at a lift. Open Help for the floor log."},
-  "end": {"title":"One turn","label":"At the pump","proved":"The drum is in place. The socket is still dark. Nura’s crew still need a road home."},
-  "upper": [
-{
-  "deck": "2 · Chain hall",
-  "practice": ["Middle hook · Stand by the striped curb and use Wire. Try the outer hooks too.","Southwest shaft · Mark a safe spot before dropping in. Mark again to return.","North press · Try Press on the plug. Try Burn and Bubble beside the timber in the southeast."],
-  "lesson": "wire",
-  "brings": ["bubble","stream","drift","root","dash","burst","block","shape","break","conduct"],
-  "height_unit": 0.5,
-  "look": "gantry",
-  "enemy_armour": false,
-  "water_level": 1.7,
-  "people": [],
-  "props": [
-    {"kind":"worksLamp","x":2.5,"z":6.6},
-    {"kind":"worksLamp","x":11.5,"z":6.6},
-    {"kind":"worksLamp","x":23.5,"z":6.6},
-    {"kind":"worksLamp","x":32.5,"z":6.6},
-    {"kind":"worksWindow","x":3.5,"z":1.04},
-    {"kind":"worksWindow","x":14.5,"z":1.04},
-    {"kind":"worksWindow","x":22.5,"z":1.04},
-    {"kind":"worksWindow","x":30.5,"z":1.04},
-    {"kind":"crate","x":2.5,"z":14.5},
-    {"kind":"crate","x":8.5,"z":2.5},
-    {"kind":"crate","x":26.5,"z":16.5},
-    {"kind":"crate","x":32.5,"z":2.5},
-    {"kind":"manifold","x":30.1,"z":2.2},
-    {"kind":"cargo","x":27.8,"z":2.7},
-    {"kind":"worksBench","x":5.5,"z":2.7},
-    {"kind":"swingSign","x":21.9,"z":8.15},
-    {"kind":"swingSign","x":11.12,"z":8.15},
-    {"kind":"toolRoll","taken":"winding_house.roll","x":4.7,"z":15.2},
-    {"kind":"worksBench","x":31.7,"z":14.3},
-    {"kind":"cage","x":31.5,"z":9.5,"up":false},
-    {"kind":"cage","x":3.5,"z":9.5,"up":true},
-    {"kind":"cargo","x":23,"z":14.4},
-    {"kind":"manifold","x":2.2,"z":2.2},
-    {"kind":"manifold","x":10,"z":16.7}
-  ],
-  "scenes": [
-    {"id":"winding_house.chains","when":"arrive","camera":{"x":24,"y":3,"z":9.5,"far":20,"tilt":37,"upright":{"far":27}},"lines":[{"text":"The lift judders to a halt. Far below, a teaspoon clinks against a cup."},{"text":"The hooks span the shaft. Take the middle one for the west cage. There’s a safety curb at the edge."}]},
-    {"id":"winding_house.roll","when":"by:4.5,15.5,1.65","camera":{"x":4.5,"y":2.65,"z":15.5,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"text":"A roll of spanners lies under the chain. One has a strip of bright cloth round the handle."},{"text":"You tuck the roll under your belt. Use Mark again to climb out."}],"find":"2 · Lost tool roll"},
-    {"id":"winding_house.bunk","when":"by:5.5,3.5,1.65","camera":{"x":5.5,"y":2.65,"z":3.5,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"text":"A hammock made from two coats sways above the floor. Someone has chalked a tiny bell on the wall."}],"find":"2 · Hammock loft"},
-    {"id":"winding_house.press","when":"by:23.5,3.5,1.65","camera":{"x":23.5,"y":2.65,"z":3.5,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"text":"A gust rattles the punched metal. The holes spell out a name. Mina."}],"find":"2 · Rivet press"},
-    {"id":"winding_house.locker","when":"by:31.5,15.5,1.65","camera":{"x":31.5,"y":2.65,"z":15.5,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"text":"An apprentice has saved every practice joint. The first is a black lump. The last is almost invisible."}],"find":"2 · Sealed locker"}
-  ],
-  "patches": [
-    {"id":"coal","name":"Ore bin","area":[7,3,8,3],"stock":{"carbon":6}},
-    {"id":"wire","name":"Ore bin","area":[27,4,28,4],"stock":{"copper":6}}
-  ],
-  "hooks": [
-    {"at":[16,9],"height":3.9},
-    {"at":[16,3],"height":4},
-    {"at":[16,15],"height":4}
-  ],
-  "roofs": [
-    {"area":[9,1,23,17],"at":4.2}
-  ],
-  "lifts": [
-    {"to":0,"up":false,"label":"Back to floor 1","by":[31.5,9.5,1.45],"land":[31.5,9.5]},
-    {"to":2,"up":true,"label":"Ride to floor 3","by":[3.5,9.5,1.45],"land":[3.5,9.5]}
-  ],
-  "puddles": [],
-  "dark_areas": [],
-  "sparkwing": null,
-  "goals": [
-    {"until":"power:wire","text":"Study the drawbench west of the lift.","mark":[27,8]},
-    {"until":"been:1,1,11,17","text":"Wire from the lip to the far side.","mark":[16,9]},
-    {"until":"exit","text":"Take the west cage to the roof.","mark":[3,9]}
-  ],
-  "ground": [
-    "###################################",
-    "#........#..ooooooooo....#........#",
-    "#........#..ooooooooo....#s.......#",
-    "#........#..oooooooooggg..s.......#",
-    "#........#..ooooooooo....#s.......#",
-    "#........#..ooooooooo....#........#",
-    "####...##############..####...#####",
-    "#...........ooooooooo.............#",
-    "#...........~ooooooo~......b......#",
-    "#..X........~ooooooo~..........P..#",
-    "#...........~ooooooo~.............#",
-    "#...........ooooooooo.............#",
-    "##.#....#############..####..####.#",
-    "#..hhhh..#..ooooooooo....#..Ft....#",
-    "#..hhhh..#..ooooooooo....#...t....#",
-    "#..hhhh..#..ooooooooo....#...t....#",
-    "#..hhhh..#..ooooooooo....#...#....#",
-    "#........#..ooooooooo....#...#....#",
-    "###################################"
-  ],
-  "height": [
-    "77777777777777777777777777777777777",
-    "74444444474444444444444447444444447",
-    "74444444474444444444444447444444447",
-    "74444444474444444444444444444444447",
-    "74444444474444444444444447444444447",
-    "74444444474444444444444447444444447",
-    "77774447777777777777744777744477777",
-    "74444444444444444444444444444444447",
-    "74444444444444444444444444444444447",
-    "74444444444444444444444444444444447",
-    "74444444444444444444444444444444447",
-    "74444444444444444444444444444444447",
-    "77474444777777777777744777744777747",
-    "74444444474444444444444447444444447",
-    "74444444474444444444444447444444447",
-    "74444444474444444444444447444444447",
-    "74444444474444444444444447444744447",
-    "74444444474444444444444447444744447",
-    "77777777777777777777777777777777777"
-  ]
+  "spots": {
+    "rigger": [30.9, 14.86],
+    "lift_on": [31.5, 9.5],
+    "sluice": [6.5, 3.5],
+    "manifest": [5.5, 15.5],
+    "apron": [13.5, 3.5],
+    "cot": [30.5, 15.5]
   },
-{
-  "deck": "3 · Roof workshop",
-  "practice": ["West coil · Swing by the spark, then strike the motor before Afterglow fades.","Northwest · Transfer heat from the flame to the ice. Use a Pebble on the wet floor south of the coil, then light your Lamp.","East yard · Dash into the wind or use Burst to rise above it."],
-  "lesson": "afterglow",
-  "brings": ["bubble","stream","drift","root","dash","burst","block","shape","break","conduct","wire"],
-  "height_unit": 0.5,
-  "look": "sunset",
-  "enemy_armour": false,
-  "water_level": 1.7,
-  "people": [
-    {"who":"nura","x":23.8,"z":8.35,"flip":true},
-    {"who":"crew","x":30.45,"z":3.63,"flip":false}
+  "shots": { "close": { "y": 2.65, "far": 13, "tilt": 29, "upright": { "far": 17.68 } } },
+  "lifts": [
+    { "to": 1, "up": true, "label": "Ride to floor 2", "by": ["lift_on", 1.45] }
   ],
-  "props": [
-    {"kind":"worksLamp","x":2.5,"z":6.6},
-    {"kind":"worksLamp","x":11.5,"z":6.6},
-    {"kind":"worksLamp","x":23.5,"z":6.6},
-    {"kind":"worksLamp","x":32.5,"z":6.6},
-    {"kind":"worksWindow","x":3.5,"z":1.04},
-    {"kind":"worksWindow","x":14.5,"z":1.04},
-    {"kind":"worksWindow","x":22.5,"z":1.04},
-    {"kind":"worksWindow","x":30.5,"z":1.04},
-    {"kind":"crate","x":2.5,"z":14.5},
-    {"kind":"crate","x":8.5,"z":2.5},
-    {"kind":"crate","x":26.5,"z":16.5},
-    {"kind":"crate","x":32.5,"z":2.5},
-    {"kind":"flywheel","x":20.3,"z":7.46,"motor":[17,8]},
-    {"kind":"winder","taken":"winding_house.handover","x":25.7,"z":7.8},
-    {"kind":"worksBench","x":22.4,"z":7.1},
-    {"kind":"kettle","x":29.3,"z":3.5},
-    {"kind":"cargo","x":13.2,"z":15.5},
-    {"kind":"manifold","x":5.6,"z":2.4},
-    {"kind":"flywheel","x":31,"z":13.4,"motor":[33,14]},
-    {"kind":"dockFlag","x":30.5,"z":8.2},
-    {"kind":"cage","x":3.5,"z":9.5,"up":false},
-    {"kind":"cargo","x":7.4,"z":16.4},
-    {"kind":"worksBench","x":13.4,"z":3},
-    {"kind":"worksLamp","x":26.7,"z":10.9}
+  "people": [
+    { "who": "crew", "at": "rigger", "flip": false }
+  ],
+  "goals": [
+    { "until": "power:conduct", "text": "Study the nugget by the striped post.", "mark": [5, 8] },
+    { "until": "open:16,9", "text": "Conduct on the long rail. Stand clear.", "mark": [12, 7] },
+    { "until": "exit", "text": "Pass the rail. Take the east lift.", "mark": "lift_on" }
   ],
   "scenes": [
-    {"id":"winding_house.roof","when":"arrive","camera":{"x":8,"y":3,"z":9,"far":17,"tilt":32,"upright":{"far":24}},"lines":[{"text":"The lake shines between the girders. A voice counts the turns of the winch."},{"who":"nura","text":"Four more turns. Rest your hands. I’ll take the next four."}]},
-    {"id":"winding_house.nura","when":"by:23.8,8.35,2.15","camera":{"x":23.8,"y":2.7,"z":8.5,"far":14,"tilt":33,"upright":{"far":18.2}},"lines":[{"who":"nura","text":"You came up both cages? Good. Put your shoulder here a moment."},{"text":"You take the weight. Nura unwinds a rag from her palm. It matches the one on Mina’s bell."},{"who":"nura","text":"She still rings it? I stand out on the rail every evening. The wind eats the sound."},{"who":"nura","text":"Take our spare drum. Leave the red pin in the hand winch. It’s the only way the night crew get up."}]},
-    {"id":"winding_house.tools","when":"by:23.8,8.35,2.3","needs":["seen:winding_house.nura","seen:winding_house.roll"],"camera":{"x":23.8,"y":2.65,"z":8.5,"far":13,"tilt":30,"upright":{"far":17}},"lines":[{"text":"You unfold the tool roll. Nura runs her thumb over the strip of cloth."},{"who":"nura","text":"Mina tied that on so I’d know which spanner was mine. Listen."},{"text":"Two bright taps on the rail. The riggers stop to listen.","cue":"spanner"},{"who":"nura","text":"That’s how she knows I’m here."}]},
-    {"id":"winding_house.handover","when":"by:26.55,8.35,1.45","camera":{"x":26,"y":2.65,"z":8,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"text":"The red pin holds the loaded cable. A brass catch holds the spare.","choices":["Lift the brass catch."]},{"text":"The spare rolls into your hands. The crew’s cage keeps climbing.","cue":"woodKnock"},{"who":"nura","text":"Tell Mina I’m listening too."}],"needs":["seen:winding_house.nura"]},
-    {"id":"winding_house.return","when":"by:31.85,9.5,1.5","camera":{"x":31,"y":2.65,"z":9,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"text":"Back at the oasis, Mina fits the rope round the drum. She pulls with both hands."},{"text":"The wheel makes one full turn. A dry click. Then it stops.","cue":"woodKnock"},{"who":"mina","text":"It moved. Did you see? It’s never done that before."},{"who":"mina","text":"When there’s water, do you think she’ll hear it?","variants":[{"seen":"kiln.fit","text":"The filter’s ready too. If we find power, do you think she’ll hear it?"}]}],"place":"first_turn","needs":["seen:winding_house.handover"]},
-    {"id":"winding_house.ice","when":"by:5.5,3.5,1.65","camera":{"x":5.5,"y":2.65,"z":3.5,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"text":"Ice has sealed a pair of small brass bells into the wall. One is missing its clapper."}],"find":"3 · Frost room"},
-    {"id":"winding_house.lamp","when":"by:13.5,15.5,1.65","camera":{"x":13.5,"y":2.65,"z":15.5,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"text":"The old lamp schedule lists six stops between here and the oasis. All six are crossed out."}],"find":"3 · Lamplighter’s safe"},
-    {"id":"winding_house.tea","when":"by:30.5,3.5,1.65","camera":{"x":30.5,"y":2.65,"z":3.5,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"who":"crew","text":"We made a little game of guessing who’d come for us."},{"who":"crew","text":"I had my money on the girl with the bell."}],"find":"3 · Tea on the roof"},
-    {"id":"winding_house.signal","when":"by:30.5,15.5,1.65","camera":{"x":30.5,"y":2.65,"z":15.5,"far":13,"tilt":29,"upright":{"far":17.68}},"lines":[{"text":"From here you can see the road dip into shadow. There’s a broken lantern at each bend."}],"find":"3 · Signal balcony"}
+    {
+      "id": "winding_house.docks",
+      "when": "arrive",
+      "camera": { "x": 4, "z": 9, "shot": "close" },
+      "lines": [
+        { "text": "High above the lake, a winch groans. Someone is hauling a cage up by hand." },
+        { "who": "crew", "text": "Nura’s on the roof. Wake the motor on the long rail. Keep your boots off the metal." },
+        { "text": "Help shows a floor plan and the crew’s log. You can come back for anything you miss." }
+      ],
+      "place": "headframe"
+    },
+    {
+      "id": "winding_house.sluice",
+      "when": "by:sluice,1.65",
+      "lines": [
+        { "text": "A tin of dry matches floats in a lunch pail. Someone has sealed the lid with candle wax." },
+        { "text": "Under it is a map of a service road. The crew have marked every bend where the lamps went out." }
+      ],
+      "find": "1 · Flooded office"
+    },
+    {
+      "id": "winding_house.manifest",
+      "when": "by:manifest,1.65",
+      "camera": { "on": "manifest", "shot": "close" },
+      "lines": [{ "text": "Today’s manifest lists eight wagons of ore. Under passengers, someone has written twelve names." }, { "text": "A red line cuts through every one." }],
+      "find": "1 · Bonded stores"
+    },
+    {
+      "id": "winding_house.apron",
+      "when": "by:apron,1.65",
+      "camera": { "on": "apron", "shot": "close" },
+      "lines": [{ "text": "Each pocket holds a bolt, a nut and a second nut. A stitched label reads, “One to lose.”" }],
+      "find": "1 · Rigger’s apron"
+    },
+    {
+      "id": "winding_house.cot",
+      "when": "by:cot,1.65",
+      "camera": { "on": "cot", "shot": "close" },
+      "lines": [
+        { "who": "crew", "text": "The third kettle’s for the crew across the shaft. They send it back full of hot rivets." },
+        { "who": "crew", "text": "I’ve learnt to check before I pour." }
+      ],
+      "find": "1 · Night kitchen"
+    }
+  ],
+  "practice": [
+    "Northwest pool · Make a Bubble, Dash through the water and use Slow fall to sink.",
+    "South stores · Break the gate, raise a Block and Shape a crossing over the channel.",
+    "Main rail · Conduct from stone. Try Root against the dive."
+  ],
+  "props": [
+    { "kind": "worksLamp", "x": 2.5, "z": 6.6 },
+    { "kind": "worksLamp", "x": 11.5, "z": 6.6 },
+    { "kind": "worksLamp", "x": 23.5, "z": 6.6 },
+    { "kind": "worksLamp", "x": 32.5, "z": 6.6 },
+    { "kind": "worksWindow", "x": 3.5, "z": 1.04 },
+    { "kind": "worksWindow", "x": 14.5, "z": 1.04 },
+    { "kind": "worksWindow", "x": 22.5, "z": 1.04 },
+    { "kind": "worksWindow", "x": 30.5, "z": 1.04 },
+    { "kind": "crate", "x": 2.5, "z": 14.5 },
+    { "kind": "crate", "x": 8.5, "z": 2.5 },
+    { "kind": "crate", "x": 26.5, "z": 16.5 },
+    { "kind": "crate", "x": 32.5, "z": 2.5 },
+    { "kind": "flywheel", "x": 15.45, "z": 6.83, "motor": [16, 7] },
+    { "kind": "flywheel", "x": 27.7, "z": 7.15, "motor": [28, 9] },
+    { "kind": "worksBench", "x": 6.5, "z": 2.7 },
+    { "kind": "cargo", "x": 5.8, "z": 15.5 },
+    { "kind": "cargo", "x": 13.6, "z": 2.01 },
+    { "kind": "cargo", "x": 31.3, "z": 15.6 },
+    { "kind": "cargo", "x": 21.4, "z": 2.45 },
+    { "kind": "manifold", "x": 1.6, "z": 7.4 },
+    { "kind": "manifold", "x": 19.5, "z": 1.4 },
+    { "kind": "dockFlag", "x": 8.18, "z": 8.2 },
+    { "kind": "dockFlag", "x": 29.6, "z": 8.1 },
+    { "kind": "kettle", "x": 29.85, "z": 14.8 },
+    { "kind": "cage", "at": "lift_on", "up": true }
   ],
   "patches": [
-    {"id":"brine","name":"Ore bin","area":[11,15,12,15],"stock":{"sodium":6}},
-    {"id":"offcut","name":"Ore bin","area":[19,4,20,4],"stock":{"copper":6}}
+    { "id": "slag", "name": "Ore bin", "area": [12, 3, 13, 3], "stock": { "iron": 6 } },
+    { "id": "filings", "name": "Ore bin", "area": [20, 15, 21, 15], "stock": { "copper": 6 } }
   ],
   "hooks": [],
   "roofs": [],
-  "lifts": [
-    {"to":1,"up":false,"label":"Back to floor 2","by":[3.5,9.5,1.45],"land":[3.5,9.5]}
-  ],
-  "puddles": [
-    [12,11,14,11]
-  ],
-  "dark_areas": [
-    [10,13,16,17]
-  ],
-  "sparkwing": null,
-  "exit_needs": "seen:winding_house.return",
-  "goals": [
-    {"until":"power:afterglow","text":"Study the joint on the roof bench.","mark":[6,8]},
-    {"until":"open:17,9","text":"Swing at the coil, then at the motor.","mark":[9,8]},
-    {"until":"seen:winding_house.nura","text":"Talk to Nura by the winch.","mark":[23,8]},
-    {"until":"seen:winding_house.handover","text":"Release the spare drum at the winch.","mark":[26,8]},
-    {"until":"exit","text":"Explore the roof or take the east exit.","mark":[32,9]}
-  ],
-  "ground": [
-    "###################################",
-    "#........#.......#.......#........#",
-    "#........#.......#.......#........#",
-    "#........#.......#.......#...,,...#",
-    "#........#.......#.......#...,,...#",
-    "#..F.....#.......#.......#........#",
-    "####fff######..######..####...#####",
-    "#................#................#",
-    "#.....j..K.......M................#",
-    "#..P.............D..............X.#",
-    "#................D................#",
-    "#................#................#",
-    "####...######rr######..####...#####",
-    "#........#.......#....gg.#........#",
-    "#........#.......#....gg.#.K=====M#",
-    "#........#.......#....gg.#........#",
-    "#........#.......#....gg.#........#",
-    "#........#.......#.......#........#",
-    "###################################"
-  ],
-  "height": [
-    "77777777777777777777777777777777777",
-    "74444444474444444744444447444444447",
-    "74444444474444444744444447444444447",
-    "74444444474444444744444447444444447",
-    "74444444474444444744444447444444447",
-    "74444444474444444744444447444444447",
-    "77774447777774477777744777744477777",
-    "74444444444444444744444444444444447",
-    "74444444444444444444444444444444447",
-    "74444444444444444444444444444444447",
-    "74444444444444444444444444444444447",
-    "74444444444444444744444444444444447",
-    "77774447777774477777744777744477777",
-    "74444444474444444744444447444444447",
-    "74444444474444444744444447444444447",
-    "74444444474444444744444447444444447",
-    "74444444474444444744444447444444447",
-    "74444444474444444744444447444444447",
-    "77777777777777777777777777777777777"
+  "puddles": [],
+  "dark_areas": [],
+  "sparkwing": { "from": 19.5, "to": 27.5, "row": 9.5, "gear": [28, 9] },
+  "lines": {
+    "wake": "Sparkwing. Step off the marked rail.",
+    "enemy_down": "The wings fold. The rail goes quiet.",
+    "empty": "Stand near the flecks by an ore bin.",
+    "closed": "Check the next job in Help.",
+    "clang": "Wait for the wings to fold, then swing.",
+    "landed": "Wings folded. Strike now.",
+    "wings": "Wings up. Leave the rail.",
+    "railDive": "Stay off the rail.",
+    "started": "The gear catches. The gate opens.",
+    "blown": "Root yourself against the draught.",
+    "swallowed": "You slipped back to firm ground."
+  },
+  "gathering": {
+    "labels": { "silicon": "Sand" },
+    "hint": "The glove separates silicon from sand.",
+    "refill": "Return to the title and re-enter to refill this patch."
+  },
+  "end": { "title": "One turn", "label": "At the pump", "proved": "The drum is in place. The socket is still dark. Nura’s crew still need a road home." },
+  "upper": [
+    {
+      "deck": "2 · Chain hall",
+      "lesson": "wire",
+      "look": "gantry",
+      "brings": ["bubble", "stream", "drift", "root", "dash", "burst", "block", "shape", "break", "conduct"],
+      "enemy_armour": false,
+      "height_unit": 0.5,
+      "water_level": 1.7,
+      "heights": { "*": 4, "wall": 7 },
+      "ground": [
+        "###################################",
+        "#........#..ooooooooo....#........#",
+        "#........#..ooooooooo....#s.......#",
+        "#........#..oooooooooggg..s.......#",
+        "#........#..ooooooooo....#s.......#",
+        "#........#..ooooooooo....#........#",
+        "####...##############..####...#####",
+        "#...........ooooooooo.............#",
+        "#...........~ooooooo~......b......#",
+        "#..X........~ooooooo~..........P..#",
+        "#...........~ooooooo~.............#",
+        "#...........ooooooooo.............#",
+        "##.#....#############..####..####.#",
+        "#..hhhh..#..ooooooooo....#..Ft....#",
+        "#..hhhh..#..ooooooooo....#...t....#",
+        "#..hhhh..#..ooooooooo....#...t....#",
+        "#..hhhh..#..ooooooooo....#...#....#",
+        "#........#..ooooooooo....#...#....#",
+        "###################################"
+      ],
+      "spots": {
+        "lift_back": [31.5, 9.5],
+        "lift_on": [3.5, 9.5],
+        "roll": [4.5, 15.5],
+        "bunk": [5.5, 3.5],
+        "press": [23.5, 3.5],
+        "locker": [31.5, 15.5],
+        "west_side": [1, 1, 11, 17]
+      },
+      "lifts": [
+        { "to": 0, "up": false, "label": "Back to floor 1", "by": ["lift_back", 1.45] },
+        { "to": 2, "up": true, "label": "Ride to floor 3", "by": ["lift_on", 1.45] }
+      ],
+      "people": [],
+      "goals": [
+        { "until": "power:wire", "text": "Study the drawbench west of the lift.", "mark": [27, 8] },
+        { "until": "been:west_side", "text": "Wire from the lip to the far side.", "mark": [16, 9] },
+        { "until": "exit", "text": "Take the west cage to the roof.", "mark": "lift_on" }
+      ],
+      "scenes": [
+        {
+          "id": "winding_house.chains",
+          "when": "arrive",
+          "camera": { "x": 24, "z": 9.5, "y": 3, "far": 20, "tilt": 37, "upright": { "far": 27 } },
+          "lines": [
+            { "text": "The lift judders to a halt. Far below, a teaspoon clinks against a cup." },
+            { "text": "The hooks span the shaft. Take the middle one for the west cage. There’s a safety curb at the edge." }
+          ]
+        },
+        {
+          "id": "winding_house.roll",
+          "when": "by:roll,1.65",
+          "camera": { "on": "roll", "shot": "close" },
+          "lines": [
+            { "text": "A roll of spanners lies under the chain. One has a strip of bright cloth round the handle." },
+            { "text": "You tuck the roll under your belt. Use Mark again to climb out." }
+          ],
+          "find": "2 · Lost tool roll"
+        },
+        {
+          "id": "winding_house.bunk",
+          "when": "by:bunk,1.65",
+          "camera": { "on": "bunk", "shot": "close" },
+          "lines": [{ "text": "A hammock made from two coats sways above the floor. Someone has chalked a tiny bell on the wall." }],
+          "find": "2 · Hammock loft"
+        },
+        {
+          "id": "winding_house.press",
+          "when": "by:press,1.65",
+          "camera": { "on": "press", "shot": "close" },
+          "lines": [{ "text": "A gust rattles the punched metal. The holes spell out a name. Mina." }],
+          "find": "2 · Rivet press"
+        },
+        {
+          "id": "winding_house.locker",
+          "when": "by:locker,1.65",
+          "camera": { "on": "locker", "shot": "close" },
+          "lines": [{ "text": "An apprentice has saved every practice joint. The first is a black lump. The last is almost invisible." }],
+          "find": "2 · Sealed locker"
+        }
+      ],
+      "practice": [
+        "Middle hook · Stand by the striped curb and use Wire. Try the outer hooks too.",
+        "Southwest shaft · Mark a safe spot before dropping in. Mark again to return.",
+        "North press · Try Press on the plug. Try Burn and Bubble beside the timber in the southeast."
+      ],
+      "props": [
+        { "kind": "worksLamp", "x": 2.5, "z": 6.6 },
+        { "kind": "worksLamp", "x": 11.5, "z": 6.6 },
+        { "kind": "worksLamp", "x": 23.5, "z": 6.6 },
+        { "kind": "worksLamp", "x": 32.5, "z": 6.6 },
+        { "kind": "worksWindow", "x": 3.5, "z": 1.04 },
+        { "kind": "worksWindow", "x": 14.5, "z": 1.04 },
+        { "kind": "worksWindow", "x": 22.5, "z": 1.04 },
+        { "kind": "worksWindow", "x": 30.5, "z": 1.04 },
+        { "kind": "crate", "x": 2.5, "z": 14.5 },
+        { "kind": "crate", "x": 8.5, "z": 2.5 },
+        { "kind": "crate", "x": 26.5, "z": 16.5 },
+        { "kind": "crate", "x": 32.5, "z": 2.5 },
+        { "kind": "manifold", "x": 30.1, "z": 2.2 },
+        { "kind": "cargo", "x": 27.8, "z": 2.7 },
+        { "kind": "worksBench", "x": 5.5, "z": 2.7 },
+        { "kind": "swingSign", "x": 21.9, "z": 8.15 },
+        { "kind": "swingSign", "x": 11.12, "z": 8.15 },
+        { "kind": "toolRoll", "taken": "winding_house.roll", "x": 4.7, "z": 15.2 },
+        { "kind": "worksBench", "x": 31.7, "z": 14.3 },
+        { "kind": "cage", "at": "lift_back", "up": false },
+        { "kind": "cage", "at": "lift_on", "up": true },
+        { "kind": "cargo", "x": 23, "z": 14.4 },
+        { "kind": "manifold", "x": 2.2, "z": 2.2 },
+        { "kind": "manifold", "x": 10, "z": 16.7 }
+      ],
+      "patches": [
+        { "id": "coal", "name": "Ore bin", "area": [7, 3, 8, 3], "stock": { "carbon": 6 } },
+        { "id": "wire", "name": "Ore bin", "area": [27, 4, 28, 4], "stock": { "copper": 6 } }
+      ],
+      "hooks": [
+        { "at": [16, 9], "height": 3.9 },
+        { "at": [16, 3], "height": 4 },
+        { "at": [16, 15], "height": 4 }
+      ],
+      "roofs": [{ "area": [9, 1, 23, 17], "at": 4.2 }],
+      "puddles": [],
+      "dark_areas": [],
+      "sparkwing": null
+    },
+    {
+      "deck": "3 · Roof workshop",
+      "lesson": "afterglow",
+      "look": "sunset",
+      "brings": ["bubble", "stream", "drift", "root", "dash", "burst", "block", "shape", "break", "conduct", "wire"],
+      "enemy_armour": false,
+      "height_unit": 0.5,
+      "water_level": 1.7,
+      "exit_needs": "seen:winding_house.return",
+      "heights": { "*": 4, "wall": 7 },
+      "ground": [
+        "###################################",
+        "#........#.......#.......#........#",
+        "#........#.......#.......#........#",
+        "#........#.......#.......#...,,...#",
+        "#........#.......#.......#...,,...#",
+        "#..F.....#.......#.......#........#",
+        "####fff######..######..####...#####",
+        "#................#................#",
+        "#.....j..K.......M................#",
+        "#..P.............D..............X.#",
+        "#................D................#",
+        "#................#................#",
+        "####...######rr######..####...#####",
+        "#........#.......#....gg.#........#",
+        "#........#.......#....gg.#.K=====M#",
+        "#........#.......#....gg.#........#",
+        "#........#.......#....gg.#........#",
+        "#........#.......#.......#........#",
+        "###################################"
+      ],
+      "spots": {
+        "nura": [23.8, 8.35],
+        "rigger": [30.45, 3.63],
+        "lift_back": [3.5, 9.5],
+        "handover": [26.55, 8.35],
+        "return": [31.85, 9.5],
+        "ice": [5.5, 3.5],
+        "lamp": [13.5, 15.5],
+        "tea": [30.5, 3.5],
+        "signal": [30.5, 15.5]
+      },
+      "lifts": [
+        { "to": 1, "up": false, "label": "Back to floor 2", "by": ["lift_back", 1.45] }
+      ],
+      "people": [
+        { "who": "nura", "at": "nura", "flip": true },
+        { "who": "crew", "at": "rigger", "flip": false }
+      ],
+      "goals": [
+        { "until": "power:afterglow", "text": "Study the joint on the roof bench.", "mark": [6, 8] },
+        { "until": "open:17,9", "text": "Swing at the coil, then at the motor.", "mark": [9, 8] },
+        { "until": "seen:winding_house.nura", "text": "Talk to Nura by the winch.", "mark": "nura" },
+        { "until": "seen:winding_house.handover", "text": "Release the spare drum at the winch.", "mark": "handover" },
+        { "until": "exit", "text": "Explore the roof or take the east exit.", "mark": [32, 9] }
+      ],
+      "scenes": [
+        {
+          "id": "winding_house.roof",
+          "when": "arrive",
+          "camera": { "x": 8, "z": 9, "y": 3, "far": 17, "tilt": 32, "upright": { "far": 24 } },
+          "lines": [
+            { "text": "The lake shines between the girders. A voice counts the turns of the winch." },
+            { "who": "nura", "text": "Four more turns. Rest your hands. I’ll take the next four." }
+          ]
+        },
+        {
+          "id": "winding_house.nura",
+          "when": "by:nura,2.15",
+          "camera": { "x": 23.8, "z": 8.5, "y": 2.7, "far": 14, "tilt": 33, "upright": { "far": 18.2 } },
+          "lines": [
+            { "who": "nura", "text": "You came up both cages? Good. Put your shoulder here a moment." },
+            { "text": "You take the weight. Nura unwinds a rag from her palm. It matches the one on Mina’s bell." },
+            { "who": "nura", "text": "She still rings it? I stand out on the rail every evening. The wind eats the sound." },
+            { "who": "nura", "text": "Take our spare drum. Leave the red pin in the hand winch. It’s the only way the night crew get up." }
+          ]
+        },
+        {
+          "id": "winding_house.tools",
+          "when": "by:nura,2.3",
+          "needs": ["seen:winding_house.nura", "seen:winding_house.roll"],
+          "camera": { "x": 23.8, "z": 8.5, "y": 2.65, "far": 13, "tilt": 30, "upright": { "far": 17 } },
+          "lines": [
+            { "text": "You unfold the tool roll. Nura runs her thumb over the strip of cloth." },
+            { "who": "nura", "text": "Mina tied that on so I’d know which spanner was mine. Listen." },
+            { "text": "Two bright taps on the rail. The riggers stop to listen.", "cue": "spanner" },
+            { "who": "nura", "text": "That’s how she knows I’m here." }
+          ]
+        },
+        {
+          "id": "winding_house.handover",
+          "when": "by:handover,1.45",
+          "camera": { "x": 26, "z": 8, "shot": "close" },
+          "lines": [
+            { "text": "The red pin holds the loaded cable. A brass catch holds the spare.", "choices": ["Lift the brass catch."] },
+            { "text": "The spare rolls into your hands. The crew’s cage keeps climbing.", "cue": "woodKnock" },
+            { "who": "nura", "text": "Tell Mina I’m listening too." }
+          ],
+          "needs": ["seen:winding_house.nura"]
+        },
+        {
+          "id": "winding_house.return",
+          "when": "by:return",
+          "camera": { "x": 31, "z": 9, "shot": "close" },
+          "lines": [
+            { "text": "Back at the oasis, Mina fits the rope round the drum. She pulls with both hands." },
+            { "text": "The wheel makes one full turn. A dry click. Then it stops.", "cue": "woodKnock" },
+            { "who": "mina", "text": "It moved. Did you see? It’s never done that before." },
+            {
+              "who": "mina",
+              "text": "When there’s water, do you think she’ll hear it?",
+              "variants": [{ "seen": "kiln.fit", "text": "The filter’s ready too. If we find power, do you think she’ll hear it?" }]
+            }
+          ],
+          "place": "first_turn",
+          "needs": ["seen:winding_house.handover"]
+        },
+        {
+          "id": "winding_house.ice",
+          "when": "by:ice,1.65",
+          "camera": { "on": "ice", "shot": "close" },
+          "lines": [{ "text": "Ice has sealed a pair of small brass bells into the wall. One is missing its clapper." }],
+          "find": "3 · Frost room"
+        },
+        {
+          "id": "winding_house.lamp",
+          "when": "by:lamp,1.65",
+          "camera": { "on": "lamp", "shot": "close" },
+          "lines": [{ "text": "The old lamp schedule lists six stops between here and the oasis. All six are crossed out." }],
+          "find": "3 · Lamplighter’s safe"
+        },
+        {
+          "id": "winding_house.tea",
+          "when": "by:tea,1.65",
+          "camera": { "on": "tea", "shot": "close" },
+          "lines": [{ "who": "crew", "text": "We made a little game of guessing who’d come for us." }, { "who": "crew", "text": "I had my money on the girl with the bell." }],
+          "find": "3 · Tea on the roof"
+        },
+        {
+          "id": "winding_house.signal",
+          "when": "by:signal,1.65",
+          "camera": { "on": "signal", "shot": "close" },
+          "lines": [{ "text": "From here you can see the road dip into shadow. There’s a broken lantern at each bend." }],
+          "find": "3 · Signal balcony"
+        }
+      ],
+      "practice": [
+        "West coil · Swing by the spark, then strike the motor before Afterglow fades.",
+        "Northwest · Transfer heat from the flame to the ice. Use a Pebble on the wet floor south of the coil, then light your Lamp.",
+        "East yard · Dash into the wind or use Burst to rise above it."
+      ],
+      "props": [
+        { "kind": "worksLamp", "x": 2.5, "z": 6.6 },
+        { "kind": "worksLamp", "x": 11.5, "z": 6.6 },
+        { "kind": "worksLamp", "x": 23.5, "z": 6.6 },
+        { "kind": "worksLamp", "x": 32.5, "z": 6.6 },
+        { "kind": "worksWindow", "x": 3.5, "z": 1.04 },
+        { "kind": "worksWindow", "x": 14.5, "z": 1.04 },
+        { "kind": "worksWindow", "x": 22.5, "z": 1.04 },
+        { "kind": "worksWindow", "x": 30.5, "z": 1.04 },
+        { "kind": "crate", "x": 2.5, "z": 14.5 },
+        { "kind": "crate", "x": 8.5, "z": 2.5 },
+        { "kind": "crate", "x": 26.5, "z": 16.5 },
+        { "kind": "crate", "x": 32.5, "z": 2.5 },
+        { "kind": "flywheel", "x": 20.3, "z": 7.46, "motor": [17, 8] },
+        { "kind": "winder", "taken": "winding_house.handover", "x": 25.7, "z": 7.8 },
+        { "kind": "worksBench", "x": 22.4, "z": 7.1 },
+        { "kind": "kettle", "x": 29.3, "z": 3.5 },
+        { "kind": "cargo", "x": 13.2, "z": 15.5 },
+        { "kind": "manifold", "x": 5.6, "z": 2.4 },
+        { "kind": "flywheel", "x": 31, "z": 13.4, "motor": [33, 14] },
+        { "kind": "dockFlag", "x": 30.5, "z": 8.2 },
+        { "kind": "cage", "at": "lift_back", "up": false },
+        { "kind": "cargo", "x": 7.4, "z": 16.4 },
+        { "kind": "worksBench", "x": 13.4, "z": 3 },
+        { "kind": "worksLamp", "x": 26.7, "z": 10.9 }
+      ],
+      "patches": [
+        { "id": "brine", "name": "Ore bin", "area": [11, 15, 12, 15], "stock": { "sodium": 6 } },
+        { "id": "offcut", "name": "Ore bin", "area": [19, 4, 20, 4], "stock": { "copper": 6 } }
+      ],
+      "hooks": [],
+      "roofs": [],
+      "puddles": [[12, 11, 14, 11]],
+      "dark_areas": [[10, 13, 16, 17]],
+      "sparkwing": null
+    }
   ]
-  }
-]
 }

@@ -398,7 +398,7 @@
           "camera": { "x": 23.8, "z": 8.5, "y": 2.7, "far": 14, "tilt": 33, "upright": { "far": 18.2 } },
           "lines": [
             { "who": "nura", "text": "You came up both cages? Good. Put your shoulder here a moment." },
-            { "text": "You take the weight. Nura unwinds a rag from her palm. It matches the one on Mina’s bell." },
+            { "text": "You take the weight. Nura unwinds a rag from her palm. It matches the one on the bell you carry." },
             { "who": "nura", "text": "She still rings it? I stand out on the rail every evening. The wind eats the sound." },
             { "who": "nura", "text": "Take our spare drum. Leave the red pin in the hand winch. It’s the only way the night crew get up." }
           ]
@@ -422,7 +422,7 @@
           "lines": [
             { "text": "The red pin holds the loaded cable. A brass catch holds the spare.", "choices": ["Lift the brass catch."] },
             { "text": "The spare rolls into your hands. The crew’s cage keeps climbing.", "cue": "woodKnock" },
-            { "who": "nura", "text": "Tell Mina I’m listening too." }
+            { "who": "nura", "text": "I won’t leave the crew on this side. Tell Mina I’m listening too." }
           ],
           "needs": ["seen:winding_house.nura"]
         },

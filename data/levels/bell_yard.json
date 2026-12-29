@@ -63,6 +63,15 @@
       ]
     },
     {
+      "id": "bell_yard.turn",
+      "when": "by:mina,2.05",
+      "needs": ["done:winding", "!done:kiln"],
+      "lines": [
+        { "who": "mina", "text": "I keep looking at the wheel. One whole turn." },
+        { "who": "mina", "text": "It still needs a clean filter. They make them at the kiln, where the ash comes from." }
+      ]
+    },
+    {
       "id": "bell_yard.print",
       "when": "by:smith,2.15",
       "needs": ["found:kiln.bunk"],
@@ -91,7 +100,8 @@
         { "text": "A girl stands on a crate. She has wrapped a strip of cloth round the handle of a little brass bell." },
         { "text": "Two small rings. Across the lake, nothing.", "cue": "littleBell" },
         { "who": "mina", "text": "Mum used to tap her spanner on the rail. Twice, so I knew she’d heard me." },
-        { "who": "mina", "text": "She fixes the wagons. The guards bring the ore through, but they leave Mum and her crew over there." },
+        { "who": "mina", "text": "She went over to fix the ore wagons. Then the dungeon doors broke open, and now there are monsters on the road." },
+        { "who": "mina", "text": "The foundry sends guards for the ore. They said there was no room for Mum and her crew." },
         { "who": "mina", "text": "I think mine’s too quiet. Can you reach the big rope?" }
       ]
     },
@@ -102,7 +112,7 @@
       "camera": { "x": 17.35, "z": 4.85, "shot": "close" },
       "lines": [
         { "text": "The rope is stiff with sand.", "choices": ["Pull the rope."] },
-        { "text": "One wooden knock. The brass bell hangs still.", "cue": "woodKnock" },
+        { "text": "One wooden knock. The big bell hangs still.", "cue": "woodKnock" },
         { "who": "mina", "text": "The water used to turn that wheel. Where’s it all gone?" }
       ]
     },
@@ -113,7 +123,7 @@
       "camera": { "x": 24, "z": 4.8, "shot": "close" },
       "lines": [
         { "text": "The channel is dry. Two empty brackets sit where the winding drum should be." },
-        { "text": "There’s grit in the filter housing. The power socket is dark." },
+        { "text": "There’s red grit in the filter housing. The power socket is dark." },
         { "text": "Someone scratched a note into the pipe. “Spare drum at the winding house. Ask Nura.”" }
       ]
     },
@@ -124,6 +134,7 @@
       "camera": { "x": 15.25, "z": 5.25, "shot": "close" },
       "lines": [
         { "who": "mina", "text": "Nura’s my mum. She always keeps a spare." },
+        { "who": "mina", "text": "The filters come from the kiln. Follow the ash and you’ll find it." },
         { "who": "mina", "text": "If I go to bed, will you listen for the second knock?" },
         { "text": "Mina holds out the little bell.", "choices": ["I’ll listen."] },
         { "text": "She tucks the cloth round your fingers so the brass won’t rub." }

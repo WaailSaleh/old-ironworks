@@ -184,7 +184,7 @@
   "end": {
     "title": "The star in the cup",
     "label": "At the oasis",
-    "proved": "The filter is fitted. One scoop came through by hand. The pump still needs power."
+    "proved": "The filter is fitted. One scoop came through by hand. The pump isn’t running yet."
   },
   "prefer": ["press", "mark", "bubble"],
   "upper": [

@@ -66,7 +66,7 @@
       "level": "bell_yard",
       "opens": ["winding", "kiln"],
       "name": "Bell yard",
-      "text": "Two small rings across the lake. Find the smith by the ditch.",
+      "text": "Two small rings by the water. Find the smith by the ditch.",
       "art": "bell",
       "upright": [0.22, 0.2],
       "wide": [0.56, 0.235]

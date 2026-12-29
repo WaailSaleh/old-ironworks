@@ -24,8 +24,14 @@ test("none of them can skip a puzzle in the places that were here first", () => 
   for (const id of list("levels").filter((l) => l !== room.id && l !== "winding_house")) {
     const data = read(`levels/${id}`), stuff = data.material ? read(`materials/${data.material}`) : undefined, plain = checkLevel(parseLevel(data, stuff), metrics), more = checkLevel(parseLevel({ ...data, brings: [...(data.brings ?? []), ...NEW] }, stuff), metrics);
     assert.deepEqual([more.ok, more.order, more.skippable, more.traps], [plain.ok, plain.order, plain.skippable, plain.traps], id); assert.equal(more.ok, true, id);
-    const game = createGame({ levelData: data, material: stuff, metrics, carried: { unlocked: [...NEW], learned: [], selected: null, uses: {}, seen: [] } }), p = game.state.player; assert.ok(NEW.every((n) => game.state.unlocked.includes(n)), id); // and wherever you stand, there's nothing there for two of them to work on
-    for (const c of game.level.cells) if (!game.solid(c)) { Object.assign(p, { x: c.x, z: c.z, ground: game.top(c), lift: 0, air: false, swim: false }); for (const power of ["conduct", "wire"]) assert.equal(game.ready(power), false, `${id}: ${power} at ${c.c}, ${c.r}`); }
+    const game = createGame({ levelData: data, material: stuff, metrics, carried: { unlocked: [...NEW], learned: [], selected: null, uses: {}, seen: [] } }), p = game.state.player; assert.ok(NEW.every((n) => game.state.unlocked.includes(n)), id);
+    for (const c of game.level.cells) if (!game.solid(c)) {
+      Object.assign(p, { x: c.x, z: c.z, ground: game.top(c), lift: 0, air: false, swim: false });
+      // Only the three launch tiles on each bank of the optional dispatch shaft line up with its hook.
+      const bank = id === "mine" && [3, 13].includes(c.r) && [3, 4, 5].includes(c.c);
+      assert.equal(game.ready("conduct"), false, `${id}: conduct at ${c.c}, ${c.r}`);
+      assert.equal(game.ready("wire"), bank, `${id}: wire at ${c.c}, ${c.r}`);
+    }
   }
 });
 

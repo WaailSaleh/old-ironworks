@@ -17,6 +17,7 @@ import { secondMaterial, written } from "./data.mjs";
 import { SCRIPTS } from "./same-runs.mjs";
 
 const BASE = "b0c7b40"; // the last commit before the rules were split
+const MINE_BASE = "86e6477"; // first rules that understand the mine, including Brineback
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const given = (name) => { const at = process.argv.indexOf(`--${name}`); return at < 0 ? null : process.argv[at + 1]; };
 
@@ -118,27 +119,31 @@ function unpack(commit) {
 }
 
 if (process.send) { // one of several workers: it's handed one run at a time
-  const [, , old, src] = process.argv, kits = [await kit(old), await kit(src)], runs = new Map(SCRIPTS(kits[0], Number(process.env.SEEDS) || 2).map((r) => [r.name, r]));
-  process.on("message", (name) => { const seen = {}, result = race(kits, runs.get(name), (type) => { seen[type] = (seen[type] ?? 0) + 1; }); process.send({ name, seen, ...result }); });
+  const [, , old, src, mine] = process.argv, kits = [await kit(old), await kit(src)], newer = [await kit(mine), kits[1]], runs = new Map(SCRIPTS(kits[0], Number(process.env.SEEDS) || 2).map((r) => [r.name, r]));
+  process.on("message", (name) => { const run = runs.get(name), seen = {}, result = race(run.mine ? newer : kits, run, (type) => { seen[type] = (seen[type] ?? 0) + 1; }); process.send({ name, seen, ...result }); });
   process.send({ ready: true });
 } else {
-  const old = unpack(given("base") ?? BASE), src = given("src") ? resolve(given("src")) : ROOT, began = Date.now();
-  process.on("exit", () => rmSync(old, { recursive: true, force: true })); process.on("SIGINT", () => process.exit(130));
-  const only = given("only"), todo = SCRIPTS(await kit(old), Number(process.env.SEEDS) || 2).map((r) => r.name).filter((n) => !only || n.includes(only)), total = todo.length;
+  const old = unpack(given("base") ?? BASE), mine = unpack(MINE_BASE), src = given("src") ? resolve(given("src")) : ROOT, began = Date.now();
+  process.on("exit", () => { for (const dir of [old, mine]) rmSync(dir, { recursive: true, force: true }); }); process.on("SIGINT", () => process.exit(130));
+  const only = given("only"), selected = SCRIPTS(await kit(old), Number(process.env.SEEDS) || 2).filter(r => !only || r.name.includes(only));
+  const newer = new Set(selected.filter(r => r.mine).map(r => r.name)), todo = selected.map(r => r.name), total = todo.length;
+  console.log(`${total - newer.size} legacy runs against ${given("base") ?? BASE}. ${newer.size} mine-only runs against ${MINE_BASE}. The old game cannot play the mine.`);
   if (!total) { console.error(`No run has "${only}" in its name.`); process.exit(2); }
-  const seen = {}, wrong = []; let steps = 0, finished = 0, stopping = false;
+  const seen = {}, legacy = {}, wrong = []; let steps = 0, finished = 0, stopping = false;
   await Promise.all(Array.from({ length: Math.min(total, Math.max(1, availableParallelism() - 1)) }, () => new Promise((done, fail) => {
-    const worker = fork(fileURLToPath(import.meta.url), [old, src]), next = () => (todo.length ? worker.send(todo.shift()) : (worker.disconnect(), done()));
+    const worker = fork(fileURLToPath(import.meta.url), [old, src, mine]), next = () => (todo.length ? worker.send(todo.shift()) : (worker.disconnect(), done()));
     worker.on("message", (m) => {
       if (m.ready) return next();
       finished++; steps += m.step; for (const [k, n] of Object.entries(m.seen)) seen[k] = (seen[k] ?? 0) + n;
+      if (!newer.has(m.name)) Object.assign(legacy, m.seen);
       if (m.wrong) { wrong.push(m.wrong); console.log(`DIFFERENT  ${m.wrong}`); if (process.argv.includes("--first")) { stopping = true; process.exit(1); } } else console.log(`same       ${m.name}: ${m.step} steps${m.ended ? `, ${m.ended}` : ""}`);
       next();
     });
     worker.on("error", (e) => { if (!stopping) fail(e); }); worker.on("exit", (code, signal) => { if (code || signal) { console.error(`A worker stopped early (${signal ?? `code ${code}`}), so this proves nothing.`); process.exit(1); } });
   })));
-  const names = new Set([...eventNames(old), ...eventNames(src)]), missed = [...names].filter((n) => !seen[n]), extra = Object.keys(seen).filter((n) => !names.has(n));
+  const original = eventNames(old), names = new Set([...original, ...eventNames(mine), ...eventNames(src)]), missed = [...names].filter(n => !seen[n]), lost = [...original].filter(n => !legacy[n]), extra = Object.keys(seen).filter((n) => !names.has(n));
   console.log(`\n${finished} runs, ${steps} steps, ${Math.round((Date.now() - began) / 1000)} s. ${wrong.length} came out different.`);
   console.log(`${names.size - missed.length} of ${names.size} kinds of event happened.${missed.length ? ` Never: ${missed.join(", ")}` : ""}${extra.length ? ` Not in the list: ${extra.join(", ")}` : ""}`);
-  if (wrong.length || (!only && (missed.length || extra.length))) process.exitCode = 1;
+  if (!only) console.log(`Legacy runs alone reached ${original.size - lost.length}/${original.size} original event types.${lost.length ? " Missing: " + lost.join(", ") : ""}`);
+  if (finished !== total || wrong.length || (!only && (lost.length || missed.length || extra.length))) process.exitCode = 1;
 }

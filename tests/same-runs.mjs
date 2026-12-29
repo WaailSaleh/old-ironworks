@@ -276,7 +276,7 @@ function* damaged(k, random, note, at, { touch }) {
 
 // ---------- the two buildings, floor by floor ----------
 
-function* tour(k, random, note, at, { touch, route }) {
+export function* tour(k, random, note, at, { touch, route, finish }) {
   let g = open(k, at, { random, touch }), left = null; yield g;
   const cast = (power, point = g.autoAim(power)) => { const did = note(g.usePower(power, point)); if (!did?.ok) throw new Error(`${power} did nothing: ${did?.why}`); };
   for (const [what, a, b] of route) {
@@ -288,6 +288,7 @@ function* tour(k, random, note, at, { touch, route }) {
       left = stored(k, left); g = open(k, at, { save: left, random, touch }); yield g; yield* wait(g, 4);
     }
   }
+  finish?.(g, left);
   return g.state.mode === "won" ? "won" : "went all the way";
 }
 const KILN = [["wait", 32], ["chat", "ash"], ["walk", 5.5, 9.5], ["study", "mark"], ["reload"], ["walk", 8.9, 9.5], ["cast", "mark"], ["walk", 14.5, 9.5], ["study", "press"], ["walk", 14.5, 12.4], ["chat", "token"], ["cast", "mark"], ["wait", 50], ["walk", 9.2, 3.72], ["walk", 18.5, 3.72], ["walk", 18.5, 9.5], ["walk", 20.5, 9.5], ["cast", "press"], ["chat", "cold"], ["walk", 24.65, 9.5], ["walk", 24.65, 7], ["chat", "board"], ["walk", 24.65, 9.5], ["walk", 31.5, 9.5],
@@ -308,9 +309,22 @@ function* savedArmour(k, random, note, at, { touch }) {
   yield* wait(g, 60);
 }
 
+// Same walk for the two-copy comparison and all six campaign orders.
+const MINE = [
+  ["wait", 32], ["chat", "arrival"], ["walk", 7.5, 17.5], ["study", "lamp"],
+  ["walk", 9.5, 17.5], ["cast", "lamp"], ["walk", 9.5, 20.5], ["walk", 17.5, 20.5], ["reload"],
+  ["walk", 17.5, 14.5], ["walk", 24.5, 14.5], ["walk", 24.5, 17.5], ["walk", 26.5, 17.5], ["study", "transfer"],
+  ["walk", 28.5, 17.5], ["cast", "transfer"], ["cast", "transfer"], ["walk", 35.5, 17.5],
+  ["lift", 1], ["lift", 0], ["lift", 1], ["walk", 6.5, 7.5], ["study", "pebble"],
+  ["walk", 10.5, 7.5], ["walk", 10.5, 12.5], ["walk", 21.5, 12.5], ["walk", 21.5, 6.5], ["cast", "pebble"],
+  ["walk", 21.5, 7.5], ["walk", 30.5, 7.5], ["cast", "transfer"], ["cast", "transfer"],
+  ["walk", 34.5, 7.5], ["reload"], ["chat", "housing"], ["walk", 36.5, 7.5]
+];
+export const ROUTES = { kiln: KILN, winding_house: WINDING, mine: MINE };
+
 export function SCRIPTS(k, seeds) {
   const setup = k.data("game"), runs = [], add = (name, make, at, how) => runs.push({ name, seed: 7919 * (runs.length + 1), script: (kit, random, note) => make(kit, random, note, at, how) });
-  const rooms = setup.test_rooms.filter((r) => !r.source), plans = setup.test_rooms.filter((r) => r.source), alone = ["lake", "oasis", "iron_01", ...rooms.map((r) => r.level)];
+  const rooms = setup.test_rooms.filter((r) => !r.source), plans = setup.test_rooms.filter((r) => r.source && r.source !== "mine"), alone = ["lake", "oasis", "iron_01", ...rooms.map((r) => r.level)];
   const brought = (id) => { const { brings = [] } = k.data(`levels/${id}`); return brings.length ? one(id, bring(brings)) : one(id); };
 
   for (const touch of [false, true]) {
@@ -343,5 +357,55 @@ export function SCRIPTS(k, seeds) {
     const plan = plans.find((p) => p.level === level);
     add(`${level} saved armour, ${touch ? "touch" : "desktop"}`, savedArmour, { source: plan.source, level, plan, floor: level === "kiln_trial" ? 1 : 0 }, { touch });
   }
+  // Keep every legacy seed. Only the new recordings use the first mine-capable rules.
+  const mine = setup.test_rooms.filter(r => r.source === "mine");
+  const first = runs.length;
+  for (const touch of [false, true]) {
+    const by = touch ? "touch" : "desktop";
+    const at = plan => ({ source: "mine", level: plan.level, plan });
+    const story = mine.find(r => r.level === "mine_story"), trial = mine.find(r => r.level === "mine_trial");
+    add("mine toured, " + by, tour, at(story), { touch, route: MINE, finish(g) {
+      if (g.state.mode !== "won" || !g.state.seen.includes("mine.housing")) throw new Error("missed the hoist");
+    } });
+    add("mine Brineback, " + by, spray, { ...at(trial), floor: 1 }, { touch });
+    add("mine_trial from damaged saves, " + by, damaged, at(trial), { touch });
+    for (const plan of mine) for (const floor of [0, 1]) for (let n = 1; n <= seeds; n++)
+      add(plan.level + " floor " + floor + " at random " + n + ", " + by, anything, { ...at(plan), floor }, { touch });
+  }
+  for (const run of runs.slice(first)) run.mine = true;
   return runs;
+}
+
+// Watch the harmless shot, lock a live lane, dodge, then lure it back through the splash.
+function* spray(k, random, note, at, { touch }) {
+  const g = open(k, at, { random, touch }), e = g.state.enemies[0];
+  yield g;
+  place(g, 11.7, 7.5);
+  const phase = name => until(g, () => e.phase === name);
+  yield* phase("spray");
+  if (!e.demo || !e.wet.length) throw new Error("no demonstration spray");
+  yield* phase("recover");
+  place(g, e.x + 3.7, e.z);
+  yield* phase("lock");
+  if (e.demo) throw new Error("no live lane");
+  const x = g.state.player.x, z = g.state.player.z;
+  yield* walk(g, x, z + 1.55);
+  yield* phase("spray");
+  yield* walk(g, x, z);
+  yield* phase("chase");
+  yield* until(g, () => g.cellAt(e.x, e.z).puddle, 120);
+  for (let i = 0; i < 2; i++) {
+    if (!note(g.usePower("pebble", g.autoAim("pebble")))?.ok) throw new Error("no wet throw");
+    yield* wait(g, 52);
+  }
+  if (e.alive || g.state.player.hearts < g.metrics.player.hearts) throw new Error("failed to counter the spray");
+  const save = k.packFloor(g.level, null, g.toSave());
+  const back = open(k, at, { save: stored(k, save), random, touch });
+  yield back;
+  if (back.state.enemies[0].alive) throw new Error("the enemy came back");
+  yield* walk(back, 21.5, 6.5);
+  note(back.usePower("pebble", back.autoAim("pebble")));
+  yield* wait(back, 54);
+  if (!back.cellAt(24.5, 6.5).broken) throw new Error("the pool failed after an early win");
+  return "dodged, won, reloaded and opened the salt face";
 }

@@ -9,7 +9,7 @@
   "places": [
     {
       "id": "lake",
-      "compact": [0.096, 0.47],
+      "compact": [0.105,0.16],
       "name": "The lake",
       "text": "Where you woke up.",
       "at_first": {
@@ -35,7 +35,7 @@
     },
     {
       "id": "oasis",
-      "compact": [0.27, 0.37],
+      "compact": [0.195,0.64],
       "name": "The oasis",
       "text": "Home. The stranger, the old smith and the fire.",
       "level": "oasis",
@@ -62,9 +62,9 @@
     },
     {
       "id": "yard",
-      "compact": [0.42, 0.45],
+      "compact": [0.315,0.16],
       "level": "bell_yard",
-      "opens": ["winding", "kiln"],
+      "opens": ["winding", "kiln", "mine"],
       "name": "Bell yard",
       "text": "Two small rings by the water. Find the smith by the ditch.",
       "art": "bell",
@@ -73,7 +73,7 @@
     },
     {
       "id": "winding",
-      "compact": [0.601, 0.28],
+      "compact": [0.548,0.16],
       "name": "Winding house",
       "text": "Follow the cable up three floors. Find Nura and a spare drum.",
       "level": "winding_house",
@@ -81,10 +81,20 @@
       "upright": [0.76, 0.72],
       "wide": [0.76, 0.78]
     },
-    {"id":"kiln","level":"kiln","art":"kiln","name":"Volcanic kiln","text":"Follow the ash. Recover the filter from the firing floor.","wide":[0.49,0.81],"upright":[0.23,0.36],"compact":[0.72,0.64]},
+    {
+      "id": "mine",
+      "level": "mine",
+      "art": "mine",
+      "name": "Salt mine",
+      "text": "Follow the studs under the lake. Find a sealed battery housing.",
+      "wide": [0.29, 0.22],
+      "upright": [0.68, 0.36],
+      "compact": [0.465,0.64]
+    },
+    {"id":"kiln","level":"kiln","art":"kiln","name":"Volcanic kiln","text":"Follow the ash. Recover the filter from the firing floor.","wide":[0.49,0.81],"upright":[0.23,0.36],"compact": [0.75,0.64]},
     {
       "id": "ironworks",
-      "compact": [0.864, 0.268],
+      "compact": [0.842,0.16],
       "name": "The old ironworks",
       "text": "People used to study iron here. Something moved in.",
       "level": "iron_01",
@@ -104,6 +114,7 @@
   "trails": [
     ["oasis", "yard"],
     ["yard", "kiln"],
+    ["yard", "mine"],
     ["oasis", "winding"],
     [
       "oasis",

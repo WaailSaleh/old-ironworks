@@ -51,24 +51,89 @@
   ],
   "scenes": [
     {
-      "id": "bell_yard.star",
-      "when": "by:mina,2.05",
-      "needs": ["done:kiln"],
+      "id": "bell_yard.seal", "when": "by:smith,2.15", "leave_after": true,
+      "needs": ["seen:bell_yard.promise","found:mine.housing"],
       "lines": [
-        {
-          "who": "mina",
-          "text": "You can still see the star. Mum’s got a spare drum at the winding house.",
-          "variants": [{ "seen": "winding_house.return", "text": "The drum and filter are both here. I’m saving the cup for Mum." }]
-        }
+        {"who":"smith","text":"A battery housing. The seal’s still good. I’ll keep it here."}
       ]
     },
     {
-      "id": "bell_yard.turn",
-      "when": "by:mina,2.05",
-      "needs": ["done:winding", "!done:kiln"],
+      "id": "bell_yard.case", "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.promise","found:mine.housing"],
       "lines": [
-        { "who": "mina", "text": "I keep looking at the wheel. One whole turn." },
-        { "who": "mina", "text": "It still needs a clean filter. They make them at the kiln, where the ash comes from." }
+        {"text":"Mina wraps the case in the cloth she put round your fingers."},
+        {"who":"mina","text":"Here. The brass won’t rub through this."}
+      ]
+    },
+    {
+      "id": "bell_yard.drumLoose", "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.promise","found:winding_house.handover","!found:winding_house.return"],
+      "lines": [
+        {"who":"mina","text":"Take the drum to the east landing at the winding house."}
+      ]
+    },
+    {
+      "id": "bell_yard.filterLoose", "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.promise","found:kiln.take","!found:kiln.fit"],
+      "lines": [
+        {"who":"mina","text":"You’ve got the filter. Let’s fit it."}
+      ]
+    },
+    {
+      "id": "bell_yard.star", "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.promise","!found:mine.housing","found:kiln.fit","found:kiln.pour","!found:winding_house.return","!found:winding_house.handover"],
+      "lines": [
+        {"who":"mina","text":"You can still see the star. Mum’s got a spare drum at the winding house."}
+      ]
+    },
+    {
+      "id": "bell_yard.filter", "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.promise","!found:mine.housing","found:kiln.fit","!found:kiln.pour","!found:winding_house.return","!found:winding_house.handover"],
+      "lines": [
+        {"who":"mina","text":"The filter’s in. Mum’s got a spare drum at the winding house."}
+      ]
+    },
+    {
+      "id": "bell_yard.turn", "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.promise","!found:mine.housing","found:winding_house.return","!found:kiln.fit","!found:kiln.take"],
+      "lines": [
+        {"who":"mina","text":"I keep looking at the wheel. One whole turn."},
+        {"who":"mina","text":"It still needs a clean filter. They make them at the kiln, where the ash comes from."}
+      ]
+    },
+    {
+      "id": "bell_yard.both", "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.promise","!found:mine.housing","found:winding_house.return","found:kiln.fit"],
+      "lines": [
+        {"who":"mina","text":"The drum and filter are both here. The socket’s still dark.","variants":[{"seen":"kiln.pour","text":"The drum and filter are both here. I’m saving the cup for Mum."}]}
+      ]
+    },
+    {
+      "id": "bell_yard.housing", "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.promise","found:mine.housing","!found:winding_house.return","!found:winding_house.handover","!found:kiln.fit","!found:kiln.take"],
+      "lines": [
+        {"who":"mina","text":"Mum keeps a spare drum at the winding house. The filter comes from the kiln."}
+      ]
+    },
+    {
+      "id": "bell_yard.housingDrum", "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.promise","found:mine.housing","found:winding_house.return","!found:kiln.fit","!found:kiln.take"],
+      "lines": [
+        {"who":"mina","text":"One turn of the drum. Now we need a clean filter from the kiln."}
+      ]
+    },
+    {
+      "id": "bell_yard.housingFilter", "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.promise","found:mine.housing","found:kiln.fit","!found:winding_house.return","!found:winding_house.handover"],
+      "lines": [
+        {"who":"mina","text":"The filter’s in. Can you ask Mum for the spare drum?"}
+      ]
+    },
+    {
+      "id": "bell_yard.allThree", "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.promise","found:mine.housing","found:winding_house.return","found:kiln.fit"],
+      "lines": [
+        {"who":"mina","text":"The drum and filter are in. The socket’s still dark."}
       ]
     },
     {
@@ -146,6 +211,7 @@
     { "id": "jetty", "name": "Old mooring", "area": [23, 8, 24, 8], "stock": { "iron": 4 } }
   ],
   "props": [
+    { "kind": "sealedCase", "x": 5.58, "z": 4.34, "appears": "mine.housing", "cloth": "bell_yard.case" },
     { "kind": "awning", "x": 4.25, "z": 3.8 },
     { "kind": "palm", "x": 1.75, "z": 3.5, "size": 3.8 },
     { "kind": "palm", "x": 7.75, "z": 2.2, "size": 2.95 },
@@ -179,6 +245,6 @@
   "end": {
     "title": "The second knock",
     "label": "Mina’s lead",
-    "proved": "The cable leads to Nura’s winding house. Follow the ash to the kiln for a spare filter."
+    "proved": "Follow the cable to Nura’s winding house, the ash to the kiln and the pale studs to the salt mine under the lake."
   }
 }

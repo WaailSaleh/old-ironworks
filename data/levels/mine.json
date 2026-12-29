@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "id": "mine",
+  "title": "The salt mine",
+  "intro": "Under the lake, the wagon bells sound like rain.",
+  "deck": "1 · Dry shelf",
+  "material": "sodium",
+  "look": "mine",
+  "lesson": "lamp",
+  "brings": ["bubble", "stream", "drift", "root", "dash", "burst", "block", "shape", "break"],
+  "holds": ["iron"],
+  "glove": true,
+  "height_unit": 0.5,
+  "ceiling": 4.5,
+  "heights": { "*": 2, "wall": 6 },
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "+": { "is": "floor", "height": 3 },
+    "o": "pit",
+    "|": { "is": "shutter", "spot": "stair" },
+    "~": { "is": "floor", "spot": "pool" },
+    "P": "player",
+    "X": "exit",
+    "E": "enemy",
+    "S": { "is": "rock salt", "spot": "rock" },
+    "M": { "is": "melting cell", "spot": "cell" },
+    "J": { "is": "oil jar", "spot": "jar" },
+    "H": { "is": "scald", "spot": "gate" },
+    "B": { "is": "brittle", "spot": "salt" },
+    "F": { "is": "fire", "spot": "pilot" },
+    "I": { "is": "frozen", "spot": "ice" }
+  },
+  "ground": [
+    "#######################################",
+    "#+++++++++#############################",
+    "#+++++++++#############################",
+    "#+++++++++#############################",
+    "#oooooo#||#############################",
+    "#oooooo#..#############################",
+    "#oooooo#..#############################",
+    "#oooooo#..#############################",
+    "#oooooo#..#############################",
+    "#oooooo#..#############################",
+    "#oooooo#..#############################",
+    "#oooooo#..#############################",
+    "#oooooo#..#############################",
+    "#...........oooo...............#......#",
+    "#...........oooo...............#......#",
+    "#...........oooo...............#......#",
+    "#......S....oooo..........M..~~H......#",
+    "#..P........oooo...oooo......~~H...X..#",
+    "#...........oooo...oooo......~~H......#",
+    "#..................oooo........#......#",
+    "#..................oooo........#......#",
+    "#..................oooo........#......#",
+    "#..................oooo........#......#",
+    "#######################################"
+  ],
+  "spots": {
+    "window": [4.5, 2.5],
+    "launch": [4.5, 13.5],
+    "hook": [4.5, 8.5],
+    "crossbeam": [1, 1, 9, 16],
+    "shade": [10, 13, 23, 22],
+    "first_bend": [9.5, 17.5],
+    "last_bend": [24.5, 14.5],
+    "stripe": [28.5, 17.5],
+    "cage": [35.5, 17.5]
+  },
+  "dark_areas": ["shade"],
+  "roofs": [{ "area": "crossbeam", "at": 3.2 }],
+  "hooks": [{ "at": "hook", "height": 3 }],
+  "puddles": ["pool"],
+  "exit_needs": "scald",
+  "lifts": [
+    { "to": 1, "up": false, "forward": true, "label": "Descend to brine works", "by": "cage" }
+  ],
+  "goals": [
+    { "until": "power:lamp", "text": "Study the rock salt by the first pale studs.", "mark": "rock" },
+    { "until": "used:lamp", "text": "Light your Lamp at the edge of the dark.", "mark": "first_bend" },
+    { "until": "column:24", "text": "Follow the studs round the pits. Double studs point home.", "mark": "last_bend" },
+    { "until": "power:transfer", "text": "Study the melting cell just beyond the dark.", "mark": "cell" },
+    { "until": "scald", "text": "Use Heat transfer twice. Take heat from the gate, then send it into the pool.", "mark": "gate" },
+    { "until": "exit", "text": "Ride the east cage down to the brine works.", "mark": "cage" }
+  ],
+  "scenes": [
+    {
+      "id": "mine.arrival",
+      "when": "arrive",
+      "skip": true,
+      "lines": [
+        { "text": "Wagon bells sound like rain through the salt. A line of pale studs runs into the dark." },
+        { "text": "A scrap of paper catches on a boot nail. Across the shaft, the dispatch window is still open." }
+      ]
+    },
+    {
+      "id": "mine.dispatch",
+      "when": "by:window,1.45",
+      "find": "1 · Refused crossings",
+      "opens": ["stair"],
+      "lines": [
+        { "text": "The workers’ slot is full. Every request for a night crossing is stamped REFUSED." },
+        { "text": "A little wheel marks the corner of each form. A latch beside the stack opens the dry stair.",
+          "choices": ["Take the forms and pull the latch."] }
+      ]
+    }
+  ],
+  "practice": [
+    "Rock salt · Follow the pale studs round both pits. The pairs point home.",
+    "Dispatch · With Wire, swing north from the pad. The latch opens a stair back.",
+    "Striped pad · Move heat from the gate to the pool. Tap the source again to cancel."
+  ],
+  "prefer": ["lamp", "transfer", "wire"],
+  "props": [
+    { "kind": "worksBench", "x": 2.65, "z": 16.1 },
+    { "kind": "worksLamp", "x": 1.55, "z": 16.3 },
+    { "kind": "orders", "x": 4.5, "z": 15.25 },
+    { "kind": "minePad", "type": "wire", "at": "launch" },
+    { "kind": "dispatch", "at": "window", "taken": "mine.dispatch" },
+    { "kind": "worksLamp", "x": 7.9, "z": 2.4 },
+    { "kind": "studTrail", "x": 7.5, "z": 17.5, "cells": [[7,17], [9,17], [9,20], [17,20], [17,14], [24,14], [24,17], [28,17]] },
+    { "kind": "saltSpire", "x": 7.2, "z": 13.65 },
+    { "kind": "saltSpire", "x": 2.5, "z": 21.9 },
+    { "kind": "saltSpire", "x": 8.7, "z": 22.3 },
+    { "kind": "saltSpire", "x": 25.5, "z": 13.65 },
+    { "kind": "saltSpire", "x": 27.3, "z": 21.95 },
+    { "kind": "worksLamp", "x": 27.8, "z": 15.2 },
+    { "kind": "minePad", "type": "heat", "at": "stripe" },
+    { "kind": "cargo", "x": 33.3, "z": 14.1 },
+    { "kind": "cage", "at": "cage", "up": false },
+    { "kind": "worksLamp", "x": 36.8, "z": 15.3 }
+  ],
+  "patches": [{ "id": "bench", "name": "Bench filings", "area": [1, 18, 2, 19], "stock": { "iron": 4 } }],
+  "gathering": { "labels": { "iron": "Iron" }, "hint": "The glove picks up the filings.", "refill": "Leave the mine and come back for more." },
+  "lines": {
+    "empty": "Look beside the bench or the cage for filings.",
+    "toodark": "Light your Lamp beside the pale studs.",
+    "dimmed": "Your Lamp goes out in the light.",
+    "lost": "A pit. Follow the pale studs along the shelf.",
+    "toohot": "The gate is too hot. Send the heat into the pool.",
+    "cooled": "Steam rises. The cage is just through the gate.",
+    "wake": "Brineback. Watch the striped fan. Step aside when it stops.",
+    "sprayLock": "Two square stops. Step out of the stripes.",
+    "spray": "Lure it onto the wet floor and throw a Pebble.",
+    "clang": "Wait for the valve to open, then swing.",
+    "enemy_down": "Brineback falls. The pool beside the salt is still full.",
+    "dud": "Cast Bubble on the dry Pebble before it fades.",
+    "paired": "The Pebble bursts on contact with Bubble.",
+    "breach": "The salt face crumbles. Look for the pilot fire.",
+    "iced": "Frozen shut. Move heat from the pilot fire to the ice.",
+    "thawed": "The door opens. A sling hangs beyond it.",
+    "relit": "The pilot fire catches again.",
+    "closed": "Take the sealed housing from the sling first."
+  },
+  "upper": [
+    {
+      "deck": "2 · Brine works",
+      "lesson": "pebble",
+      "brings": ["bubble", "stream", "drift", "root", "dash", "burst", "block", "shape", "break", "lamp", "transfer"],
+      "ground": [
+        "#######################################",
+        "#.......#...............#.......#.....#",
+        "#.......#...............#.......#.....#",
+        "#.......#...............#.......#.....#",
+        "#.......#...............#.......#.....#",
+        "#.......#.............~~B.......#.....#",
+        "#.....J...............~~B.....F.I.....#",
+        "#.P............E........B.......I...X.#",
+        "#.......................B.......I.....#",
+        "#.......#...............B.......#.....#",
+        "#.......#...............#.......#.....#",
+        "#.......#...............#.......#.....#",
+        "#.......#...............#.......#.....#",
+        "#.......#...............#.......#.....#",
+        "#######################################"
+      ],
+      "spots": {
+        "landing": [2.5, 7.5],
+        "rack": [4.5, 2.5],
+        "spray_floor": [9, 3, 19, 11],
+        "dry": [23.5, 9.5],
+        "sling": [34.5, 6.5],
+        "hoist": [36.5, 7.5]
+      },
+      "dark_areas": [],
+      "hooks": [],
+      "roofs": [],
+      "puddles": ["pool"],
+      "enemy_armour": false,
+      "brineback": { "zone": "spray_floor" },
+      "lifts": [
+        { "to": 0, "up": true, "forward": false, "label": "Rise to the dry shelf", "by": "landing" }
+      ],
+      "exit_needs": "seen:mine.housing",
+      "hoist": { "floor": 0, "land": [3.5, 17.5] },
+      "end": {
+        "title": "The sealed case",
+        "label": "At the hoist",
+        "proved": "Ride straight to the entrance bench. Take the housing to the smith in the bell yard.",
+        "hoist": "Ride to the entrance"
+      },
+      "goals": [
+        { "until": "power:pebble", "text": "Study the oil jar beside the opening.", "mark": "jar" },
+        { "until": "used:splosh", "text": "Step out of the stripes. Lure Brineback into its spray and throw a Pebble.", "past": ["column:20", "enemy", "brittle"] },
+        { "until": "brittle", "text": "Throw a Pebble into the pool against the salt face, or cast Bubble on the dry mark and throw into it.", "mark": "pool" },
+        { "until": "frozen", "text": "Use Heat transfer on the pilot fire, then on the ice door.", "mark": "pilot" },
+        { "until": "seen:mine.housing", "text": "Take the sealed battery housing from the sling.", "mark": "sling" },
+        { "until": "exit", "text": "Walk onto the hoist to ride straight back to the entrance.", "mark": "hoist" }
+      ],
+      "scenes": [
+        {
+          "id": "mine.rack",
+          "when": "by:rack",
+          "find": "2 · Shift rack",
+          "lines": [{ "text": "The night shift stamped a little wheel into each lamp.",
+            "variants": [{ "seen": "mine.dispatch", "text": "Each tin lamp bears a little wheel. The same stamp as the refused forms." }] }]
+        },
+        {
+          "id": "mine.housing",
+          "when": "by:sling,1.5",
+          "needs": ["brittle", "frozen", "power:lamp", "power:transfer", "power:pebble"],
+          "lines": [{ "text": "A sealed battery housing rests in a sling.", "choices": ["Take the housing."] }]
+        }
+      ],
+      "practice": [
+        "Oil jar · Step through the opening to see Brineback spray an empty lane.",
+        "Salt face · Throw a Pebble into water or into a Bubble on the dry mark.",
+        "Ice door · Move heat from the pilot to the ice. The fire always comes back."
+      ],
+      "prefer": ["pebble", "bubble", "transfer", "block"],
+      "props": [
+        { "kind": "cage", "at": "landing", "up": true },
+        { "kind": "lampRack", "at": "rack" },
+        { "kind": "worksLamp", "x": 3.4, "z": 4.6 },
+        { "kind": "worksLamp", "x": 5.35, "z": 3.15 },
+        { "kind": "saltSpire", "x": 1.55, "z": 12.2 },
+        { "kind": "saltSpire", "x": 6.8, "z": 11.6 },
+        { "kind": "cargo", "x": 7.1, "z": 4.3 },
+        { "kind": "worksLamp", "x": 8.9, "z": 5.4 },
+        { "kind": "saltSpire", "x": 12.1, "z": 1.7 },
+        { "kind": "saltSpire", "x": 16.1, "z": 1.85 },
+        { "kind": "saltSpire", "x": 19.1, "z": 1.7 },
+        { "kind": "saltSpire", "x": 14.5, "z": 13.3 },
+        { "kind": "minePad", "type": "bubble", "at": "dry" },
+        { "kind": "saltSpire", "x": 22.6, "z": 12.6 },
+        { "kind": "worksLamp", "x": 23.4, "z": 3.7 },
+        { "kind": "saltSpire", "x": 27.6, "z": 1.7 },
+        { "kind": "saltSpire", "x": 30.85, "z": 12.4 },
+        { "kind": "worksLamp", "x": 33.4, "z": 4.1 },
+        { "kind": "housing", "at": "sling", "taken": "mine.housing" },
+        { "kind": "cage", "at": "hoist", "up": true }
+      ],
+      "patches": [{ "id": "cage", "name": "Cage filings", "area": [2, 9, 3, 10], "stock": { "iron": 4 } }]
+    }
+  ]
+}

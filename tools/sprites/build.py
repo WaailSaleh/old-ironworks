@@ -8,7 +8,7 @@ The contact sheet needs Pillow. The data file doesn't.
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from core import PALETTE
-import player, enemy, icons, people
+import player, enemy, icons, people, brineback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.normpath(os.path.join(HERE, "..", "..", "data", "sprites.json"))
@@ -16,6 +16,7 @@ OUT = os.path.normpath(os.path.join(HERE, "..", "..", "data", "sprites.json"))
 SPRITES = {
     "player": (20, 28, player.FRAMES),
     "enemy_armoured": (30, 24, enemy.FRAMES_A),
+    "brineback": (48, 39, brineback.FRAMES),
     "enemy_bare": (30, 24, enemy.FRAMES_B),
     "icon_glove": (16, 16, {"0": icons.GLOVE}),
     "icon_sword": (16, 16, {"0": icons.SWORD}),
@@ -72,6 +73,8 @@ def sheet(path, scale):
     rows.append([("player " + k, P[k]) for k in ("side_0", "side_1", "side_2", "cast_down", "cast_up", "cast_side")])
     rows.append([("armoured " + k, v) for k, v in enemy.FRAMES_A.items()])
     rows.append([("bare " + k, v) for k, v in enemy.FRAMES_B.items()])
+    rows.append(list(brineback.FRAMES.items())[:6])
+    rows.append(list(brineback.FRAMES.items())[6:])
     rows.append([("icon_glove", icons.GLOVE), ("icon_block", icons.BLOCK), ("icon_shape", icons.SHAPE), ("icon_break", icons.BREAK),
                  *[(f"icon_{n}", getattr(icons, n.upper())) for n in ("bubble", "stream", "drift", "root", "dash", "burst", "mark", "press", "burn", "conduct", "wire", "afterglow")],
                  ("icon_lamp", icons.LANTERN), ("icon_pebble", icons.PEBBLE), ("icon_transfer", icons.TRANSFER),

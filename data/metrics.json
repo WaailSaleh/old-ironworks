@@ -31,6 +31,8 @@
     "wire": { "reach": 5.2, "cooldown": 0.6, "near": 0.8, "low": 1.2, "high": 4, "lift": 1.3, "sag": 0.35, "start": 0.35, "pace": 0.075 },
     "afterglow": { "reach": 1.4, "cooldown": 0.5, "time": 5, "damage": 1, "stun": 0.4 }
   },
+  "brineback": { "health": 4, "reach": 4, "width": 2, "height": 0.5, "track": 1.1, "lock": 0.8, "spray": 0.25, "chase": 1.1, "recover": 1.6, "wet": 6,
+    "light": { "track": 1.4, "lock": 1.1, "recover": 2.1, "wet": 8 } },
   "pitcher": { "track": 1.1, "flight": 0.8, "recover": 1.6, "radius": 1, "jam": 2.5, "damage": 2,
     "light": { "track": 1.4, "flight": 1.1, "recover": 2.1 } },
   "sparkwing": { "warning": 1.25, "speed": 8.5, "fold": 2, "radius": 0.71, "wake": 4.6, "height": 1.1 },

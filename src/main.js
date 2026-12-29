@@ -1,4 +1,4 @@
-import { storey, packFloor, ride } from "./storeys.js";
+import { storey, packFloor, ride, departure } from "./storeys.js";
 // Loads the data, keeps the trip and its saves, runs the loop, and passes messages between the rules, the view, the interface and the sound.
 import { createGame, checkMaterial, checkLevel, parseLevel, readSave, NO_MATERIAL } from "./rules.js";
 import { expandLevel } from "./authoring.js";
@@ -63,7 +63,7 @@ function run(content, { save, carried }, where) {
   let cover = "title", behind = null, wanted = 0, wantedPower = null, slash = 0, slashWith = "pointer", lastUsed = null, aimWith = "pointer", freeze = 0, now = 0, last = 0, frame = 0, saveIn = 3, aim = null; // cover: what's in front of the game, which stops it. behind: what's under that
   const jump = { keys: false, thumb: false, pressed: false }; // pressed stays on until a step has seen it, so a very quick tap still counts
   const onTitle = () => cover === "title" || behind === "title", paused = () => cover !== null, playing = () => !paused() && state.mode === "play", focus = () => canvas.focus({ preventScroll: true });
-  const keep = () => { if (cover !== "lift") where.keep(game.toSave()); };
+  const keep = () => { if (cover !== "lift") where.keep(game.toSave(), state.mode === "won"); };
   const put = (next) => { cover = next; dress(); };
   function dress() { // style.css gives the picture and the panel their places from these
     const scene = onTitle() ? "title" : { study: "study", talk: "talk" }[state.mode] ?? "play", d = document.body.dataset; if (d.scene !== scene) d.scene = scene;
@@ -88,6 +88,7 @@ function run(content, { save, carried }, where) {
   let eaten = false;
   const act = {
     chart: where.chart, trip: where.trip, paused,
+    hoist: levelData.hoist && (() => act.ride(levelData.hoist.floor)),
     auto: () => { if (!playing()) return; sound.wake(); use("closest"); },
     slot: (p) => { if (cover === "powers") { act.select(p); return ui.drawPowers(true); } if (!playing() || !act.select(p)) return; if (!game.ready(p)) ui.whyNot(p); else if (layout.touch) act.auto(); }, // a thumb picks a power and uses it in one tap. With a mouse you still have to point
     swing: () => { if (!playing()) return; sound.wake(); swing("closest"); },
@@ -112,15 +113,16 @@ function run(content, { save, carried }, where) {
     },
     select: (p) => { const did = game.select(p); if (did) sound.wake(); return did; },
     ride: async (to) => {
-      if (!game.level.building || !((playing() && game.atLift()?.to === to) || (cover === "menu" && game.level.building.express))) return;
+      const finish = state.mode === "won" && levelData.hoist?.floor === to;
+      if (!game.level.building || !(finish || (playing() && game.atLift()?.to === to) || (cover === "menu" && game.level.building.express))) return;
       letGo(); keys.clear(); thumb.rest(); ui.drawMenu(null); put("lift");
       try {
         sound.handle({ type: "lift" });
-        await where.ride(to, game.toSave());
+        await where.ride(to, game.toSave(), finish);
       } catch (e) {
         console.error(e);
         if (stop.signal.aborted) return fault("The lift stopped. Reload the page to return to your last save.");
-        put("stopped"); ui.drawLiftError(to);
+        put("stopped"); ui.drawLiftError(to, finish);
       }
     },
     openStudy: () => { if (playing() && game.atLift()) return act.ride(game.atLift().to); if (playing() && game.openStudy()) { sound.wake(); letGo(); ui.drawStudy(); dress(); } },
@@ -235,7 +237,7 @@ function run(content, { save, carried }, where) {
     const armed = playing() && state.selected;
     if (wantedPower !== state.selected) wanted = 0; // choosing another power isn't asking for it
     if (wanted > 0) { if (armed && state.cool <= 0 && game.usePower(state.selected, aimWith === "closest" ? game.autoAim(state.selected) : aimPoint())) { lastUsed = state.selected; wanted = 0; } else wanted -= dt; } // refused in the middle of a dash or a knock: keep trying until it runs out
-    if (slash > 0) { if (playing() && game.swing(slashWith === "closest" ? game.swingAim() : aimPoint("sword"))) slash = 0; else slash -= dt; }
+    if (slash > 0) { if (playing() && game.swing(slashWith === "closest" ? game.swingAim() : aimPoint(state.hand))) slash = 0; else slash -= dt; }
     aim = armed && state.hand !== "glove" ? game.target(state.selected, layout.touch ? game.autoAim(state.selected) : aimPoint()) : null;
     let save = false;
     for (const e of game.takeEvents()) {
@@ -254,7 +256,7 @@ function run(content, { save, carried }, where) {
   const begin = () => { sound.wake(); keepStorage(); title.hidden = true; put(null); (stage.querySelector(".study:not([hidden]) .main, .talk:not([hidden]) button") ?? canvas).focus({ preventScroll: true }); };
   // For tests: read the state, find things on screen, and step the clock by hand.
   window.game = { ...game, view, act, layout, begin, advance, row: () => ui.hud.row(), pause: () => cancelAnimationFrame(frame), get aim() { return aim; }, get away() { return away; }, get paused() { return paused(); }, get cover() { return cover; } };
-  return { begin, keep, settings: act.settings, get level() { return levelData.id; }, get won() { return state.mode === "won"; }, get playing() { return !onTitle(); }, snapshot: () => where.snapshot(game.toSave()), toTitle: () => { ui.drawMenu(null); ui.drawPowers(false); ui.clear(); behind = null; put("title"); }, close() { cancelAnimationFrame(frame); stop.abort(); ui.remove(); away?.view?.dispose(); away?.canvas.remove(); veil.remove(); view.dispose(); canvas.remove(); } };
+  return { begin, keep, settings: act.settings, get level() { return levelData.id; }, get won() { return state.mode === "won"; }, get playing() { return !onTitle(); }, snapshot: () => where.snapshot(game.toSave(), state.mode === "won"), toTitle: () => { ui.drawMenu(null); ui.drawPowers(false); ui.clear(); behind = null; put("title"); }, close() { cancelAnimationFrame(frame); stop.abort(); ui.remove(); away?.view?.dispose(); away?.canvas.remove(); veil.remove(); view.dispose(); canvas.remove(); } };
 }
 
 function fault(text) { for (const old of stage.querySelectorAll(".fault")) old.remove(); const p = document.createElement("p"); p.className = "fault"; p.setAttribute("role", "alert"); p.textContent = text; stage.append(p); if (store.locked) return; playButton.textContent = "Can't start"; playButton.disabled = true; }
@@ -289,11 +291,11 @@ async function boot(hot = {}) {
       const where = {
         onward: leads && once(guard(async () => { current.keep(); await enter(levelOf(leads)); })),
         chart, trip: () => (inRoom ? null : trip), title: showTitle, map: showMap, mapOpen: () => map.isOpen,
-        snapshot: (save) => packFloor(level, entry.save, save),
-        ride: once(async (to, snapshot) => {
+        snapshot: (save, won) => departure(source, level, entry.save, save, won),
+        ride: once(async (to, snapshot, finish) => {
           // Keep the departure until the new floor has opened successfully.
-          where.keep(snapshot);
-          const travel = ride(source, packFloor(level, entry.save, snapshot), to);
+          const saved = where.keep(snapshot, finish);
+          const travel = finish ? saved : ride(source, saved, to);
           if (!calm.matches) {
             stage.classList.add("in-lift");
             await new Promise(done => setTimeout(done, 480));
@@ -301,7 +303,12 @@ async function boot(hot = {}) {
           try { await open(levelId, travel); current.begin(); current.keep(); }
           finally { stage.classList.remove("in-lift"); }
         }),
-        keep: (snapshot) => { const save = packFloor(level, entry.save, snapshot); if (inRoom) return store.set(key, save.done ? null : JSON.stringify(save)); trip = keepPlace({ ...trip, here: placeOf(levelId) ?? trip.here }, save, chart); keepTrip(); },
+        keep: (snapshot, won) => {
+          const save = where.snapshot(snapshot, won);
+          if (inRoom) store.set(key, save.done && !inRoom.keep ? null : JSON.stringify(save));
+          else { trip = keepPlace({ ...trip, here: placeOf(levelId) ?? trip.here }, save, chart); keepTrip(); }
+          return save;
+        },
         restart: guard(async () => { if (inRoom) store.set(key, null); else { trip = startOver(trip, levelId); keepTrip(); } await open(levelId); current.begin(); }),
       };
       current = run({ level, material, metrics, powers, sprites, people, materials: { ...materials, ...(material.id && { [material.id]: material }) }, art, looks, places }, entry, where);

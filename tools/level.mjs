@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { checkLevel, parseLevel } from "../src/rules.js";
-import { around } from "../src/level.js";
+import { around } from "../src/cells.js";
 import { storey } from "../src/storeys.js";
 import { TERRAIN } from "../src/terrain.js";
 import { fileOf, openLevel, review, visit } from "./level-review.mjs";

@@ -1,5 +1,5 @@
 // Everything a level can be made of, in one table. The level reader, the route check, movement, the sword and goals all look here.
-// To add an obstacle: give it a row, say which powers open it, then teach rules.js what using that power on it does.
+// To add an obstacle: give it a row, say which powers open it, then update the power in powers/ or the shared reactions in rules/reactions.js.
 //
 // is       the kind of cell it becomes. Left out: its own name
 // flow     water with a will of its own. needs: the power that beats it
@@ -47,12 +47,5 @@ export const FLOWS = needed("flow"), HAZARDS = needed("hazard"); // each kind, a
 export const SHUT = having((t) => t.solid === "shut"), SOLID = having((t) => t.solid === "always"), SET_OFF = having((t) => t.setOff), HIDES = having((t) => t.hides);
 export const STOPS = new Set([...having((t) => t.solid && !t.airy), "study"]); // what a blade can't pass through. Water and gaps are open air
 
-// ---------- powers ----------
-
-// Powers that move bodies about or change what's there, instead of making things. A level can hand these out without anything teaching them.
-export const MOVES = new Set(["bubble", "stream", "drift", "root", "dash", "burst", "mark", "press", "burn", "lamp", "pebble", "transfer"]);
-// Powers that work with sparks, heat and wire. Like the moves above, a level can hand these out.
-export const CHARGED = new Set(["conduct", "wire", "afterglow"]);
-export const BUILDS = new Set(["block", "shape", "break"]);
 export const GLOOM = "lamp"; // some stretches are too dark to set foot in without this power
 export const GIVES = { coil: "spark", fire: "heat" }; // what you can take an element from. A coil always has a spark in it

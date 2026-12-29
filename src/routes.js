@@ -1,7 +1,7 @@
 // Where you can get to: bridges, swings, sparks and jumps, and the proof that a level can be finished and no power skipped.
 // The game and the check share these, so they can't disagree.
 import { TERRAIN, FLOWS, HAZARDS, SET_OFF, SHUT, GIVES, GLOOM } from "./terrain.js";
-import { SIDES, cellIn, around, clump, beside4, motorsOf, within, nearby } from "./level.js";
+import { SIDES, cellIn, around, clump, beside4, motorsOf, within, nearby } from "./cells.js";
 
 export const HALF_BLOCK = 0.5;
 

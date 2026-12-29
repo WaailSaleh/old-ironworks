@@ -6,7 +6,7 @@ export { SAVE_VERSION, readSave } from "./rules/save.js";
 export { NO_MATERIAL, parseLevel } from "./level.js";
 export { circuit, swingPath, bridgeRun, jumpOn, waysFrom, solveLevel, checkLevel } from "./routes.js";
 import { SHUT, SOLID } from "./terrain.js";
-import { cellIn, clump, nearby } from "./cells.js";
+import { cellIn, nearby } from "./cells.js";
 import { NO_MATERIAL, parseLevel, layerFor } from "./level.js";
 import { jumpOn, waysFrom, supplied, HALF_BLOCK } from "./routes.js";
 import { makeBodies } from "./rules/bodies.js";
@@ -19,6 +19,8 @@ import { makeGoals } from "./rules/goals.js";
 import { fitCounts, makeSave } from "./rules/save.js";
 import { ENEMIES, makeEnemy } from "./enemies/index.js";
 import { POWERS, familyOf, isPower, makePowers } from "./powers/index.js";
+import { makeSword } from "./items/sword.js";
+import { makeGlove } from "./items/glove.js";
 
 // ---------- content ----------
 
@@ -89,11 +91,11 @@ export function createGame({ levelData, material: studied, materials = [], metri
   state.pebbles = []; state.loose = null; // the last dry throw stays briefly within reach of a pocket
   state.arrived = { unlocked: [...state.unlocked], learned: [...state.learned], selected: state.selected, uses: { ...state.uses }, seen: [...state.seen] }; // to start the place over
   // ----- the files in src/rules/ -----
-  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w), makeStudy(w), makeGoals(w), makeSave(w));
+  Object.assign(w, makeBodies(w), makePlayer(w), makeCombat(w), makeReactions(w), makeTalk(w), makeStudy(w), makeGoals(w), makeSave(w), makeSword(w), makeGlove(w));
   const foes = makeEnemy(w, level.foe), kindOf = () => foes; w.kindOf = kindOf; // how an enemy behaves. A level has one kind, so for now they all get the same answer
   w.healthOf = healthOf; state.enemies = level.enemies.map(newEnemy);
   w.powers = makePowers(w);
-  const { settle, clearTo, respawn, strike, closed, isMet, goalNow, goal, held, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, shadow, walk, toSave, isWhole, restore, canStudy, openStudy, testsLeft, runTest, startQuiz, answer, next, closeStudy, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters } = w;
+  const { settle, respawn, closed, isMet, goalNow, goal, held, face, listenForJump, rise, pullUp, sink, hollowed, gusty, wind, darkNow, breathe, putBack, shadow, walk, toSave, isWhole, restore, canStudy, openStudy, testsLeft, runTest, startQuiz, answer, next, closeStudy, lineNow, talkOn, storyEnds, storyRead, skipTalk, releaseShutters, hasGlove, patchAt, choices, gather, leavePatches, swing, swingAim } = w;
 
   function arriveWith(c) {
     const taught = level.given.flatMap((p) => layerFor(material, p)?.facts.map((f) => f.id) ?? []), unlocked = [...new Set([...(c?.unlocked ?? []), ...level.given])];
@@ -128,30 +130,6 @@ export function createGame({ levelData, material: studied, materials = [], metri
     if (scene && state.due >= (scene.after ?? 0)) { state.due = 0; state.mode = "talk"; state.talk = { scene, line: 0, picked: [] }; emit("talk", { scene: scene.id }); return; }
     const shut = cellAt(p.x, p.z).exit && closed(); if (shut && !p.shut) emit("closed", { x: p.x, z: p.z }); p.shut = shut;
     if (state.mode === "play" && cellAt(p.x, p.z).exit && !p.air && !shut && !level.lifts.some(l => l.forward ?? l.up)) { state.mode = "won"; state.stats.marks.exit = Math.round(state.stats.time); emit("won"); }
-  }
-
-  // ----- the sword: it's in your hands from the start, uses no alchemy, and has a pause of its own -----
-
-  const nearest = (c) => { const p = state.player; return { x: Math.min(c.x + 0.5, Math.max(c.x - 0.5, p.x)), z: Math.min(c.z + 0.5, Math.max(c.z - 0.5, p.z)) }; }; // the closest point of a cell
-  const besideWeeds = (c) => c.wet && state.player.swim; // weeds under water reach all the way up
-  const levelWith = (y) => Math.abs(y - feet(state.player)) < M.sword.height;
-  const foesInReach = (more = 0) => state.enemies.filter((e) => e.alive && gap2(e, state.player) <= M.sword.reach + w.stats.radius + more && levelWith(e.ground) && clearTo(e));
-  const thingsInReach = (kind) => level.cells.filter((c) => c.kind === kind && !c.broken && gap2(nearest(c), state.player) <= M.sword.reach - 0.4 && (besideWeeds(c) || levelWith(c.height)) && clearTo(nearest(c), c)).sort((a, b) => gap2(nearest(a), state.player) - gap2(nearest(b), state.player));
-  const infront = (at, dir, close) => { const p = state.player, d = gap2(at, p); return d < close || ((at.x - p.x) * dir.x + (at.z - p.z) * dir.z) / d > 0.42; };
-  function swing(point) {
-    const p = state.player; if (state.hand !== "sword" || state.mode !== "play" || state.swung > 0 || p.lost || p.grab || p.dash || p.leap) return null;
-    const dx = point.x - p.x, dz = point.z - p.z, d = Math.hypot(dx, dz), dir = d < 0.01 ? { ...p.look } : { x: dx / d, z: dz / d };
-    const foes = foesInReach().filter((e) => infront(e, dir, 0.7)), hedge = thingsInReach("vine").find((c) => infront(nearest(c), dir, 0.3)), bars = !foes.length && !hedge && thingsInReach("gate").some((c) => infront(nearest(c), dir, 0.3));
-    face(dir); p.cast = 0.28; state.swung = M.sword.cooldown; w.powers.afterglow.swingThrough(dir);
-    emit("swing", { power: "sword", why: bars ? "gate" : null, element: p.glow?.element, x: p.x, z: p.z, dir });
-    for (const e of foes) strike(e, M.sword.damage * (p.swim && !p.bubble ? M.sword.no_air : 1)); // holding your breath, you can't swing as hard
-    if (hedge) { const all = clump(level, hedge).filter((c) => !c.broken); for (const c of all) c.broken = true; emit("cut", { cells: all.map((c) => c.i), x: hedge.x, z: hedge.z }); } // one swing brings the whole hedge down
-    return { foes, hedge: hedge ?? null };
-  }
-  // For a thumb: swing at whoever is after you, then a hedge, then someone asleep, then straight ahead.
-  function swingAim() {
-    const p = state.player, up = (e) => !["sleep", "return"].includes(e.phase), foes = foesInReach(1).filter((e) => !hiding(e)).sort((a, b) => up(b) - up(a) || gap2(a, p) - gap2(b, p)), hedge = thingsInReach("vine")[0];
-    const at = foes.find(up) ?? (hedge && nearest(hedge)) ?? w.powers.afterglow.swingCharged() ?? foes[0]; return at && gap2(at, p) > 0.01 ? { x: at.x, z: at.z } : { x: p.x + p.look.x, z: p.z + p.look.z };
   }
 
   // ----- powers -----
@@ -222,39 +200,14 @@ export function createGame({ levelData, material: studied, materials = [], metri
   // All of it or nothing: false if you don't have that much.
   function spend(id, n = 1) { if (!whole(n) || !kinds.includes(id) || amount(id) < n) return false; state.inventory[id] -= n; return true; }
 
-  const hasGlove = () => level.glove && (!level.gloveAfter || state.seen.includes(level.gloveAfter));
   function swapHand() {
     if (!hasGlove() || state.mode !== "play") return false;
     state.hand = state.hand === "sword" ? "glove" : "sword";
     return true;
   }
-  function patchAt(at) {
-    const p = state.player;
-    if (state.mode !== "play" || state.hand !== "glove" || !grounded(p) || p.lost || p.dash || p.leap) return null;
-    const candidates = at ? [cellAt(at.x, at.z)] : level.deposits;
-    const distance = (c) => gap2(nearest(c), p);
-    return candidates.filter((c) => c?.patch && !c.block && (c.kind === "wall" || levelWith(c.height)) &&
-      distance(c) <= M.gather.reach && clearTo(nearest(c), c)).sort((a, b) => distance(a) - distance(b))[0]?.patch ?? null;
-  }
-  function choices(patch) {
-    return Object.entries(patch.stock).map(([id, stock]) => {
-      const left = Math.floor(stock * M.gather.share) - (state.drawn[patch.id]?.[id] ?? 0);
-      return { id, left, fits: Math.min(left, roomFor(id)) };
-    });
-  }
-  function gather(patch, id) {
-    if (!patch || !level.deposits.some((c) => c.patch === patch && patchAt(c) === patch)) return 0;
-    const row = choices(patch).find((o) => o.id === id);
-    if (!row?.fits) return 0;
-    const n = collect(id, row.fits), drawn = state.drawn[patch.id] ??= {};
-    drawn[id] = (drawn[id] ?? 0) + n;
-    didUse("gather");
-    return n;
-  }
-  function leavePatches() { state.drawn = {}; }
 
   // What's left here that those files call.
-  Object.assign(w, { newEnemy, amount, thingsInReach, nearest, infront, swing, thing, foeThings });
+  Object.assign(w, { newEnemy, amount, thing, foeThings, roomFor, collect });
 
   if (save && isWhole(save)) restore(save); // a damaged one is left out: you start this place again, with what you carry
   releaseShutters();

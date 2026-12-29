@@ -64,5 +64,13 @@ export function makeBodies(w) {
   function markable(c) { return !!c && !c.hazard && !c.block && (c.kind === "floor" || (c.broken && !c.wet)); } // solid ground: no bridges, blocks, water or anything that moves
   const pathAlong = (p, dir, length) => { const cells = []; for (let s = 0; s <= length; s += 0.1) { const c = cellAt(p.x + dir.x * s, p.z + dir.z * s); if (solid(c)) break; if (!cells.includes(c)) cells.push(c); } return cells.slice(1, 5); }; // the few cells you'd go over
 
-  return { inWay, settle, touching, clear, slide, over, roundCorner, nextCell, canSee, clearTo, markable, pathAlong };
+  // ----- within arm's reach -----
+
+  const nearest = (c) => { const p = state.player; return { x: Math.min(c.x + 0.5, Math.max(c.x - 0.5, p.x)), z: Math.min(c.z + 0.5, Math.max(c.z - 0.5, p.z)) }; }; // the closest point of a cell
+  const besideWeeds = (c) => c.wet && state.player.swim; // weeds under water reach all the way up
+  const levelWith = (y) => Math.abs(y - feet(state.player)) < M.sword.height;
+  const thingsInReach = (kind) => level.cells.filter((c) => c.kind === kind && !c.broken && gap2(nearest(c), state.player) <= M.sword.reach - 0.4 && (besideWeeds(c) || levelWith(c.height)) && clearTo(nearest(c), c)).sort((a, b) => gap2(nearest(a), state.player) - gap2(nearest(b), state.player));
+  const infront = (at, dir, close) => { const p = state.player, d = gap2(at, p); return d < close || ((at.x - p.x) * dir.x + (at.z - p.z) * dir.z) / d > 0.42; };
+
+  return { inWay, settle, touching, clear, slide, over, roundCorner, nextCell, canSee, clearTo, markable, pathAlong, nearest, levelWith, thingsInReach, infront };
 }

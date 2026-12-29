@@ -55,8 +55,8 @@ A small game that proves one idea: understanding a material is what gives you po
 | What comes next | Decided 27 December 2026: new materials first, then crafting once there are six materials. Built for people who want to learn |
 | Three new materials: copper, carbon and sodium | Decided 27 December 2026. Built side by side. You approved all 27 facts 27 December 2026, after a second reader checked them against their sources. Each new level uses a fact in play at least once |
 | Copper's powers | Decided 27 December 2026: Conduct passes a spark or heat along metal that's already there, so the metal is the path. Wire is something to swing on. The third is Afterglow: when an element hits you, or your sword passes through one, your attacks deal it for a few seconds. Copper can't really do that, so the game doesn't call it a fact |
-| Carbon's powers | Decided 27 December 2026: Burn uses carbon, oxygen from Bubble and a spark. Mark leaves a trail you can jump back to, and holds one spot, on solid ground. Press makes one very hard point that cracks stone |
-| Sodium's powers | Decided 27 December 2026: Pebble is thrown. It fizzles on dry ground and bursts in water, and Bubble keeps it dry until you pop it, so you choose when. Lamp lights the dark, with a cheap and a better version depending on the phone. Heat transfer is aimed, and needs no metal: you pull heat out of one thing and push it into something colder, such as cooling a hot gate to heat an enemy |
+| Carbon's powers | Decided 27 December 2026: Burn leaves charcoal. Bubble ignites it directly without external heat (revised 28 December). Mark leaves a trail you can jump back to, and holds one spot, on solid ground. Press makes one very hard point that cracks stone |
+| Sodium's powers | Decided 27 December 2026: Pebble is thrown. It fizzles on dry ground and bursts in water, and Bubble sets it off at once, even on dry ground (revised 28 December). Lamp lights the dark, with a cheap and a better version depending on the phone. Heat transfer is aimed, and needs no metal: you pull heat out of one thing and push it into something colder, such as cooling a hot gate to heat an enemy |
 | What the nine powers do | You approved what each does in a fight and what it gets you past, 27 December 2026. Conduct and Heat transfer stay separate: copper conducts heat better in place, while liquid sodium carries it by flowing, as a reactor coolant does |
 | Where the new levels are | Decided 27 December 2026: all three open from the oasis at once, in different directions and in any order. Sodium is a cold salt mine underground, copper is a mine or a power plant, and carbon is a volcano. All are roomy. A new level can need a power from another new material. Proposed, so any order still works: only side areas do, and the way to the end never does |
 | Enemies in the new levels | Decided 27 December 2026: each has its own, and none are reused. Copper has a lightning bug with copper wings, carbon a fire thrower, and sodium a water sprayer that sets off the sodium around you |
@@ -160,7 +160,8 @@ data/levels/bell_yard.json       the yard after the fire, also played on its own
 data/powers.json           power names and instructions
 data/metrics.json          speeds, reaches, timings, how much you can carry, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
-src/                       rules.js is the game without graphics, render.js draws it, journey.js carries progress between places, and CLAUDE.md lists the rest
+data/shared.json           words every level with a glove uses
+src/                       rules.js is the game without graphics, terrain.js lists the kinds of ground, level.js reads levels, routes.js proves them, authoring.js expands the short way of writing one, render.js draws it, journey.js carries progress between places, and CLAUDE.md lists the rest
 tests/                     checks, scripted player, local server
 tools/                     the build, the live check, screenshots, blind playtests, sprite drawing
 CLAUDE.md                  commands, rules and traps for a new thread
@@ -229,12 +230,27 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 }
 ```
 
+### The short way to write one
+
+`npm run level -- new my_place` starts one that works. All of this is optional, and older levels don't use it. `data/levels/bell_yard.json` shows most of it.
+
+- `spots` names places: `"mina": [14.6, 5.05]`, or an area as `[column, row, column, row]`. Or draw them, with a legend entry such as `"M": { "is": "floor", "spot": "mina" }`. Several cells with the same mark make an area.
+- Use a name anywhere numbers would go: `"at": "mina"` for props and people (with `off` to nudge them), `"mark": "mina"`, `"when": "by:mina"` or `"by:mina,2"`, `in:`, `been:`, lifts, patches, roofs, and `opens` for shutters. Without a number, `by:` means within 1.5.
+- `heights` gives each kind of ground a height, with `"*"` for the rest. Then there's no height grid to keep in step. A legend entry can have its own `height`. Draw the grid if the same kind of ground sits at several heights.
+- `shots` are cameras to use again: `"camera": { "on": "mina", "shot": "close" }`. Anything else you write in the camera wins.
+- Upper floors use the ground floor's legend, heights and shots, unless they have their own. They need their own spots.
+- Levels with a glove get the usual words from `data/shared.json`.
+
+A name that isn't there stops the check, and lists the names that are.
+
+### Everything a level can hold
+
 - `height` is in steps, or in parts of a step if `height_unit` is set. An easy jump gets up 1.3 steps, or crosses 2 cells.
 - `low_jump` gives a level the lower jump, which can't get up one step. Levels from before there was jumping need it, or Block can be skipped.
 - `pit` cells put you back on the last solid ground. `water` cells need `water_level`, in steps, and their height is the bed.
 - `stale`, `current` and `undertow` cells are water that only Bubble, Dash and Slow fall get through. `current` in the level is the way it pushes, as `[x, z]`. Its speeds are in `data/metrics.json`.
 - `gust` cells blow you along `wind`, as `[x, z]`, and only Root holds. `quicksand` cells swallow anyone who doesn't Dash.
-- `hollow` cells are low ground with no way up but Mark. Go down without a mark and you're put back. Make them deeper than Burst's 3 steps, or it gets you out too. `plug` cells are solid stone that only Press splits. `timber` cells are charred logs that only a blaze burns, so they need Burn, Bubble, and a `fire` cell beside them with solid floor to leave the charcoal on, all on the side you come from. One go clears every cell that touches.
+- `hollow` cells are low ground with no way up but Mark. Go down without a mark and you're put back. Make them deeper than Burst's 3 steps, or it gets you out too. `plug` cells are solid stone that only Press splits. `timber` cells are charred logs that only a blaze burns, so they need Burn and Bubble with solid floor to leave the charcoal on, all on the side you come from. One go clears every cell that touches.
 - `enemy_cover` set to `true` makes an enemy's armour stone, so Press cracks it and Break doesn't.
 - `roofs` are low roofs, each with an `area` as `[column, row, column, row]` and a height `at`, in steps. There's no bursting under one, and you can't come in from above it.
 - `rail` cells are floor with metal in it. A rail that touches a `coil` carries a spark, and one that touches a `fire` carries heat.
@@ -274,11 +290,15 @@ For you to confirm by playing, all waiting:
 
 If the last is a no, we fix the loop before adding content.
 
+## Design review
+
+Draft each new layout and its key views for owner approval before implementation. After implementation, the owner playtests each major milestone separately before any merge or deployment. The desk review, `npm run level -- check`, uses the existing route solver and checks multi-floor landings and save keys. It cannot judge combat timing or confirm that a real phone can complete a trip.
+
 ## Handing off work
 
 Each process (new material, level, asset, bug fix, release) gets:
 
-1. A skill with the steps. None exists yet.
+1. A skill with the steps. The project includes drafting skills for levels, characters, enemies and items. Their shared instructions live in `.claude/skills/`.
 2. An input file, such as a level brief.
 3. A script that passes or fails.
 4. A pull request with screenshots and test output.
@@ -377,3 +397,24 @@ What the code can't do yet, checked on 27 December 2026:
 - **Does any enemy use cold?** The salt mine is cold, and copper could catch frost, but nothing planned deals it.
 - **How many enemies are in each new level?** The plan says two or three, but only one kind each has been named.
 - **What should the new lighting look like?** There's no reference picture yet.
+
+## Volcanic kiln playtest
+
+The bell yard opens the winding house and the volcanic kiln independently. The receiving rim teaches Mark and Press. The firing floor teaches Burn. These use the existing approved lessons. The glove's Bubble power lights cold charcoal in the game. It also bursts a Pebble on contact, including the last dry throw for four seconds. A direct throw into water still bursts. A real fire needs heat.
+
+The kiln's story preview starts with the nine earlier powers. The practice preview and direct firing floor link each have all eighteen powers and their own save. The campaign carries discoveries, the fitted filter and the cup back to the bell yard. Fitting and pouring are separate saved actions. One hand pour leaves the pump idle. Keep the later powered start and answer separate.
+
+On 28 December 2026 the owner asked for the kiln to be merged once it was shown to be part of the story. `tests/story.test.mjs` checks that every place opens from the lake, and that Mina knows which trips you've made.
+
+## Story so far
+
+Provisional wording from 28 December 2026, for the owner to change:
+
+- The dungeon doors broke open, and monsters took the road across the lake. That's why nobody crosses, and why Nura's crew can't come home.
+- The foundry sends guards for the ore, but not for the crew. The foundry isn't the old ironworks, which nobody works in.
+- Nura could leave with you. She stays because the rest of the crew can't.
+- The pump needs a drum from the winding house, a filter from the kiln, and power. The first two can be done in either order. Red grit in the pump points to the kiln.
+- Nura can't tap back without her spanner, and finding it is optional. The later scene where she answers has to allow for that.
+- The story stops at the dark socket.
+
+Provisional combat timings are in the pitcher section of the metrics file. During tracking the ring follows the player. A click and four teeth mark the last target. The ember lands once. During recovery the exposed diamond accepts Press or a sword. The two valve flags guard a quiet route. The player can leave the pitcher alive.

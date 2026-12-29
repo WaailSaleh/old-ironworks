@@ -67,7 +67,7 @@
     "how": [
       "In water, use it on yourself to breathe and stop sinking.",
       "Aim further off, in water or air, to leave a pocket of oxygen.",
-      "A flame makes it burst. Plants wilt in it, because it pushes out the carbon dioxide they need."
+      "It lights charcoal and sets off Pebble. Flames pop it. Plants wilt as it pushes out carbon dioxide."
     ]
   },
   "stream": {
@@ -175,6 +175,7 @@
     "fails": {
       "metal": "Metal bends instead of cracking. This needs stone.",
       "bare": "Its cover is already gone. Use something else.",
+      "mask": "Dodge the ember. Press the bright opening as the mask lifts.",
       "rubble": "That wall is loose rubble. A pocket and a flame would bring it down.",
       "other": "There's no stone close enough to crack."
     }
@@ -184,10 +185,10 @@
     "element": "Carbon",
     "symbol": "C",
     "type": "Fight",
-    "short": "Leaves charcoal. A flame and a pocket of oxygen make it blaze.",
+    "short": "Leaves charcoal. Bubble lights it, even on cold stone.",
     "how": [
-      "Leave charcoal by a flame or a burning enemy. By itself, it only glows.",
-      "Then send an oxygen pocket at it, and stand well back.",
+      "Leave charcoal beside the timber with Burn.",
+      "In the game, Bubble lights cold charcoal. Stand back. Real fires still need heat.",
       "The blaze hurts enemies, and burns through charred timber."
     ],
     "fails": {
@@ -216,14 +217,14 @@
     "element": "Sodium",
     "symbol": "Na",
     "type": "Fight",
-    "short": "Thrown into water, it bursts.",
+    "short": "Bursts in water or on contact with Bubble.",
     "how": [
-      "Throw it into water to hurt whoever is close. On dry ground it only fizzles.",
-      "Throw it into a bubble to keep it dry. Use it again to pop the bubble.",
+      "Throw it into water for a burst. On dry stone you have four seconds to cast Bubble.",
+      "Or cast Bubble first and throw a Pebble into it. The burst hurts nearby enemies.",
       "Stand well back. The blast throws you off your feet."
     ],
     "fails": {
-      "dry": "It only fizzles on dry ground. Aim for water.",
+      "dry": "Aim for water or a bubble.",
       "wet": "It has to stay dry in your hand. Get out of the water first."
     }
   },

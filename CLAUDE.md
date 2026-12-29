@@ -5,6 +5,10 @@ A small browser game: study a material, prove you understand it, then use it to 
 ## Commands
 
 ```bash
+npm run level -- new my_place     # starts drafts/my_place.json, a small level that already works. Git ignores drafts/
+npm run level -- check my_place   # says what's wrong. Works on a draft, a level in data/levels or a .json path
+npm run level -- map my_place     # draws it with rulers, names, and the ground nobody can reach
+npm run level -- play my_place    # plays a draft that isn't registered. Save the file and refresh the page
 npm start                 # play at http://127.0.0.1:8080/ (Node 22 or newer, nothing to install)
 npm test                  # rules, content and the build, about two seconds
 npm run playthrough       # plays the whole game in a real browser: desktop, phone upright, phone sideways, and with a made-up second material. Then the test rooms in the same three layouts, then npm run screens
@@ -31,6 +35,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | --- | --- |
 | `data/materials/` | Facts, questions and which power each layer gives |
 | `data/levels/` | Ground, heights, goals and spoken lines for each level |
+| `data/shared.json` | Words every level with a glove needs. A level's own words win |
 | `data/map.json`, `data/people.json` | The places on the map, and who can speak |
 | `data/scenes/`, `data/looks.json` | Places only seen in a memory; colours, light and fog |
 | `data/game.json` | The name. `materials` lists every material you can carry, in the order they show. `first_level` starts a new game, `old_level` is where saves from before the map belong |
@@ -38,6 +43,10 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 | `data/powers.json` | Names and instructions for the powers |
 | `data/sprites.json` | Pixel art as text. Generated: edit `tools/sprites/`, never this file |
 | `src/rules.js` | The whole game with no graphics. Runs in Node |
+| `src/terrain.js` | One table of every kind of ground: what it is, which power beats it, what stops you |
+| `src/level.js` | Reads a level file into cells, enemies and things to study |
+| `src/routes.js` | `waysFrom`, `solveLevel` and `checkLevel`: where you can go, and proof a level can be finished |
+| `src/authoring.js` | Turns the short way of writing a level (names, shots, heights) into plain numbers |
 | `src/render.js` | Draws the game state in 3D. Never changes it |
 | `src/scenery.js` | Props, underwater study objects and moving water. Only for show |
 | `src/storeys.js` | Floor selection, landings and the parts of a save that stay on each floor |
@@ -82,7 +91,7 @@ python3 tools/sprites/build.py sheet.png                         # redraws every
 
 **A new material.** Copy `data/materials/iron.json`, change the ids, facts and questions, and name three study objects. Add its id to `materials` in `data/game.json`, so it can be carried anywhere. Add a level that uses them. `model` picks how each one looks; a new look is a new function in `shapes` in `src/render.js`. Nothing else in the code should change. If it has to, fix the system first. `node tests/playthrough.mjs --second-material` shows how little it takes.
 
-**A new level.** Write the ground and height grids. `npm test` proves it can be finished and that no power can be skipped. Height 0 to 1 is a ledge that needs Block, but only with `low_jump` on: a normal jump clears it. A bridge covers up to three canal cells in a straight line. A gate needs Break.
+**A new level.** Draft the route and views first. Obtain design approval before building. The project skills in `.claude/skills/` cover level, character, enemy and item drafts. Each has a matching entry in `.agents/skills/`. Keep private drafts outside tracked files. After approval, run `npm run level -- new my_place` and edit the drawing. Name places with `spots` or in the legend, and use the names instead of numbers. `SPEC.md` lists everything a level can hold. Run `npm run level -- check` and `map` as you go, and `play` to try it. When it's ready, move the file to `data/levels/`, then add it to `data/map.json` or `test_rooms` in `data/game.json`. It checks the game routes, floor links, landing cells and preview keys. In the current building model, increasing floor indices use `up` to gate progress. The final floor has only return lifts. Exercise actual rides and reloads in the browser too. `npm test` proves it can be finished and that no power can be skipped. Height 0 to 1 is a ledge that needs Block, but only with `low_jump` on: a normal jump clears it. A bridge covers up to three canal cells in a straight line. A gate needs Break.
 
 **A new sprite.** Add its frames in `tools/sprites/`, run the build, and look at the contact sheet.
 
@@ -104,23 +113,26 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 
 ## Traps
 
+- A new kind of ground starts as a row in `src/terrain.js`. The level reader, route check, sword and sight all read it there. What a power does to it still goes in `src/rules.js`, and how it looks in `src/render.js`.
+- The game and the tests read levels after `expandLevel`. If a tool opens a level file itself, expand it first: `openLevel` in `tools/level-review.mjs` does.
+- A scene can only wait on another place with `done:`, using the place's id from the map. `seen:` is for scenes in the same level. `variants` can use any scene from the trip.
 - Heights in `src/rules.js` are in steps, and one step is 0.9 across. A player's feet are at `ground + lift`: `ground` is what's straight below, even in mid-air.
 - `waysFrom` works out jumps from the numbers in `data/metrics.json`. Normally it counts easy jumps, which prove a level can be finished. With `best` on it counts perfect ones, which prove no power can be skipped. If you change how jumping works, change both and run `tests/movement.test.mjs`.
 - The sword (`swing` in `src/rules.js`) isn't a power: it has its own pause, and works with nothing learned. `ready` decides which power buttons are lit, by asking what a tap would do. Keep it that way, or a lit button will do nothing.
-- `stale`, `current` and `undertow` water each need one power (`FLOWS` in `src/rules.js`). `waysFrom` knows them too, so change both. `tests/lake.test.mjs` checks each one with and without its power.
-- `gust` and `quicksand` floors need Root and Dash (`HAZARDS` in `src/rules.js`). `waysFrom` knows them, and Burst, so change both. `tests/oasis.test.mjs` checks each one with and without its power.
-- `hollow`, `plug` and `timber` need Mark, Press, and Burn with Bubble. `waysFrom` knows them, and `trapsIn` knows a mark gets you out of a hollow. Mark can only take you back to where you've stood, so it never opens a new way. A `crack`, `timber` or `brittle` wall only counts as open if you can reach its flame or its puddle from your side (`setsOff`), and `trapsIn` also looks for ground you could land on with no mark. `tests/carbon.test.mjs` checks each one with and without its power.
-- Charcoal (`tendCoals` in `src/rules.js`) takes its flame from `flames()`. A new kind of fire goes in there, and Burn works with it.
+- `stale`, `current` and `undertow` water each need one power (the table in `src/terrain.js`). `waysFrom` knows them too, so change both. `tests/lake.test.mjs` checks each one with and without its power.
+- `gust` and `quicksand` floors need Root and Dash (the table in `src/terrain.js`). `waysFrom` knows them, and Burst, so change both. `tests/oasis.test.mjs` checks each one with and without its power.
+- `hollow`, `plug` and `timber` need Mark, Press, and Burn with Bubble. `waysFrom` knows them, and `trapsIn` knows a mark gets you out of a hollow. Mark can only take you back to where you've stood, so it never opens a new way. A `crack`, `timber` or `brittle` wall only counts as open if you can reach its ignition spot (flame for rubble, solid ground for charcoal, water or Bubble for Pebble) from your side (`setsOff`), and `trapsIn` also looks for ground you could land on with no mark. `tests/carbon.test.mjs` checks each one with and without its power.
+- Charcoal (`tendCoals` in `src/rules.js`) ignites when Bubble touches it. It can also glow near `flames()`. A new kind of fire goes in there, and Burn works with it.
 - Afterglow only goes along with the player's own blows. Anything else that hurts an enemy (a pocket, a splash, a blaze, a tank) calls `strike` with `plain` on.
 - `enemy_fire` in a level file lets an enemy that has lost its armour breathe gas, light it and steer the flame. It works in any level. Sword hits stop the enemy only while it steers, so the sword alone can't beat it before it lights its gas. Dash, Burst, Root and oxygen pockets can. After each breath it walks into sword reach and waits (`press`, `close` and `linger`), so somebody who stands still can win too. If a wall or block is in the way, or it has no room to breathe out, it charges instead, so standing on a block is no hiding place. Without it, and while armoured, nothing changes: `tests/fire.test.mjs` checks each of these.
 - A cell's `roof` is a height you can't rise past or come in above. `waysFrom` knows it too. The pipes at the ironworks are all that stops Burst from skipping Block: `tests/home.test.mjs` checks it.
-- Sparks, heat and wire (`CHARGED` in `src/rules.js`): `waysFrom` swings from hooks with `swingPath`, the same function the game uses, and opens doors with `doorOpens`. If you change how far a glow or a wire takes you, `tests/currents.test.mjs` checks both.
+- Sparks, heat and wire (`CHARGED` in `src/terrain.js`): `waysFrom` swings from hooks with `swingPath`, the same function the game uses, and opens doors with `doorOpens`. If you change how far a glow or a wire takes you, `tests/currents.test.mjs` checks both.
 - `solveLevel` also proves that a talk named in `exit_needs` can happen. A scene with `needs` waits until they're all true.
 - `data/levels/oasis.json` is the hub: every trip comes back to it, so a finished oasis has to work as a place to walk round.
 - Saves keep a swimming spot only in levels where you start in water. Elsewhere they keep the last solid ground.
 - A memory is drawn by a second view, `window.game.away`, over the first. Give the fade time before taking a picture.
 - `dark_areas` in a level are like walls to anyone without a lit lamp, on foot, in the air or in a dash (`unlit` in `src/rules.js`). `waysFrom` knows them, so change both. The lamp goes out by itself once no dark is near. `tests/sodium.test.mjs` checks it.
-- `puddles` are water too shallow to swim in, over plain floor. A `brittle` wall needs one at its foot, and only a pebble bursting there brings it down. A pebble left in a pocket drops when the pocket goes, for whatever reason (`movePebbles` in `src/rules.js`).
+- `puddles` are water too shallow to swim in, over plain floor. A brittle wall falls to a Pebble burst in water or in a Bubble. Cast Bubble first or on the last dry throw before it fades.
 - Heat transfer takes two uses: the first only remembers a hot thing (`state.link`), and the second changes both ends at once (`moveHeat` in `src/rules.js`). `scald` gates need water within 3 cells and `frozen` doors need a fire, or `parseLevel` refuses the level. A cooled fire always catches again.
 - `gap` stops you at the edge, `pit` is one you fall into, and `water` is for swimming.
 - After changing movement or powers, run `SEEDS=5000 npm test`. It mashes buttons at random and then checks the level can still be finished. It has already found three ways to get stuck.
@@ -133,3 +145,14 @@ To share a copy as a claude.ai artifact, publish `index.html`, `src/`, `data/` a
 - `createGame` restores a save before the rest of it has run, so anything `restore` calls has to be a `function`, not a `const`.
 - The buttons for powers are made when a level opens. To test with more powers, save and reload.
 - Save files carry `schema_version`. If you change what's saved, raise it and convert or drop old saves. A trip holds a save for each place, with its own version, which can be older than the trip's. `openPlace` brings the place up to date first and adds what you carry after, or the conversion would wipe it.
+
+## Authoring a descending building
+
+Use `data/levels/kiln.json` as a two-floor example. Run `node tools/level-review.mjs kiln` for the route proof and `node tests/kiln.mjs --dist` after a build for the real buttons and reloads.
+
+- A lift's `up` controls its arrow. Set `forward` explicitly if the gated direction leads down. Old lifts default to `up`. Keep the return landing inside the reciprocal lift's trigger.
+- Use `marked_lessons` for a study at the bottom of a hollow. Its neighbour must be hollow ground within climbing height. Both the prompt and study action require a live Mark and a safe landing there. Override inherited lists on subsequent floors.
+- A scene can open optional `shutter` cells with `opens`, an array of column and row pairs. The seen flag releases them again on load. Leave a guaranteed route around them. Use `pin` with world coordinates if a discovery does not use a proximity trigger.
+- `seen:` checks a local scene or a building discovery. `found:` checks a discovery carried from another building. A dialogue line can have `variants`, a list of objects with `seen` and `text`. The first matching line wins. Share a cutaway's `place` across consecutive beats to reuse its camera and renderer.
+- `prefer` lists the working powers to put first on a crowded row. The player's own order still wins. Preview links must have distinct save keys.
+- A lava rectangle uses a centre, width and depth in tiles. Keep the edges aligned with pit cells. A pitcher needs a bare enemy and a firing zone enclosing it. Put timings in the metrics file. Give players a safe approach and a solution that still works after the enemy is gone.

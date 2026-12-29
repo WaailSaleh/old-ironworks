@@ -38,6 +38,9 @@
     "4444444444444444444444"
   ],
   "props": [
+    {"kind":"filterKit","x":12.35,"z":5.78,"appears":"kiln.fit","fitted":true},
+    {"kind":"starCup","stamp":"kiln.seal","x":11.9,"z":6.300000000000001,"appears":"kiln.pour"},
+    {"kind":"handPrint","x":12.77,"z":6.15,"appears":"kiln.bunk"},
     {
       "kind": "palm",
       "x": 5,

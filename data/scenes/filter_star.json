@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "id": "filter_star",
+  "title": "The bell yard",
+  "look": "oasis",
+  "height_unit": 0.5,
+  "legend": {
+    "#": "wall",
+    ".": "floor",
+    "P": "player",
+    "X": "exit",
+    "w": "water"
+  },
+  "ground": [
+    "######################",
+    "#wwwwwwwwwwwwwwwwwwww#",
+    "#wwwwwwwwwwwwwwwwwwww#",
+    "#wwwwwwwwwwwwwwwwwwww#",
+    "#....................#",
+    "#....................#",
+    "#....................#",
+    "#....................#",
+    "#....................#",
+    "#.P.................X#",
+    "######################"
+  ],
+  "height": [
+    "4444444444444444444444",
+    "4222222222222222222224",
+    "4222222222222222222224",
+    "4222222222222222222224",
+    "4444444444444444444444",
+    "4444444444444444444444",
+    "4444444444444444444444",
+    "4444444444444444444444",
+    "4444444444444444444444",
+    "4444444444444444444444",
+    "4444444444444444444444"
+  ],
+  "props": [
+    {
+      "kind": "filterKit",
+      "x": 12.35,
+      "z": 5.78,
+      "fitted": true,
+      "attach": "kiln.fit"
+    },
+    {
+      "kind": "starCup",
+      "x": 11.9,
+      "z": 6.300000000000001,
+      "attach": "kiln.fit",
+      "fill": "kiln.pour",
+      "stamp": "kiln.seal"
+    },
+    {
+      "kind": "handPrint",
+      "x": 12.77,
+      "z": 6.15,
+      "appears": "kiln.bunk"
+    },
+    {
+      "kind": "palm",
+      "x": 5,
+      "z": 3,
+      "size": 4
+    },
+    {
+      "kind": "bell",
+      "x": 9,
+      "z": 5
+    },
+    {
+      "kind": "pump",
+      "x": 14,
+      "z": 5
+    },
+    {
+      "kind": "flywheel",
+      "x": 13.3,
+      "z": 5.72,
+      "still": true,
+      "appears": "winding_house.return"
+    },
+    {
+      "kind": "crate",
+      "x": 10.87,
+      "z": 5.55
+    },
+    {
+      "kind": "reeds",
+      "x": 7,
+      "z": 3.65,
+      "size": 6
+    },
+    {
+      "kind": "reeds",
+      "x": 16,
+      "z": 3.5,
+      "size": 5
+    },
+    {
+      "kind": "palm",
+      "x": 17.9,
+      "z": 4.5,
+      "size": 4.5
+    },
+    {
+      "kind": "trough",
+      "x": 11.8,
+      "z": 4.8
+    },
+    {
+      "kind": "scoop",
+      "x": 11.89,
+      "z": 6.36,
+      "pour": "kiln.pour",
+      "attach": "kiln.fit"
+    }
+  ],
+  "people": [
+    {
+      "who": "mina",
+      "x": 10.87,
+      "z": 5.55,
+      "lift": 0.48
+    }
+  ],
+  "camera": {
+    "x": 11.25,
+    "y": 2.7,
+    "z": 5.3,
+    "far": 11,
+    "tilt": 28,
+    "upright": {
+      "far": 16
+    }
+  },
+  "water_level": 1.7
+}

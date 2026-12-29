@@ -70,7 +70,8 @@ All third party. The game must still run without them.
 ## Skills
 
 - **First party:** Claude Code's built-in run, verify and code-review skills, and Anthropic's skill-creator.
-- **Ours, still to write:** new-material, new-level, new-asset, fix-bug and release.
+- **Ours:** level, character, enemy and item drafts. The level review command uses Node and the existing game rules.
+- **Ours, still to write:** material, implementation, bug fix and release workflows.
 - **Third party:** on hold.
 
 ## Rules for adding a tool

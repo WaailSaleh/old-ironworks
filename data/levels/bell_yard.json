@@ -5,13 +5,14 @@
   "intro": "Across the water, a shift ends.",
   "material": null,
   "look": "oasis",
-  "height_unit": 0.5,
-  "water_level": 1.76,
+  "brings": ["block", "shape"],
   "glove": true,
   "glove_after": "bell_yard.gift",
-  "brings": ["block","shape"],
+  "height_unit": 0.5,
+  "water_level": 1.76,
   "exit_needs": "seen:bell_yard.promise",
-  "legend": {"#":"wall",".":"floor",",":"moss","P":"player","X":"exit","~":"gap","w":"water"},
+  "legend": { "#": "wall", ".": "floor", ",": "moss", "P": "player", "X": "exit", "~": "gap", "w": "water" },
+  "heights": { "*": 4, "wall": 6, "water": 2 },
   "ground": [
     "################################",
     "#........~~.wwwwwwwwwwwwwwww...#",
@@ -27,67 +28,157 @@
     "#..............................#",
     "################################"
   ],
-  "height": [
-    "66666666666666666666666666666666",
-    "64444444444422222222222222224446",
-    "64444444444422222222222222224446",
-    "64444444444444444444444444444446",
-    "64444444444444444444444444444446",
-    "64444444444444444444444444444446",
-    "64444444444444444444444444444446",
-    "64444444444444444444444444444446",
-    "64444444444444444444444444444446",
-    "64444444444444444444444444444446",
-    "64444444444444444444444444444446",
-    "64444444444444444444444444444446",
-    "66666666666666666666666666666666"
-  ],
-  "patches": [
-    {"id":"bank","name":"Dark sand","area":[5,5,7,6],"stock":{"silicon":8,"iron":2}},
-    {"id":"jetty","name":"Old mooring","area":[23,8,24,8],"stock":{"iron":4}}
-  ],
+  "spots": {
+    "smith": [4.5, 4.65],
+    "mina": [14.6, 5.05],
+    "rope": [17.85, 4.8],
+    "pump": [24.7, 4.65]
+  },
+  "shots": { "close": { "y": 2.55, "far": 12, "tilt": 27, "upright": { "far": 17.04 } } },
   "people": [
-    {"who":"smith","x":4.5,"z":4.65,"flip":true},
-    {"who":"mina","x":14.6,"z":5.05,"lift":0.48}
-  ],
-  "props": [
-    {"kind":"awning","x":4.25,"z":3.8},
-    {"kind":"palm","x":1.75,"z":3.5,"size":3.8},
-    {"kind":"palm","x":7.75,"z":2.2,"size":2.95},
-    {"kind":"palm","x":12.6,"z":3.6,"size":3.9},
-    {"kind":"palm","x":27.5,"z":3.2,"size":3.8},
-    {"kind":"palm","x":26.7,"z":9.8,"size":2.6},
-    {"kind":"crate","x":14.6,"z":5.05},
-    {"kind":"bell","x":17.8,"z":4.45},
-    {"kind":"trough","x":21.25,"z":4.5},
-    {"kind":"pump","x":24.7,"z":4.5},
-    {"kind":"flywheel","x":24.0,"z":5.2,"appears":"winding_house.return","still":true},
-    {"kind":"signpost","x":28.95,"z":5.15},
-    {"kind":"reeds","x":18,"z":2.55,"size":5},
-    {"kind":"reeds","x":24,"z":2.5,"size":6},
-    {"kind":"reeds","x":13,"z":2.4,"size":6},
-    {"kind":"stone","x":6.45,"z":8.8,"size":0.5,"colour":"#ae7050"},
-    {"kind":"dune","x":10,"z":-14,"size":16,"high":4},
-    {"kind":"dune","x":37,"z":-22,"size":23,"high":6}
+    { "who": "smith", "at": "smith", "flip": true },
+    { "who": "mina", "at": "mina", "lift": 0.48 }
   ],
   "goals": [
-    {"until":"seen:bell_yard.gift","text":"Find the smith under the awning.","mark":[4,5],"over":true},
-    {"until":"carry:iron","past":["column:11"],"text":"Use the glove on dark sand. Take iron.","mark":[6,6]},
-    {"until":"bridge","past":["column:11"],"text":"Shape a bridge or go round the ditch.","mark":[9,6]},
-    {"until":"seen:bell_yard.mina","text":"Meet Mina on the crate.","mark":[14,5],"over":true},
-    {"until":"seen:bell_yard.rope","text":"Walk up to the big bell rope.","mark":[17,5]},
-    {"until":"seen:bell_yard.pump","text":"Follow the dry channel to the pump.","mark":[24,5]},
-    {"until":"seen:bell_yard.promise","text":"Go back to Mina with what you found.","mark":[14,5],"over":true},
-    {"until":"exit","text":"Head east to the signpost.","mark":[29,6]}
+    { "until": "seen:bell_yard.gift", "text": "Find the smith under the awning.", "mark": [4, 5], "over": true },
+    { "until": "carry:iron", "past": ["column:11"], "text": "Use the glove on dark sand. Take iron.", "mark": [6, 6] },
+    { "until": "bridge", "past": ["column:11"], "text": "Shape a bridge or go round the ditch.", "mark": [9, 6] },
+    { "until": "seen:bell_yard.mina", "text": "Meet Mina on the crate.", "mark": "mina", "over": true },
+    { "until": "seen:bell_yard.rope", "text": "Walk up to the big bell rope.", "mark": [17, 5] },
+    { "until": "seen:bell_yard.pump", "text": "Follow the dry channel to the pump.", "mark": [24, 5] },
+    { "until": "seen:bell_yard.promise", "text": "Go back to Mina with what you found.", "mark": "mina", "over": true },
+    { "until": "exit", "text": "Head east to the signpost.", "mark": [29, 6] }
   ],
   "scenes": [
-    {"id":"bell_yard.gift","when":"by:4.5,4.65,2.15","camera":{"x":4.6,"y":2.55,"z":5,"far":13,"tilt":27,"upright":{"far":18.46}},"lines":[{"who":"smith","text":"You shaped the iron at the old works. I thought I’d never see another alchemist."},{"text":"The smith takes a worn glove out of his apron. He tightens the strap twice."},{"who":"smith","text":"Made it for bigger hands. Try the dark sand by the ditch. There’s iron in it."},{"who":"smith","text":"That little bell you hear every evening? Go and ask Mina who she’s calling."}]},
-    {"id":"bell_yard.mina","when":"by:14.6,5.05,2.05","needs":["seen:bell_yard.gift"],"camera":{"x":15.5,"y":2.55,"z":5.15,"far":14,"tilt":27,"upright":{"far":19.88}},"lines":[{"text":"A girl stands on a crate. She has wrapped a strip of cloth round the handle of a little brass bell."},{"text":"Two small rings. Across the lake, nothing.","cue":"littleBell"},{"who":"mina","text":"Mum used to tap her spanner on the rail. Twice, so I knew she’d heard me."},{"who":"mina","text":"She fixes the wagons. The guards bring the ore through, but they leave Mum and her crew over there."},{"who":"mina","text":"I think mine’s too quiet. Can you reach the big rope?"}]},
-    {"id":"bell_yard.rope","when":"by:17.85,4.8,1.95","needs":["seen:bell_yard.mina"],"camera":{"x":17.35,"y":2.55,"z":4.85,"far":12,"tilt":27,"upright":{"far":17.04}},"lines":[{"text":"The rope is stiff with sand.","choices":["Pull the rope."]},{"text":"One wooden knock. The brass bell hangs still.","cue":"woodKnock"},{"who":"mina","text":"The water used to turn that wheel. Where’s it all gone?"}]},
-    {"id":"bell_yard.pump","when":"by:24.7,4.65,2.2","needs":["seen:bell_yard.rope"],"camera":{"x":24,"y":2.55,"z":4.8,"far":12,"tilt":27,"upright":{"far":17.04}},"lines":[{"text":"The channel is dry. Two empty brackets sit where the winding drum should be."},{"text":"There’s grit in the filter housing. The power socket is dark."},{"text":"Someone scratched a note into the pipe. “Spare drum at the winding house. Ask Nura.”"}]},
-    {"id":"bell_yard.promise","when":"by:14.6,5.05,2.05","needs":["seen:bell_yard.pump"],"camera":{"x":15.25,"y":2.55,"z":5.25,"far":12,"tilt":27,"upright":{"far":17.04}},"lines":[{"who":"mina","text":"Nura’s my mum. She always keeps a spare."},{"who":"mina","text":"If I go to bed, will you listen for the second knock?"},{"text":"Mina holds out the little bell.","choices":["I’ll listen."]},{"text":"She tucks the cloth round your fingers so the brass won’t rub."}]}
+    {
+      "id": "bell_yard.star",
+      "when": "by:mina,2.05",
+      "needs": ["done:kiln"],
+      "lines": [
+        {
+          "who": "mina",
+          "text": "You can still see the star. Mum’s got a spare drum at the winding house.",
+          "variants": [{ "seen": "winding_house.return", "text": "The drum and filter are both here. I’m saving the cup for Mum." }]
+        }
+      ]
+    },
+    {
+      "id": "bell_yard.turn",
+      "when": "by:mina,2.05",
+      "needs": ["done:winding", "!done:kiln"],
+      "lines": [
+        { "who": "mina", "text": "I keep looking at the wheel. One whole turn." },
+        { "who": "mina", "text": "It still needs a clean filter. They make them at the kiln, where the ash comes from." }
+      ]
+    },
+    {
+      "id": "bell_yard.print",
+      "when": "by:smith,2.15",
+      "needs": ["found:kiln.bunk"],
+      "lines": [
+        { "text": "You lay the stencil over the smith’s palm. The shorter fingers fit." },
+        { "who": "smith", "text": "My first shift. Dad traced both our hands so they’d give me gloves that fit." }
+      ]
+    },
+    {
+      "id": "bell_yard.gift",
+      "when": "by:smith,2.15",
+      "camera": { "x": 4.6, "z": 5, "y": 2.55, "far": 13, "tilt": 27, "upright": { "far": 18.46 } },
+      "lines": [
+        { "who": "smith", "text": "You shaped the iron at the old works. I thought I’d never see another alchemist." },
+        { "text": "The smith takes a worn glove out of his apron. He tightens the strap twice." },
+        { "who": "smith", "text": "Made it for bigger hands. Try the dark sand by the ditch. There’s iron in it." },
+        { "who": "smith", "text": "That little bell you hear every evening? Go and ask Mina who she’s calling." }
+      ]
+    },
+    {
+      "id": "bell_yard.mina",
+      "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.gift"],
+      "camera": { "x": 15.5, "z": 5.15, "y": 2.55, "far": 14, "tilt": 27, "upright": { "far": 19.88 } },
+      "lines": [
+        { "text": "A girl stands on a crate. She has wrapped a strip of cloth round the handle of a little brass bell." },
+        { "text": "Two small rings. Across the lake, nothing.", "cue": "littleBell" },
+        { "who": "mina", "text": "Mum used to tap her spanner on the rail. Twice, so I knew she’d heard me." },
+        { "who": "mina", "text": "She went over to fix the ore wagons. Then the dungeon doors broke open, and now there are monsters on the road." },
+        { "who": "mina", "text": "The foundry sends guards for the ore. They said there was no room for Mum and her crew." },
+        { "who": "mina", "text": "I think mine’s too quiet. Can you reach the big rope?" }
+      ]
+    },
+    {
+      "id": "bell_yard.rope",
+      "when": "by:rope,1.95",
+      "needs": ["seen:bell_yard.mina"],
+      "camera": { "x": 17.35, "z": 4.85, "shot": "close" },
+      "lines": [
+        { "text": "The rope is stiff with sand.", "choices": ["Pull the rope."] },
+        { "text": "One wooden knock. The big bell hangs still.", "cue": "woodKnock" },
+        { "who": "mina", "text": "The water used to turn that wheel. Where’s it all gone?" }
+      ]
+    },
+    {
+      "id": "bell_yard.pump",
+      "when": "by:pump,2.2",
+      "needs": ["seen:bell_yard.rope"],
+      "camera": { "x": 24, "z": 4.8, "shot": "close" },
+      "lines": [
+        { "text": "The channel is dry. Two empty brackets sit where the winding drum should be." },
+        { "text": "There’s red grit in the filter housing. The power socket is dark." },
+        { "text": "Someone scratched a note into the pipe. “Spare drum at the winding house. Ask Nura.”" }
+      ]
+    },
+    {
+      "id": "bell_yard.promise",
+      "when": "by:mina,2.05",
+      "needs": ["seen:bell_yard.pump"],
+      "camera": { "x": 15.25, "z": 5.25, "shot": "close" },
+      "lines": [
+        { "who": "mina", "text": "Nura’s my mum. She always keeps a spare." },
+        { "who": "mina", "text": "The filters come from the kiln. Follow the ash and you’ll find it." },
+        { "who": "mina", "text": "If I go to bed, will you listen for the second knock?" },
+        { "text": "Mina holds out the little bell.", "choices": ["I’ll listen."] },
+        { "text": "She tucks the cloth round your fingers so the brass won’t rub." }
+      ]
+    }
   ],
-  "lines": {"wake":"Switch to the sword, step aside and swing.","enemy_down":"The path is clear. Explore or walk into the light.","empty":"Try the dark sand by the ditch.","glove":"Gather iron from the dark sand.","sword":"Sword ready. Swing when you are close.","taken":"Took {count} {name}. Bag space left: {left}.","full":"Your bag is full. Nothing was taken.","closed":"Mina is waiting by the bell."},
-  "gathering": {"labels":{"silicon":"Sand"},"hint":"The glove separates silicon from sand.","bag":"Bag","back":"Back","take":"Take","fits":"fits","gone":"Taken","full":"Bag full","choose":"Choose a material","refill":"Leave the yard and come back for more.","swap":"Switch to","action":"Gather","blade":"Swing","tool":"Glove","weapon":"Sword","keys":"Move with the stick or WASD. Swap beside Swing or press X. Gather with V or tap a patch. Use powers from their buttons."},
-  "end": {"title":"The second knock","label":"Mina’s lead","proved":"Find Nura at the winding house. The pump needs a drum, a clean filter and power."}
+  "patches": [
+    { "id": "bank", "name": "Dark sand", "area": [5, 5, 7, 6], "stock": { "silicon": 8, "iron": 2 } },
+    { "id": "jetty", "name": "Old mooring", "area": [23, 8, 24, 8], "stock": { "iron": 4 } }
+  ],
+  "props": [
+    { "kind": "awning", "x": 4.25, "z": 3.8 },
+    { "kind": "palm", "x": 1.75, "z": 3.5, "size": 3.8 },
+    { "kind": "palm", "x": 7.75, "z": 2.2, "size": 2.95 },
+    { "kind": "palm", "x": 12.6, "z": 3.6, "size": 3.9 },
+    { "kind": "palm", "x": 27.5, "z": 3.2, "size": 3.8 },
+    { "kind": "palm", "x": 26.7, "z": 9.8, "size": 2.6 },
+    { "kind": "crate", "at": "mina" },
+    { "kind": "bell", "x": 17.8, "z": 4.45 },
+    { "kind": "trough", "x": 21.25, "z": 4.5 },
+    { "kind": "pump", "x": 24.7, "z": 4.5 },
+    { "kind": "flywheel", "x": 24, "z": 5.2, "appears": "winding_house.return", "still": true },
+    { "kind": "filterKit", "x": 22.85, "z": 5.2, "appears": "kiln.fit", "fitted": true },
+    { "kind": "starCup", "stamp": "kiln.seal", "x": 22.400000000000002, "z": 5.720000000000001, "appears": "kiln.pour" },
+    { "kind": "handPrint", "x": 23.270000000000003, "z": 5.57, "appears": "kiln.bunk" },
+    { "kind": "signpost", "x": 28.95, "z": 5.15 },
+    { "kind": "reeds", "x": 18, "z": 2.55, "size": 5 },
+    { "kind": "reeds", "x": 24, "z": 2.5, "size": 6 },
+    { "kind": "reeds", "x": 13, "z": 2.4, "size": 6 },
+    { "kind": "stone", "x": 6.45, "z": 8.8, "size": 0.5, "colour": "#ae7050" },
+    { "kind": "dune", "x": 10, "z": -14, "size": 16, "high": 4 },
+    { "kind": "dune", "x": 37, "z": -22, "size": 23, "high": 6 }
+  ],
+  "lines": {
+    "wake": "Switch to the sword, step aside and swing.",
+    "enemy_down": "The path is clear. Explore or walk into the light.",
+    "empty": "Try the dark sand by the ditch.",
+    "glove": "Gather iron from the dark sand.",
+    "closed": "Mina is waiting by the bell."
+  },
+  "gathering": { "labels": { "silicon": "Sand" }, "hint": "The glove separates silicon from sand.", "refill": "Leave the yard and come back for more." },
+  "end": {
+    "title": "The second knock",
+    "label": "Mina’s lead",
+    "proved": "The cable leads to Nura’s winding house. Follow the ash to the kiln for a spare filter."
+  }
 }

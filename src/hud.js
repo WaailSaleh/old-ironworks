@@ -59,7 +59,8 @@ export function createHud({ stage, game, materials, art, book, settings, layout,
 
     // The row of powers. With more than fit, it holds what works here, and it waits a moment before changing so a key can't jump out from under a thumb.
     const order = book.order(), lit = new Set(order.filter(game.ready)), focus = game.level.building?.focus;
-    const priority = focus && lit.has(focus) && settings.sort !== "Mine" ? [focus,...order.filter(p=>p!==focus)] : order;
+    const front = settings.sort === "Mine" ? [] : (game.level.building?.prefer ?? [focus]).filter(p => lit.has(p));
+    const priority = front.length ? [...front, ...order.filter(p => !front.includes(p))] : order;
     const want = rowOf(priority, (q) => lit.has(q), state.selected, layout.most), must = !row.length || row.length > layout.most || order.length <= layout.most || !want.includes(state.selected) || !row.includes(state.selected) || open;
     const before = row.join(); still += dt;
     if (want.join() === row.join()) waiting = null; else if (must) { row = want; waiting = null; } else if (waiting !== want.join()) { waiting = want.join(); sinceWait = 0; } else if ((sinceWait += dt) >= STEADY) { row = want; waiting = null; }

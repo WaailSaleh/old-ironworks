@@ -7,7 +7,7 @@ import { toScreen } from "../src/turn.js";
 import { read, secondMaterial } from "./data.mjs";
 
 const phone = process.argv.includes("--phone") ? process.argv[process.argv.indexOf("--phone") + 1] : null, shots = process.argv[2]?.startsWith("--") ? null : process.argv[2]; if (shots) mkdirSync(shots, { recursive: true });
-const MINE = 8; // how many things there are to use in the sodium room
+const MINE = ["lamp", "pebble", "splosh", "pocket", "paired", "transfer", "push"];
 const dist = process.argv.includes("--dist"); // plays the build instead of the source
 const other = process.argv.includes("--second-material") && secondMaterial(read(`levels/${read("game").old_level}`)), data = other ? { game: { schema_version: 1, first_level: other.level.id }, map: other.map, [`levels/${other.level.id}`]: other.level, [`materials/${other.material.id}`]: other.material } : {};
 const level = process.argv.includes("--level") ? process.argv[process.argv.indexOf("--level") + 1] : null; // a level with nothing to study: jump and swim to the end
@@ -156,7 +156,7 @@ try {
   if (!level && !other && places.join() !== "lake,oasis,iron_01") problems.push(`played ${places}`);
   if (!level && !other && home.join() !== "oasis.home,oasis.fire") problems.push(`coming home went ${home}`); if (works) now = works;
   const s = now.stats; console.log(`  finished: ${JSON.stringify({ time: Math.round(s.time), firstTry: s.firstTry, wrong: s.wrong, falls: s.falls })}`);
-  if (wired ? !(now.used === 3 && now.foe && reloaded) : carbon ? !(now.used >= 5 && now.foe && reloaded) : mine ? !(now.used === MINE && reloaded) : moves ? !(now.used === 7 && reloaded) : given ? !(now.bridge && now.gate && now.foe && reloaded) : jumpy ? jumps < 5 : chatty ? now.seen !== 2 : s.firstTry !== 8 || s.wrong !== 1) problems.push(`the score is wrong: ${JSON.stringify(s)}`);
+  if (wired ? !(now.used === 3 && now.foe && reloaded) : carbon ? !(now.used >= 5 && now.foe && reloaded) : mine ? !(MINE.every(id => s.used.includes(id)) && reloaded) : moves ? !(now.used === 7 && reloaded) : given ? !(now.bridge && now.gate && now.foe && reloaded) : jumpy ? jumps < 5 : chatty ? now.seen !== 2 : s.firstTry !== 8 || s.wrong !== 1) problems.push(`the score is wrong: ${JSON.stringify(s)}`);
   if (!level) { // the main game keeps what you did: back to the map, and in again
     if (works) await play.press('.pin[data-place="ironworks"]'); else { await play.press(".end .main"); await note("back on the map"); } await play.press(".map-screen .main"); await page.waitForFunction(() => window.game && !window.game.paused); await page.evaluate(() => window.game.pause()); await tick(5);
     if (phone && !triedLocked) problems.push("never tapped a locked power"); const kept = () => page.evaluate((n) => { const g = window.game, s = g.state; return s.mode === "play" && s.unlocked.length === n && g.level.cells.some((c) => c.bridge) && s.enemies.every((e) => !e.alive) && Math.hypot(s.player.x - g.level.start.x, s.player.z - g.level.start.z) < 0.5; }, brought + 3);

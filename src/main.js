@@ -1,6 +1,7 @@
 import { storey, packFloor, ride } from "./storeys.js";
 // Loads the data, keeps the trip and its saves, runs the loop, and passes messages between the rules, the view, the interface and the sound.
 import { createGame, checkMaterial, checkLevel, parseLevel, readSave, NO_MATERIAL } from "./rules.js";
+import { expandLevel } from "./authoring.js";
 import { newJourney, readJourney, fromOldSave, keepPlace, openPlace, startOver, showPlaces } from "./journey.js";
 import { createView } from "./render.js";
 import { createUI } from "./ui.js";
@@ -30,7 +31,8 @@ async function load(name) {
   if (!loaded.has(name)) {
     const r = await fetch(new URL(`../data/${name}.json`, import.meta.url));
     if (!r.ok) throw new Error(`data/${name}.json didn't load (${r.status})`);
-    loaded.set(name, await r.json());
+    const data = await r.json();
+    loaded.set(name, /^(levels|scenes)\//.test(name) ? expandLevel(data, await load("shared")) : data); // from the way it was written to the way the game reads it
   }
   return loaded.get(name);
 }
@@ -76,7 +78,11 @@ function run(content, { save, carried }, where) {
     const place = !onTitle() && state.talk?.scene.place; if (away?.place === place || (!away && !place)) return;
     away?.view?.dispose(); away?.canvas.remove(); away = null; fade(); if (!place) return;
     const canvas = document.createElement("canvas"); canvas.className = "elsewhere"; canvas.setAttribute("aria-hidden", "true"); picture.insertBefore(canvas, veil); away = { place, canvas, view: null };
-    try { away.view = createView(canvas, createGame({ levelData: places[place], metrics }), sprites, 0, looks, people); away.view.setQuality(...QUALITY[Math.min(quality, 3)]); away.view.setCalm(calm.matches); } catch (e) { console.error(e); } // without a picture, the words still work
+    try {
+      const pictureGame = createGame({ levelData: places[place], metrics });
+      // A cutaway only draws. Follow the main game’s discoveries without opening a new WebGL context per line.
+      pictureGame.state.seen = state.seen;
+      away.view = createView(canvas, pictureGame, sprites, 0, looks, people); away.view.setQuality(...QUALITY[Math.min(quality, 3)]); away.view.setCalm(calm.matches); } catch (e) { console.error(e); } // without a picture, the words still work
   }
   let quality = layout.touch ? 3 : 4; view.setQuality(...QUALITY[quality]);
   let eaten = false;

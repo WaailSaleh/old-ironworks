@@ -3,7 +3,7 @@ import { h, wide } from "./dom.js";
 import { opened } from "./journey.js";
 
 const PIXEL = 2, BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; // the cloth's edge fades in this pattern of dots
-const CLEAR = { tower: 1.18, bell: 1.15, lake: 1.75, oasis: 1.5, works: 1.55 }, HEAD = { tower: [-23, -9], bell: [-26, -8], lake: [0, -34], oasis: [0, -34], works: [-37, -14] }; // how much shows round each place, and where your marker goes
+const CLEAR = { kiln: 1.04, tower: 1.18, bell: 1.15, lake: 1.75, oasis: 1.5, works: 1.55 }, HEAD = { kiln: [-21,-12], tower: [-23, -9], bell: [-26, -8], lake: [0, -34], oasis: [0, -34], works: [-37, -14] }; // how much shows round each place, and where your marker goes
 // On a short phone the fifth pin would cover the one below it.
 const spotOf = (place, w, h, count) => count >= 5 && w >= 525 && h <= 276 && place.compact
   ? place.compact : place[w > h ? "wide" : "upright"];
@@ -25,6 +25,14 @@ export function drawMap(W, H, { places, trails }, { known, here, carried: { seen
       for (let i = 0; i < 26; i++) { const a = rnd() * 6.3, q = rnd() * 0.75; dot(lx + Math.cos(a) * size * q * 1.2, ly + Math.sin(a) * size * q, "#8fdcd6", 5); }
     },
     oasis(x, y) { for (const [a, b] of [[-16, -7], [-9, 14], [15, 12], [19, -8]]) palm(x + a, y + b); for (let i = 0; i < 6; i++) dot(x - 9 + i * 3, y - 8, i % 2 ? "#fff4e2" : "#c9573a", 3, 6); dot(x - 9, y - 2, "#7d5230", 1, 7); dot(x + 8, y - 2, "#7d5230", 1, 7); dot(x - 6, y - 1, "#6d4a34", 12, 5); },
+    kiln(x,y) {
+      for (let i=0; i<15; i++) {
+        dot(x-6-i,y-9+i,"#563346",13+2*i,2);
+        dot(x-5-i,y-9+i,"#a94832",6+i,2);
+        dot(x-3+Math.round(Math.sin(i)*2),y-9+i,"#ff9535",4,2);
+      }
+      dot(x-6,y-11,"#ffd363",13,3); dot(x-2,y-17,"#ad7564",7,3); dot(x+2,y-21,"#bc8774",8,3);
+    },
     tower(x,y) {
       for (let f=0; f<3; f++) {
         const b = y + 9 - f*9;

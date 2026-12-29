@@ -4,14 +4,19 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 import { checkLevel, parseLevel, waysFrom } from "../src/rules.js";
 import { storey } from "../src/storeys.js";
+import { expandLevel } from "../src/authoring.js";
 
 const read = name => JSON.parse(readFileSync(new URL("../data/" + name + ".json", import.meta.url), "utf8"));
 const point = (p, n) => Array.isArray(p) && p.length === n && p.every(Number.isFinite);
 const inside = (l, [x, z]) => x >= 0 && x < l.cols && z >= 0 && z < l.rows;
 const cell = (l, [x, z]) => l.cells[Math.floor(z) * l.cols + Math.floor(x)];
 
+// A level id or the path of a draft, in the plain form the game reads.
+export const fileOf = arg => arg.endsWith(".json") ? resolve(arg) : fileURLToPath(new URL("../data/levels/" + arg + ".json", import.meta.url));
+export const openLevel = arg => expandLevel(JSON.parse(readFileSync(fileOf(arg), "utf8")), read("shared"));
+
 // Walk the game's own easy paths from the actual landing, not just the player glyph.
-function visit(level, metrics, has, from) {
+export function visit(level, metrics, has, from) {
   const seen = new Set([from]);
   for (const c of seen) for (const next of waysFrom(level, metrics, c, has)) seen.add(next);
   return seen;
@@ -123,8 +128,7 @@ export function review(source, setup = read("game")) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const arg = process.argv[2];
   if (!arg) throw new Error("Pass a level id or the path of a JSON draft");
-  const source = arg.endsWith(".json") ? JSON.parse(readFileSync(arg, "utf8")) : read("levels/" + arg);
-  const { summary, errors } = review(source);
+  const { summary, errors } = review(openLevel(arg));
   console.table(summary);
   for (const message of errors) console.error(message);
   if (errors.length) process.exitCode = 1;

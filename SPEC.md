@@ -160,7 +160,8 @@ data/levels/bell_yard.json       the yard after the fire, also played on its own
 data/powers.json           power names and instructions
 data/metrics.json          speeds, reaches, timings, how much you can carry, and lighter enemy numbers for touch screens
 data/sprites.json          pixel art as rows of letters
-src/                       rules.js is the game without graphics, render.js draws it, journey.js carries progress between places, and CLAUDE.md lists the rest
+data/shared.json           words every level with a glove uses
+src/                       rules.js is the game without graphics, terrain.js lists the kinds of ground, level.js reads levels, routes.js proves them, authoring.js expands the short way of writing one, render.js draws it, journey.js carries progress between places, and CLAUDE.md lists the rest
 tests/                     checks, scripted player, local server
 tools/                     the build, the live check, screenshots, blind playtests, sprite drawing
 CLAUDE.md                  commands, rules and traps for a new thread
@@ -229,6 +230,21 @@ Each level gets a chart row (material, layer, enemy, one new idea), a one-page b
 }
 ```
 
+### The short way to write one
+
+`npm run level -- new my_place` starts one that works. All of this is optional, and older levels don't use it. `data/levels/bell_yard.json` shows most of it.
+
+- `spots` names places: `"mina": [14.6, 5.05]`, or an area as `[column, row, column, row]`. Or draw them, with a legend entry such as `"M": { "is": "floor", "spot": "mina" }`. Several cells with the same mark make an area.
+- Use a name anywhere numbers would go: `"at": "mina"` for props and people (with `off` to nudge them), `"mark": "mina"`, `"when": "by:mina"` or `"by:mina,2"`, `in:`, `been:`, lifts, patches, roofs, and `opens` for shutters. Without a number, `by:` means within 1.5.
+- `heights` gives each kind of ground a height, with `"*"` for the rest. Then there's no height grid to keep in step. A legend entry can have its own `height`. Draw the grid if the same kind of ground sits at several heights.
+- `shots` are cameras to use again: `"camera": { "on": "mina", "shot": "close" }`. Anything else you write in the camera wins.
+- Upper floors use the ground floor's legend, heights and shots, unless they have their own. They need their own spots.
+- Levels with a glove get the usual words from `data/shared.json`.
+
+A name that isn't there stops the check, and lists the names that are.
+
+### Everything a level can hold
+
 - `height` is in steps, or in parts of a step if `height_unit` is set. An easy jump gets up 1.3 steps, or crosses 2 cells.
 - `low_jump` gives a level the lower jump, which can't get up one step. Levels from before there was jumping need it, or Block can be skipped.
 - `pit` cells put you back on the last solid ground. `water` cells need `water_level`, in steps, and their height is the bed.
@@ -276,7 +292,7 @@ If the last is a no, we fix the loop before adding content.
 
 ## Design review
 
-Draft each new layout and its key views for owner approval before implementation. After implementation, the owner playtests each major milestone separately before any merge or deployment. The desk review in `tools/level-review.mjs` uses the existing route solver and checks multi-floor landings and save keys. It cannot judge combat timing or confirm that a real phone can complete a trip.
+Draft each new layout and its key views for owner approval before implementation. After implementation, the owner playtests each major milestone separately before any merge or deployment. The desk review, `npm run level -- check`, uses the existing route solver and checks multi-floor landings and save keys. It cannot judge combat timing or confirm that a real phone can complete a trip.
 
 ## Handing off work
 
@@ -387,5 +403,18 @@ What the code can't do yet, checked on 27 December 2026:
 The bell yard opens the winding house and the volcanic kiln independently. The receiving rim teaches Mark and Press. The firing floor teaches Burn. These use the existing approved lessons. The glove's Bubble power lights cold charcoal in the game. It also bursts a Pebble on contact, including the last dry throw for four seconds. A direct throw into water still bursts. A real fire needs heat.
 
 The kiln's story preview starts with the nine earlier powers. The practice preview and direct firing floor link each have all eighteen powers and their own save. The campaign carries discoveries, the fitted filter and the cup back to the bell yard. Fitting and pouring are separate saved actions. One hand pour leaves the pump idle. Keep the later powered start and answer separate.
+
+On 28 December 2026 the owner asked for the kiln to be merged once it was shown to be part of the story. `tests/story.test.mjs` checks that every place opens from the lake, and that Mina knows which trips you've made.
+
+## Story so far
+
+Provisional wording from 28 December 2026, for the owner to change:
+
+- The dungeon doors broke open, and monsters took the road across the lake. That's why nobody crosses, and why Nura's crew can't come home.
+- The foundry sends guards for the ore, but not for the crew. The foundry isn't the old ironworks, which nobody works in.
+- Nura could leave with you. She stays because the rest of the crew can't.
+- The pump needs a drum from the winding house, a filter from the kiln, and power. The first two can be done in either order. Red grit in the pump points to the kiln.
+- Nura can't tap back without her spanner, and finding it is optional. The later scene where she answers has to allow for that.
+- The story stops at the dark socket.
 
 Provisional combat timings are in the pitcher section of the metrics file. During tracking the ring follows the player. A click and four teeth mark the last target. The ember lands once. During recovery the exposed diamond accepts Press or a sword. The two valve flags guard a quiet route. The player can leave the pitcher alive.
